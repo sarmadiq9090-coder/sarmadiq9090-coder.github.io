@@ -386,7 +386,7 @@ for (const lang of ['en', 'ar']) {
     await page.goto(BASE + url, { waitUntil: 'networkidle' }); await page.waitForTimeout(300);
     const r = await page.evaluate(() => [...document.querySelectorAll('[data-release]')].map(sec => ({ id: sec.id, msg: !!sec.querySelector('.dl-msg'), main: sec.querySelector('.dl-main')?.href || null,
       gh: [...sec.querySelectorAll('a[data-github]')].map(a => [a.textContent, a.href]) })));
-    const fb = { instafind: /\/arabic-file-search\/releases\/latest\/download\/bahth\.exe$/, lemon: /\/local-ai-chat\/releases\/latest\/download\/local-ai-chat\.exe$/, instawords: new RegExp(`/InstaWords/releases/download/v${IW_V.replace(/\./g, '\\.')}/InstaWords_${IW_V.replace(/\./g, '\\.')}_x64-setup\\.exe$`) };
+    const fb = { instafind: /\/arabic-file-search\/releases\/latest\/download\/InstaFind-Setup-x64\.exe$/, lemon: /\/local-ai-chat\/releases\/latest\/download\/Lemon-Setup-x64\.exe$/, instawords: new RegExp(`/InstaWords/releases/download/v${IW_V.replace(/\./g, '\\.')}/InstaWords_${IW_V.replace(/\./g, '\\.')}_x64-setup\\.exe$`) };
     for (const x of r) {
       ok(x.msg && x.gh.length === 1 && /GitHub/.test(x.gh[0][0]), `releases offline ${lang} ${x.id}: message + one explicit GitHub button`);
       ok(x.id === 'remember-me' ? x.main === null : fb[x.id].test(x.main || ''), `releases offline ${lang} ${x.id}: static direct link ${x.main}`);
