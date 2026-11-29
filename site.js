@@ -32,12 +32,12 @@
   var APPS = {
     'arabic-file-search': { slug: 'instafind', icon: 'img/instafind.svg', name: ar ? 'InstaFind · بحث سريع' : 'InstaFind',
       req: ar ? 'ويندوز 10 أو 11 · x64 وARM64 وx86 · ملف واحد بلا تثبيت' : 'Windows 10 or 11 · x64, ARM64 or x86 · single file, no install',
-      fallback: 'https://github.com/' + OWNER + '/arabic-file-search/releases/latest/download/bahth.exe' },
+      fallback: 'https://github.com/' + OWNER + '/arabic-file-search/releases/latest/download/InstaFind-Setup-x64.exe' },
     'Remember-Me': { slug: 'remember-me', icon: 'img/remember-me.webp', name: ar ? 'ذكرني · Remember Me' : 'Remember Me',
       req: ar ? 'ويندوز 10 أو 11' : 'Windows 10 or 11', fallback: null },
     'local-ai-chat': { slug: 'lemon', icon: 'img/lemon.webp', name: ar ? 'Lemon · الذكاء المحلي' : 'Lemon',
       req: ar ? 'ويندوز 10 أو 11 · المحرك مدمج، وOllama اختياري' : 'Windows 10 or 11 · built-in engine, Ollama optional',
-      fallback: 'https://github.com/' + OWNER + '/local-ai-chat/releases/latest/download/local-ai-chat.exe' },
+      fallback: 'https://github.com/' + OWNER + '/local-ai-chat/releases/latest/download/Lemon-Setup-x64.exe' },
     'tafket': { slug: 'instawords', icon: 'img/instawords.svg', name: ar ? 'InstaWords · تفقيط' : 'InstaWords',
       req: ar ? 'ويندوز 10 أو 11 · تثبيت للمستخدم دون صلاحيات المدير' : 'Windows 10 or 11 · per-user install, no admin rights',
       fallback: 'https://github.com/' + OWNER + '/InstaWords/releases/download/v3.0.0/InstaWords_3.0.0_x64-setup.exe' }
