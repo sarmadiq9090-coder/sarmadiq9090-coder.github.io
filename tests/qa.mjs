@@ -232,14 +232,17 @@ for (const w of WIDTHS) {
     const r = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa']).analyze();
     ok(!r.violations.length, `404: axe-core WCAG 2.2 AA ${JSON.stringify(r.violations.map(x => x.id))}`);
   }
-  /* phone pages and Android detail pages: the direct APKs, no other stores (Uptodown, APKPure, F-Droid not approved yet) */
+  /* phone pages and Android detail pages: the direct APKs, and a store's name only once one of its listings is live in data/listings.json */
+  const STORE_LISTINGS = JSON.parse(fs.readFileSync(path.join(ROOT, 'data', 'listings.json'), 'utf8')).listings;
+  const NOT_LIVE = ['Uptodown', 'APKPure'].filter(s => !STORE_LISTINGS.some(l => l.store === s && l.live));
+  const UNAPPROVED = new RegExp([...NOT_LIVE, 'F-Droid قريباً', 'coming soon on F-Droid'].join('|'), 'i');
   const APK = { 'scan-kiwi': GH + 'scan-kiwi/releases/download/v2.0.3/ScanKiwi-2.0.3.apk', 'remember-me-android': GH + 'remember-me-android/releases/download/v1.0.7/RememberMe-1.0.7.apk' };
   for (const url of ['/phone/', '/ar/phone/', '/apps/scan-kiwi/', '/ar/apps/scan-kiwi/', '/apps/remember-me-android/', '/ar/apps/remember-me-android/']) {
     await page.goto(BASE + url, { waitUntil: 'networkidle' });
     const A = await page.evaluate(() => ({ apk: [...document.querySelectorAll('a[href$=".apk"]')].map(a => a.href), text: document.body.innerText }));
     const want = url.includes('phone') ? Object.values(APK) : [APK[url.match(/apps\/([^/]+)\//)[1]]];
     ok(JSON.stringify(A.apk) === JSON.stringify(want), `${url}: direct APK links ${JSON.stringify(A.apk)}`);
-    ok(!/Uptodown|APKPure|F-Droid قريباً|coming soon on F-Droid/i.test(A.text), `${url}: no unapproved store buttons or "coming to F-Droid" line`);
+    ok(!UNAPPROVED.test(A.text), `${url}: no unapproved store buttons or "coming to F-Droid" line`);
   }
   /* lightbox: a screenshot opens enlarged in a modal; Esc closes it and focus goes back to the screenshot */
   for (const url of ['/ar/apps/remember-me/', '/apps/scan-kiwi/', '/ar/game-localizations/']) {
