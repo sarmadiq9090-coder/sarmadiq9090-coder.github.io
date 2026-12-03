@@ -2,6 +2,7 @@
 // Run from the repo root: npm test   (or: node tests/qa.mjs [--no-shots])
 // Screenshots and qa-report.json go to tests/output/ (or $QA_OUT). The site is served from this checkout on a free port.
 import fs from 'node:fs';
+import crypto from 'node:crypto';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { FIX, mockApi } from './fixtures.mjs';
@@ -20,6 +21,7 @@ const PAGES = [['home-en', '/'], ['home-ar', '/ar/'], ['releases-en', '/releases
 PAGES.push(['support-en', '/support/'], ['support-ar', '/ar/support/']); // the Windows apps link to these exact paths
 PAGES.push(['downloads-en', '/downloads/'], ['downloads-ar', '/ar/downloads/']); // TRADEMARKS.md in the app repos links here
 PAGES.push(['game-localizations-en', '/game-localizations/'], ['game-localizations-ar', '/ar/game-localizations/']);
+PAGES.push(['ctb-en', '/game-localizations/click-the-button/'], ['ctb-ar', '/ar/game-localizations/click-the-button/']); // Click the Button in Arabic (2026-12-03)
 PAGES.push(['game-requests-en', '/games/requests/'], ['game-requests-ar', '/ar/games/requests/']); // the requests form and list (section 15)
 PAGES.push(['scan-kiwi-en', '/scan-kiwi/'], ['scan-kiwi-ar', '/ar/scan-kiwi/']); // the Android app, open source (D-076); section 13
 PAGES.push(['remember-me-android-en', '/remember-me-android/'], ['remember-me-android-ar', '/ar/remember-me-android/']); // Remember Me for Android, open source (D-079); section 13b
@@ -29,7 +31,7 @@ const DETAIL_IDS = ['instafind', 'remember-me', 'lemon', 'instawords', 'scan-kiw
 const WIN_REPO = { instafind: 'arabic-file-search', 'remember-me': 'Remember-Me', lemon: 'local-ai-chat', instawords: 'tafket' };
 /* the text pages and the full app pages, restyled in the same look (2026-11-27): they get the same chrome checks (section 2) */
 const RESTYLED = ['privacy', 'support', 'releases', 'downloads', 'store', 'lemon', 'scan-kiwi', 'remember-me-android'];
-const NEW_PAGES = [...RESTYLED.map(p => [`/${p}/`, `/ar/${p}/`]), ['/', '/ar/'],...SECTIONS.map(s => [`/${s}/`, `/ar/${s}/`]), ...DETAIL_IDS.map(id => [`/apps/${id}/`, `/ar/apps/${id}/`]), ['/game-localizations/', '/ar/game-localizations/'], ['/games/requests/', '/ar/games/requests/']];
+const NEW_PAGES = [...RESTYLED.map(p => [`/${p}/`, `/ar/${p}/`]), ['/', '/ar/'],...SECTIONS.map(s => [`/${s}/`, `/ar/${s}/`]), ...DETAIL_IDS.map(id => [`/apps/${id}/`, `/ar/apps/${id}/`]), ['/game-localizations/', '/ar/game-localizations/'], ['/game-localizations/click-the-button/', '/ar/game-localizations/click-the-button/'], ['/games/requests/', '/ar/games/requests/']];
 for (const s of SECTIONS) PAGES.push([`${s}-en`, `/${s}/`], [`${s}-ar`, `/ar/${s}/`]);
 for (const id of DETAIL_IDS) PAGES.push([`app-${id}-en`, `/apps/${id}/`], [`app-${id}-ar`, `/ar/apps/${id}/`]);
 /* the static download links (used until the API answers); InstaWords' version is kept in step by tools/sync-releases.mjs */
@@ -69,6 +71,8 @@ function exists(p) {
   let f = path.join(ROOT, decodeURIComponent(p));
   try { if (fs.statSync(f).isDirectory()) f = path.join(f, 'index.html'); return fs.existsSync(f); } catch { return false; }
 }
+const sha256 = p => crypto.createHash('sha256').update(fs.readFileSync(path.join(ROOT, decodeURIComponent(p)))).digest('hex');
+const CTB_SHA = '81ba2336535ec7c12d89b9302790aed115ff080baf18db950db78bd9d55ae0ae'; // game-localizations/click-the-button/ installer
 async function checkLinks(page, name, scope = 'body') {
   const links = await page.$$eval(scope + ' a[href]', as => as.map(a => ({ href: a.href, raw: a.getAttribute('href'), text: a.textContent.replace(/\s+/g, ' ').trim(), gh: a.hasAttribute('data-github'), store: a.hasAttribute('data-store') && !!a.querySelector('img[alt*="Microsoft Store"]'), dl: a.getAttribute('data-dl'),
     feed: !!a.closest('[data-feed]'), chip: a.classList.contains('store-chip') && a.hasAttribute('data-listing'), shown: !a.closest('[hidden]') })));
@@ -194,7 +198,7 @@ for (const w of WIDTHS) {
       header: [...document.querySelectorAll('header.nav a')].map(a => [a.className, new URL(a.href).pathname]),
       footer: [...document.querySelectorAll('footer a')].map(a => new URL(a.href).pathname),
       ld: [...document.querySelectorAll('script[type="application/ld+json"]')].map(s => s.textContent).join(''),
-      appHeads: [...document.querySelectorAll('.appcard h2, .mcard h2, .dt-head h1')].filter(h => !h.querySelector('img')).map(h => h.textContent),
+      appHeads: /\/game-localizations\//.test(location.pathname) ? [] /* a game's name is not a FastKiwi app: no ™ */ : [...document.querySelectorAll('.appcard h2, .mcard h2, .dt-head h1')].filter(h => !h.querySelector('img')).map(h => h.textContent),
       store: [...document.querySelectorAll('a[data-store]')].map(a => a.closest('[id], .appcard, main')?.querySelector('h1, h2')?.textContent || ''),
       opts: [...document.querySelectorAll('.dl-opts')].map(g => [...g.querySelectorAll('a.store-badge, a[data-dl]')].map(a => a.hasAttribute('data-store') ? 'store' : 'direct').join(',')),
       vers: [...document.querySelectorAll('.ver b')].map(b => b.textContent),
@@ -268,6 +272,20 @@ for (const w of WIDTHS) {
     ok(G.text.includes('4efb322804799e3a7d621cb9c3a5b28c411a68d38da31ec81a58eb4b0082234e'), `${url}: the installer's SHA-256`);
     for (const x of want) ok(G.text.includes(x), `${url}: says "${x}"`);
     ok(!/الرقعة/.test(G.text), `${url}: never calls the file "الرقعة"`);
+  }
+  /* Click the Button: one installer link per page, its SHA-256, the Steam build it fits, install/remove steps */
+  const CTB_EXE = '/game-localizations/click-the-button/Click-the-Button-Arabic-Installer.exe';
+  for (const [url, want] of [['/game-localizations/click-the-button/', ['24996315', 'Verify integrity of game files', 'Browse local files', 'Click the Button.exe', 'unofficial', '549', 'SIL Open Font License', 'not code-signed']], ['/ar/game-localizations/click-the-button/', ['24996315', 'التحقق من سلامة ملفات اللعبة', 'استعراض الملفات المحلية', 'Click the Button.exe', 'غير رسمي', '549', 'SIL Open Font License', 'غير موقّع', 'نزّل ملف التعريب']]]) {
+    await page.goto(BASE + url, { waitUntil: 'networkidle' });
+    const G = await page.evaluate(() => ({ exe: [...document.querySelectorAll('a[href$=".exe"]')].map(a => new URL(a.href).pathname), text: document.body.innerText }));
+    ok(G.exe.length === 1 && G.exe[0] === CTB_EXE && exists(CTB_EXE), `${url}: the installer link ${G.exe}`);
+    ok(G.text.includes(CTB_SHA) && sha256(CTB_EXE) === CTB_SHA, `${url}: the installer's SHA-256 matches the file`);
+    for (const x of want) ok(G.text.includes(x), `${url}: says "${x}"`);
+  }
+  for (const url of ['/games/', '/ar/games/']) {
+    await page.goto(BASE + url, { waitUntil: 'networkidle' });
+    const exe = await page.evaluate(() => [...document.querySelectorAll('.gcard a[href$=".exe"]')].map(a => new URL(a.href).pathname));
+    ok(exe.includes(CTB_EXE), `${url}: Click the Button card downloads the installer ${exe}`);
   }
   await ctx.close();
   const sm = fs.readFileSync(path.join(ROOT, 'sitemap.xml'), 'utf8');
