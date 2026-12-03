@@ -72,7 +72,7 @@ function exists(p) {
   try { if (fs.statSync(f).isDirectory()) f = path.join(f, 'index.html'); return fs.existsSync(f); } catch { return false; }
 }
 const sha256 = p => crypto.createHash('sha256').update(fs.readFileSync(path.join(ROOT, decodeURIComponent(p)))).digest('hex');
-const CTB_SHA = '81ba2336535ec7c12d89b9302790aed115ff080baf18db950db78bd9d55ae0ae'; // game-localizations/click-the-button/ installer
+const CTB_SHA = '5e75985e7166f1fb7ac0e4df4989e77a24520070efc92c8bae45358228c1163a'; // game-localizations/click-the-button/ installer
 async function checkLinks(page, name, scope = 'body') {
   const links = await page.$$eval(scope + ' a[href]', as => as.map(a => ({ href: a.href, raw: a.getAttribute('href'), text: a.textContent.replace(/\s+/g, ' ').trim(), gh: a.hasAttribute('data-github'), store: a.hasAttribute('data-store') && !!a.querySelector('img[alt*="Microsoft Store"]'), dl: a.getAttribute('data-dl'),
     feed: !!a.closest('[data-feed]'), chip: a.classList.contains('store-chip') && a.hasAttribute('data-listing'), shown: !a.closest('[hidden]') })));
@@ -275,7 +275,7 @@ for (const w of WIDTHS) {
   }
   /* Click the Button: one installer link per page, its SHA-256, the Steam build it fits, install/remove steps */
   const CTB_EXE = '/game-localizations/click-the-button/Click-the-Button-Arabic-Installer.exe';
-  for (const [url, want] of [['/game-localizations/click-the-button/', ['24996315', 'Verify integrity of game files', 'Browse local files', 'Click the Button.exe', 'unofficial', '549', 'SIL Open Font License', 'not code-signed']], ['/ar/game-localizations/click-the-button/', ['24996315', 'التحقق من سلامة ملفات اللعبة', 'استعراض الملفات المحلية', 'Click the Button.exe', 'غير رسمي', '549', 'SIL Open Font License', 'غير موقّع', 'نزّل ملف التعريب']]]) {
+  for (const [url, want] of [['/game-localizations/click-the-button/', ['24996315', 'Verify integrity of game files', 'Browse local files', 'Click the Button.exe', 'unofficial', '548', 'Version 1.2', 'SIL Open Font License', 'not code-signed']], ['/ar/game-localizations/click-the-button/', ['24996315', 'التحقق من سلامة ملفات اللعبة', 'استعراض الملفات المحلية', 'Click the Button.exe', 'غير رسمي', '548', 'الإصدار 1.2', 'SIL Open Font License', 'غير موقّع', 'نزّل ملف التعريب']]]) {
     await page.goto(BASE + url, { waitUntil: 'networkidle' });
     const G = await page.evaluate(() => ({ exe: [...document.querySelectorAll('a[href$=".exe"]')].map(a => new URL(a.href).pathname), text: document.body.innerText }));
     ok(G.exe.length === 1 && G.exe[0] === CTB_EXE && exists(CTB_EXE), `${url}: the installer link ${G.exe}`);
