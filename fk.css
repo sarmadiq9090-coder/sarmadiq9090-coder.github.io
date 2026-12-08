@@ -173,14 +173,17 @@ footer [hidden] { display: none !important; }
 .st.done { color: #2a6e26; }
 .prog { height: 10px; border-radius: 99px; background: #eef0e8; box-shadow: inset 0 0 0 1.5px var(--ink); overflow: hidden; margin-top: 6px; }
 .prog i { display: block; height: 100%; background: var(--lime); }
-.gamelist { display: grid; grid-template-columns: 2fr 1fr; gap: 34px; padding-block: 44px 10px; align-items: stretch; }
-.gcard { background: #fff; padding: 16px; position: relative; box-shadow: 0 10px 24px rgba(28,42,34,.12); transform: rotate(calc(var(--r) * var(--tilt))); display: grid; grid-template-columns: 1.1fr 1fr; gap: 22px; align-items: center; transition: transform .3s cubic-bezier(.3,1.5,.5,1); }
-.gshot { position: relative; margin-bottom: 18px; }
-.gshot img:first-child { display: block; width: 100%; height: auto; border-radius: 6px; }
-.glogo { position: absolute; bottom: -18px; inset-inline-start: 10px; width: 58%; height: auto; transform: rotate(-5deg); filter: drop-shadow(0 4px 0 rgba(28,42,34,.25)); }
-.gbody { display: grid; gap: 10px; }
+.gamelist { display: grid; grid-template-columns: minmax(0, 1fr); gap: 30px; padding-block: 44px 10px; list-style: none; margin: 0; padding-inline: 0; } /* one game per row: official image, then its facts (owner 2026-12-08) */
+.gcard { background: #fff; padding: 18px; position: relative; box-shadow: 0 10px 24px rgba(28,42,34,.12); transform: rotate(calc(var(--r) * var(--tilt))); display: grid; grid-template-columns: minmax(0, 460px) minmax(0, 1fr); gap: 28px; align-items: center; transition: transform .3s cubic-bezier(.3,1.5,.5,1); }
+.gshot { display: block; width: 100%; height: auto; aspect-ratio: 460 / 215; border-radius: 6px; box-shadow: 0 0 0 2px var(--ink); background: #f1f1ec; }
+.gbody { display: grid; gap: 10px; align-content: center; }
 .gbody h2 { font-family: var(--display); font-weight: 400; font-size: 36px; margin: 0; line-height: 1.1; }
-.gnext { text-decoration: none; outline: 2px dashed var(--ink); outline-offset: -2px; padding: 24px; display: grid; gap: 8px; align-content: center; justify-items: center; text-align: center; transform: rotate(calc(var(--r) * var(--tilt))); transition: transform .3s; }
+.gbody .hand { margin: 0; }
+.gfacts { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 10px; }
+.gfacts li { font-size: 14px; padding: 3px 12px; border-radius: 99px; background: #f1f1ea; box-shadow: inset 0 0 0 1.5px var(--ink); }
+.gcard .actions { display: flex; flex-wrap: wrap; gap: 14px; align-items: center; padding-top: 4px; }
+.gnext { text-decoration: none; outline: 2px dashed var(--ink); outline-offset: -2px; padding: 22px 24px; display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: 20px; row-gap: 4px; align-items: center; transform: rotate(calc(var(--r) * var(--tilt))); transition: transform .3s; }
+.gnext .q { grid-row: span 2; }
 .gnext:hover { transform: rotate(0) scale(1.02); }
 .gnext .q { width: 72px; height: 72px; border-radius: 50%; background: var(--sun); display: grid; place-items: center; font-family: var(--display); font-size: 40px; box-shadow: 0 0 0 4px #fff, 0 0 0 6px var(--ink); }
 .gnext b { font-family: var(--display); font-weight: 400; font-size: 26px; }
@@ -224,6 +227,7 @@ footer [hidden] { display: none !important; }
 .privacy a { color: var(--lime); }
 .privacy svg { width: 44px; height: 44px; flex: none; color: var(--lime); }
 .sha { display: block; direction: ltr; text-align: left; word-break: break-all; font-size: 13px; }
+.dt li code, .dt p code { overflow-wrap: anywhere; } /* long Windows paths and launch options in install steps wrap on phones */
 
 /* lightbox (native modal dialog: Esc, focus trap) */
 dialog.lightbox { border: 0; padding: 0; background: transparent; max-width: min(1000px, calc(100vw - 32px)); max-height: calc(100vh - 32px); overflow: visible; }
@@ -275,7 +279,7 @@ dialog.dl .btn-primary { background: var(--forest); color: var(--lime); }
 .dl-foot { display: flex; flex-wrap: wrap; gap: .5rem 1rem; justify-content: space-between; align-items: center; margin-top: 1.25rem; padding-top: 1rem; border-top: 1px solid var(--border); font-size: .85rem; color: var(--muted); }
 .dl-foot a { font-weight: 700; }
 
-@media (max-width: 900px) { .gamelist, .gcard { grid-template-columns: minmax(0, 1fr); } .apps { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 900px) { .gcard { grid-template-columns: minmax(0, 1fr); gap: 18px; } .apps { grid-template-columns: minmax(0, 1fr); } }
 @media (max-width: 760px) {
   :root { --tilt: .35; }
   .hero { grid-template-columns: minmax(0, 1fr); }

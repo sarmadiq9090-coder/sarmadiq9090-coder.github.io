@@ -22,6 +22,7 @@ PAGES.push(['support-en', '/support/'], ['support-ar', '/ar/support/']); // the 
 PAGES.push(['downloads-en', '/downloads/'], ['downloads-ar', '/ar/downloads/']); // TRADEMARKS.md in the app repos links here
 PAGES.push(['game-localizations-en', '/game-localizations/'], ['game-localizations-ar', '/ar/game-localizations/']);
 PAGES.push(['ctb-en', '/game-localizations/click-the-button/'], ['ctb-ar', '/ar/game-localizations/click-the-button/']); // Click the Button in Arabic (2026-12-03)
+PAGES.push(['pa-en', '/game-localizations/prison-architect/'], ['pa-ar', '/ar/game-localizations/prison-architect/']); // Prison Architect in Arabic, a mod zip (2026-12-08)
 PAGES.push(['game-requests-en', '/games/requests/'], ['game-requests-ar', '/ar/games/requests/']); // the requests form and list (section 15)
 PAGES.push(['scan-kiwi-en', '/scan-kiwi/'], ['scan-kiwi-ar', '/ar/scan-kiwi/']); // the Android app, open source (D-076); section 13
 PAGES.push(['remember-me-android-en', '/remember-me-android/'], ['remember-me-android-ar', '/ar/remember-me-android/']); // Remember Me for Android, open source (D-079); section 13b
@@ -31,7 +32,7 @@ const DETAIL_IDS = ['instafind', 'remember-me', 'lemon', 'instawords', 'scan-kiw
 const WIN_REPO = { instafind: 'arabic-file-search', 'remember-me': 'Remember-Me', lemon: 'local-ai-chat', instawords: 'tafket' };
 /* the text pages and the full app pages, restyled in the same look (2026-11-27): they get the same chrome checks (section 2) */
 const RESTYLED = ['privacy', 'support', 'releases', 'downloads', 'store', 'lemon', 'scan-kiwi', 'remember-me-android'];
-const NEW_PAGES = [...RESTYLED.map(p => [`/${p}/`, `/ar/${p}/`]), ['/', '/ar/'],...SECTIONS.map(s => [`/${s}/`, `/ar/${s}/`]), ...DETAIL_IDS.map(id => [`/apps/${id}/`, `/ar/apps/${id}/`]), ['/game-localizations/', '/ar/game-localizations/'], ['/game-localizations/click-the-button/', '/ar/game-localizations/click-the-button/'], ['/games/requests/', '/ar/games/requests/']];
+const NEW_PAGES = [...RESTYLED.map(p => [`/${p}/`, `/ar/${p}/`]), ['/', '/ar/'],...SECTIONS.map(s => [`/${s}/`, `/ar/${s}/`]), ...DETAIL_IDS.map(id => [`/apps/${id}/`, `/ar/apps/${id}/`]), ['/game-localizations/', '/ar/game-localizations/'], ['/game-localizations/click-the-button/', '/ar/game-localizations/click-the-button/'], ['/game-localizations/prison-architect/', '/ar/game-localizations/prison-architect/'], ['/games/requests/', '/ar/games/requests/']];
 for (const s of SECTIONS) PAGES.push([`${s}-en`, `/${s}/`], [`${s}-ar`, `/ar/${s}/`]);
 for (const id of DETAIL_IDS) PAGES.push([`app-${id}-en`, `/apps/${id}/`], [`app-${id}-ar`, `/ar/apps/${id}/`]);
 /* the static download links (used until the API answers); InstaWords' version is kept in step by tools/sync-releases.mjs */
@@ -73,6 +74,7 @@ function exists(p) {
 }
 const sha256 = p => crypto.createHash('sha256').update(fs.readFileSync(path.join(ROOT, decodeURIComponent(p)))).digest('hex');
 const CTB_SHA = '5e75985e7166f1fb7ac0e4df4989e77a24520070efc92c8bae45358228c1163a'; // game-localizations/click-the-button/ installer
+const PA_SHA = 'f15e250f49f9c1ed9cc5527dc7b6338d4f3f038f082f00f4aef8a924ba444c2d'; // game-localizations/prison-architect/ mod zip
 async function checkLinks(page, name, scope = 'body') {
   const links = await page.$$eval(scope + ' a[href]', as => as.map(a => ({ href: a.href, raw: a.getAttribute('href'), text: a.textContent.replace(/\s+/g, ' ').trim(), gh: a.hasAttribute('data-github'), store: a.hasAttribute('data-store') && !!a.querySelector('img[alt*="Microsoft Store"]'), dl: a.getAttribute('data-dl'),
     feed: !!a.closest('[data-feed]'), chip: a.classList.contains('store-chip') && a.hasAttribute('data-listing'), shown: !a.closest('[hidden]') })));
@@ -262,8 +264,22 @@ for (const w of WIDTHS) {
   for (const url of ['/games/', '/ar/games/']) {
     await page.goto(BASE + url, { waitUntil: 'networkidle' });
     await page.focus('#cmp-range'); await page.keyboard.press('ArrowRight'); await page.keyboard.press('ArrowRight');
-    const g = await page.evaluate(() => ({ pos: document.getElementById('compare').style.getPropertyValue('--pos'), ex: document.querySelector('.cmp-ex').textContent, next: !!document.querySelector('.gnext'), logo: new URL(document.querySelector('.glogo').src).pathname }));
-    ok(g.pos === '24%' && /^(مثال|Example)$/.test(g.ex) && g.next && g.logo === '/game-localizations/sardoinky-logo.png', `${url}: slider moves with arrow keys, labelled as an example; Sardoinky + "next game" cards ${JSON.stringify(g)}`);
+    const g = await page.evaluate(() => ({ pos: document.getElementById('compare').style.getPropertyValue('--pos'), ex: document.querySelector('.cmp-ex').textContent, next: !!document.querySelector('.gamelist .gnext') }));
+    ok(g.pos === '24%' && /^(مثال|Example)$/.test(g.ex) && g.next, `${url}: slider moves with arrow keys, labelled as an example; "next game" card ${JSON.stringify(g)}`);
+    /* the localized games: one game per row (owner 2026-12-08), each with its official Steam image (460x215, kept in the repo), its facts and one button to its page */
+    for (const w of [1366, 390]) {
+      await page.setViewportSize({ width: w, height: 900 }); await page.goto(BASE + url, { waitUntil: 'networkidle' });
+      const L = await page.evaluate(() => [...document.querySelectorAll('.gamelist .gcard')].map(c => { const i = c.querySelector('img.gshot'), r = c.getBoundingClientRect(), ir = i.getBoundingClientRect(), b = c.querySelector('.gbody').getBoundingClientRect();
+        return { name: c.querySelector('h2').textContent, img: new URL(i.src).pathname, nat: [i.naturalWidth, i.naturalHeight], alt: i.alt, links: [...c.querySelectorAll('a')].map(a => new URL(a.href).pathname), facts: c.querySelectorAll('.gfacts li').length,
+          top: r.top, bottom: r.bottom, left: r.left, right: r.right, imgAbove: ir.bottom <= b.top + 1, imgBeside: ir.bottom > b.top + 1 }; }));
+      const pre = url.startsWith('/ar/') ? '/ar' : '';
+      const want = [['Sardoinky', '/game-localizations/sardoinky-header.jpg', '/game-localizations/'], ['Click the Button', '/game-localizations/click-the-button/header.jpg', '/game-localizations/click-the-button/'], ['Prison Architect', '/game-localizations/prison-architect/header.jpg', '/game-localizations/prison-architect/']];
+      ok(JSON.stringify(L.map(c => [c.name, c.img, c.links[0]])) === JSON.stringify(want.map(([n, i, p]) => [n, i, pre + p])) && L.every(c => c.links.length === 1 && c.nat[0] === 460 && c.nat[1] === 215 && c.alt.includes(c.name) && c.facts === 2), `${url}@${w}: three games, official images, one details button each ${JSON.stringify(L.map(c => [c.name, c.img, c.links, c.nat, c.facts]))}`);
+      ok(L.every((c, i) => i === 0 || c.top >= L[i - 1].bottom), `${url}@${w}: one game per row, each under the one before`);
+      ok(L.every(c => w < 900 ? c.imgAbove : c.imgBeside), `${url}@${w}: the image ${w < 900 ? 'above' : 'beside'} the text`);
+      ok(want.every(([, i]) => exists(i) && fs.statSync(path.join(ROOT, i)).size < 80000), `${url}: the official images are in the repo and under 80 KB`);
+    }
+    await page.setViewportSize({ width: 1366, height: 900 });
   }
   for (const [url, want] of [['/game-localizations/', ['1.0.7', '26836748', 'Windows 11 25H2', '1703', '1346', 'Verify integrity of game files', 'Browse local files', 'sardoinky.exe', 'unofficial']], ['/ar/game-localizations/', ['1.0.7', '26836748', 'Windows 11 25H2', '1703', '1346', 'التحقق من سلامة ملفات اللعبة', 'استعراض الملفات المحلية', 'sardoinky.exe', 'غير رسمي', 'نزّل ملف التعريب']]]) {
     await page.goto(BASE + url, { waitUntil: 'networkidle' });
@@ -282,10 +298,15 @@ for (const w of WIDTHS) {
     ok(G.text.includes(CTB_SHA) && sha256(CTB_EXE) === CTB_SHA, `${url}: the installer's SHA-256 matches the file`);
     for (const x of want) ok(G.text.includes(x), `${url}: says "${x}"`);
   }
-  for (const url of ['/games/', '/ar/games/']) {
+  /* Prison Architect: one mod zip per page (no program), its SHA-256, the Steam build, the mods folder, enable/remove steps and the launcher workaround */
+  const PA_ZIP = '/game-localizations/prison-architect/Prison-Architect-Arabic-Mod.zip';
+  for (const [url, want] of [['/game-localizations/prison-architect/', ['10630057', 'Version 1.02', '7440', '%LOCALAPPDATA%\\Introversion\\Prison Architect', 'Arrabha Arabic', 'Extras → Mods', 'Apply', 'Safe Mode', 'spawn Prison Architect64.exe ENOENT', 'Launch Options', '%command%', 'Browse local files', 'unofficial', 'SIL Open Font License', '286 KB']],
+    ['/ar/game-localizations/prison-architect/', ['10630057', 'الإصدار 1.02', '7440', '%LOCALAPPDATA%\\Introversion\\Prison Architect', 'Arrabha Arabic', 'Extras', 'Apply', 'Safe Mode', 'spawn Prison Architect64.exe ENOENT', 'خيارات التشغيل', '%command%', 'استعراض الملفات المحلية', 'غير رسمي', 'SIL Open Font License', 'نزّل ملف التعريب', 'إلغاء تنشيط جميع الإضافات']]]) {
     await page.goto(BASE + url, { waitUntil: 'networkidle' });
-    const exe = await page.evaluate(() => [...document.querySelectorAll('.gcard a[href$=".exe"]')].map(a => new URL(a.href).pathname));
-    ok(exe.includes(CTB_EXE), `${url}: Click the Button card downloads the installer ${exe}`);
+    const G = await page.evaluate(() => ({ zip: [...document.querySelectorAll('a[href$=".zip"]')].map(a => [new URL(a.href).pathname, a.hasAttribute('download')]), exe: document.querySelectorAll('a[href$=".exe"]').length, text: document.body.innerText }));
+    ok(G.zip.length === 1 && G.zip[0][0] === PA_ZIP && G.zip[0][1] && exists(PA_ZIP) && G.exe === 0, `${url}: one mod zip download, no program ${JSON.stringify(G.zip)}`);
+    ok(G.text.includes(PA_SHA) && sha256(PA_ZIP) === PA_SHA, `${url}: the zip's SHA-256 matches the file`);
+    for (const x of want) ok(G.text.includes(x), `${url}: says "${x}"`);
   }
   await ctx.close();
   const sm = fs.readFileSync(path.join(ROOT, 'sitemap.xml'), 'utf8');
