@@ -50,7 +50,7 @@
 <p class="lead">FastKiwi apps have no accounts, ads, analytics or telemetry. Your data stays on your PC. This page lists every network connection each app makes, what it sends and when.</p>
 <p class="pv-date">Effective date: <time datetime="2026-11-28">November 28, 2026</time></p>
 
-<p>This policy covers the Windows apps InstaFind, Remember Me, Lemon and InstaWords, the InstaWords web app and the fastkiwi.app website, all published by FastKiwi. Each app works offline; the sections below say exactly what, if anything, leaves your PC.</p>
+<p>This policy covers the Windows apps InstaFind, Remember Me, Lemon, InstaWords and DeskBuddy, the InstaWords web app and the fastkiwi.app website, all published by FastKiwi. Each app works offline; the sections below say exactly what, if anything, leaves your PC.</p>
 
 <h2 id="summary">Summary</h2>
 <div class="table-wrap" tabindex="0" role="region" aria-labelledby="summary">
@@ -59,6 +59,7 @@
     <tr role="row"><th scope="row" role="rowheader"><a href="#remember-me">Remember Me</a></th><td role="cell" data-label="Network use">Update check on GitHub, only after you allow it, or when you click Check now.</td><td role="cell" data-label="Data that leaves your device">None. A Google Drive backup is a copy in a folder you choose; Google’s own Drive app uploads it.</td></tr>
     <tr role="row"><th scope="row" role="rowheader"><a href="#lemon">Lemon</a></th><td role="cell" data-label="Network use">huggingface.co for model downloads and github.com for the engine download and the update check (on by default, every 6 hours; can be turned off), only when you ask or when it checks for updates. Chats stay on your PC with the built-in engine.</td><td role="cell" data-label="Data that leaves your device">None with the built-in engine. If you use Ollama (optional) and point Lemon at a server on another computer, your chats go to that server. In Online mode, what you type goes to that site.</td></tr>
     <tr role="row"><th scope="row" role="rowheader"><a href="#instawords">InstaWords</a></th><td role="cell" data-label="Network use">Update check on GitHub (on by default, at most daily; can be turned off). The web app asks GitHub for the latest version.</td><td role="cell" data-label="Data that leaves your device">None. Amounts and history stay on your PC or in your browser.</td></tr>
+    <tr role="row"><th scope="row" role="rowheader"><a href="#desk-buddy">DeskBuddy</a></th><td role="cell" data-label="Network use">None. No update check, no telemetry: it works fully offline.</td><td role="cell" data-label="Data that leaves your device">None. To pick a comment it reads the name and title of the window in front, only on your PC.</td></tr>
     <tr role="row"><th scope="row" role="rowheader"><a href="#site">fastkiwi.app</a></th><td role="cell" data-label="Network use">Hosted on GitHub Pages. Some pages ask the GitHub API for the latest versions.</td><td role="cell" data-label="Data that leaves your device">Standard web requests (IP address, browser) to GitHub. No cookies, no analytics, no trackers.</td></tr>
   </tbody></table>
 </div>
@@ -165,6 +166,20 @@
 <p class="sublinks"><a href="../instawords/">Open InstaWords</a><a href="https://github.com/sarmadiq9090-coder/InstaWords" data-github>InstaWords on GitHub</a></p>
 </section>
 
+<section id="desk-buddy" class="pv-app" aria-labelledby="desk-buddy-title">
+<h3 id="desk-buddy-title"><img src="../img/desk-buddy.png" width="32" height="32" alt="">DeskBuddy™ <span>· desktop pets</span></h3>
+<h4>Stored on your PC</h4>
+<ul>
+<li>Settings are kept in <code>%APPDATA%\DeskBuddy</code> on your PC.</li>
+</ul>
+<h4>Network connections</h4>
+<ul>
+<li><strong>None.</strong> DeskBuddy works fully offline and makes no network connections at all: no update check and no telemetry. New versions are on this site and the GitHub releases.</li>
+<li><strong>Comments on the app you use:</strong> to pick something to say, DeskBuddy reads the process name and title of the window in front. This happens only on your PC; they are never sent anywhere.</li>
+</ul>
+<p class="sublinks"><a href="../apps/desk-buddy/">About DeskBuddy</a><a href="https://github.com/sarmadiq9090-coder/desk-buddy" data-github>DeskBuddy on GitHub</a></p>
+</section>
+
 <section id="site" class="pv-app" aria-labelledby="site-title">
 <h3 id="site-title"><img src="../img/logo.svg" width="32" height="32" alt="">This website, fastkiwi.app</h3>
 <ul>
@@ -185,6 +200,7 @@
   <a href="https://github.com/sarmadiq9090-coder/Remember-Me/issues/new" data-github>Remember Me: open an issue on GitHub</a>
   <a href="https://github.com/sarmadiq9090-coder/local-ai-chat/issues/new" data-github>Lemon: open an issue on GitHub</a>
   <a href="https://github.com/sarmadiq9090-coder/InstaWords/issues/new" data-github>InstaWords: open an issue on GitHub</a>
+  <a href="https://github.com/sarmadiq9090-coder/desk-buddy/issues/new" data-github>DeskBuddy: open an issue on GitHub</a>
 </p>
   </main>
     <footer>
