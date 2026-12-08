@@ -74,7 +74,7 @@ function exists(p) {
 }
 const sha256 = p => crypto.createHash('sha256').update(fs.readFileSync(path.join(ROOT, decodeURIComponent(p)))).digest('hex');
 const CTB_SHA = '5e75985e7166f1fb7ac0e4df4989e77a24520070efc92c8bae45358228c1163a'; // game-localizations/click-the-button/ installer
-const PA_SHA = 'f15e250f49f9c1ed9cc5527dc7b6338d4f3f038f082f00f4aef8a924ba444c2d'; // game-localizations/prison-architect/ mod zip
+const PA_SHA = '26de85d206fbf1961ae1d095fd15970d5963557b400d791f99da59d6be009407'; // game-localizations/prison-architect/ mod zip
 async function checkLinks(page, name, scope = 'body') {
   const links = await page.$$eval(scope + ' a[href]', as => as.map(a => ({ href: a.href, raw: a.getAttribute('href'), text: a.textContent.replace(/\s+/g, ' ').trim(), gh: a.hasAttribute('data-github'), store: a.hasAttribute('data-store') && !!a.querySelector('img[alt*="Microsoft Store"]'), dl: a.getAttribute('data-dl'),
     feed: !!a.closest('[data-feed]'), chip: a.classList.contains('store-chip') && a.hasAttribute('data-listing'), shown: !a.closest('[hidden]') })));
@@ -300,7 +300,7 @@ for (const w of WIDTHS) {
   }
   /* Prison Architect: one mod zip per page (no program), its SHA-256, the Steam build, the mods folder, enable/remove steps and the launcher workaround */
   const PA_ZIP = '/game-localizations/prison-architect/Prison-Architect-Arabic-Mod.zip';
-  for (const [url, want] of [['/game-localizations/prison-architect/', ['10630057', 'Version 1.02', '7440', '%LOCALAPPDATA%\\Introversion\\Prison Architect', 'Arrabha Arabic', 'Extras → Mods', 'Apply', 'Safe Mode', 'spawn Prison Architect64.exe ENOENT', 'Launch Options', '%command%', 'Browse local files', 'unofficial', 'SIL Open Font License', '286 KB']],
+  for (const [url, want] of [['/game-localizations/prison-architect/', ['10630057', 'Version 1.02', '7440', '%LOCALAPPDATA%\\Introversion\\Prison Architect', 'Arrabha Arabic', 'Extras → Mods', 'Apply', 'Safe Mode', 'spawn Prison Architect64.exe ENOENT', 'Launch Options', '%command%', 'Browse local files', 'unofficial', 'SIL Open Font License', '287 KB']],
     ['/ar/game-localizations/prison-architect/', ['10630057', 'الإصدار 1.02', '7440', '%LOCALAPPDATA%\\Introversion\\Prison Architect', 'Arrabha Arabic', 'Extras', 'Apply', 'Safe Mode', 'spawn Prison Architect64.exe ENOENT', 'خيارات التشغيل', '%command%', 'استعراض الملفات المحلية', 'غير رسمي', 'SIL Open Font License', 'نزّل ملف التعريب', 'إلغاء تنشيط جميع الإضافات']]]) {
     await page.goto(BASE + url, { waitUntil: 'networkidle' });
     const G = await page.evaluate(() => ({ zip: [...document.querySelectorAll('a[href$=".zip"]')].map(a => [new URL(a.href).pathname, a.hasAttribute('download')]), exe: document.querySelectorAll('a[href$=".exe"]').length, text: document.body.innerText }));
