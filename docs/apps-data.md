@@ -69,6 +69,7 @@ no links, no newlines.
 | Remember Me | `img/remember-me.png` | |
 | Lemon | `img/lemon.png` | legacy icon (owner decision, 2026-11-06); not brand v2 |
 | InstaWords | `img/instawords.svg` | pen nib in InstaFind's style (owner decision D-049, 2026-11-09), a copy of `brand/icons/instawords/instawords.svg` |
+| DeskBuddy | `img/desk-buddy.png` | the app icon (256×256), from the desk-buddy repo |
 | InstaConvert | `img/instaconvert.svg` | table with a convert arrow in InstaFind's style (D-049), a copy of `brand/icons/instaconvert/instaconvert.svg` |
 
 An app that needs other sizes or formats (ICO, small PNGs) rasterises these at build time, or uses its

@@ -8,7 +8,7 @@
        data-accepted="no"  -> shows the plain "Coming to Microsoft Store" line; the badge, Store link and share helper are not displayed.
        data-accepted="yes" -> shows the official badge, the Store link and the share helper instead.
      When Microsoft accepts an app, change its data-accepted="no" to "yes" in store/index.html and ar/store/index.html, and add its id
-     to ACCEPTED in tests/qa.mjs (section 9b). Lemon and InstaConvert have no Store ID, so no switch. -->
+     to ACCEPTED in tests/qa.mjs (section 9b). Lemon, DeskBuddy and InstaConvert have no Store ID, so no switch. -->
 <title>FastKiwi apps in Microsoft Store | FastKiwi</title>
 <meta name="description" content="FastKiwi apps in Microsoft Store (Remember Me, InstaWords, InstaFind), a direct download for Lemon, and the winget command for each app.">
 <link rel="canonical" href="https://fastkiwi.app/store/">
@@ -50,7 +50,7 @@
     <a class="back" href="../">← Home</a>
 <p class="kicker">Microsoft Store</p>
 <h1>FastKiwi apps in Microsoft Store</h1>
-<p class="lead">Install FastKiwi apps from Microsoft Store: the Store installs updates for you, and uninstalling removes the app and its data cleanly. Apps the Store hasn’t accepted yet are marked “Coming to Microsoft Store”. This page also has a direct download for Lemon and the winget command for each app.</p>
+<p class="lead">Install FastKiwi apps from Microsoft Store: the Store installs updates for you, and uninstalling removes the app and its data cleanly. Apps the Store hasn’t accepted yet are marked “Coming to Microsoft Store”. This page also has direct downloads for Lemon and DeskBuddy and the winget command for each app that has one.</p>
 <!-- Badges: the official Microsoft Store badge ("Download from the Microsoft Store") from Microsoft's badge service
      (https://get.microsoft.com/images/en-us%20dark.svg and .../ar%20dark.svg, the URLs apps.microsoft.com/badge generates),
      self-hosted unmodified in img/store/. Microsoft Store badge guidelines: never alter, stretch or recolor the artwork,
@@ -128,6 +128,15 @@
     <div class="st-winget">
       <p class="st-cmd"><span class="st-label">winget</span><code><span>winget install</span> <span>--id Sarmad.Lemon -e</span></code><button class="dl-copy" type="button" data-copy="winget install --id Sarmad.Lemon -e" aria-label="Copy the winget command" hidden>Copy</button></p>
       <p class="fine st-state">Submitted to winget, not accepted yet. The command works once it is accepted.</p>
+    </div>
+  </article>
+  <article class="card st-app" id="desk-buddy" aria-labelledby="desk-buddy-title">
+    <div class="app-top"><img class="squircle" src="../img/desk-buddy.png" width="56" height="56" alt=""><h2 id="desk-buddy-title">DeskBuddy™ <span class="sub">Desktop pets</span></h2></div>
+    <p class="benefit">Cute pets that walk along your taskbar, climb your windows and chat in Arabic. Works fully offline, with no network connections at all.</p>
+    <div class="st-direct">
+      <p class="st-label">Not in Microsoft Store. Download the app directly (one portable file, no installer):</p>
+      <p class="cta"><a class="btn btn-primary btn-sm" href="https://github.com/sarmadiq9090-coder/desk-buddy/releases/latest/download/DeskBuddy.exe"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m0 0-5-5m5 5 5-5M4 19h16"/></svg>Download DeskBuddy</a> <a class="btn btn-ghost btn-sm" href="../apps/desk-buddy/">More about DeskBuddy</a></p>
+      <p class="fine">The file <code>DeskBuddy.exe</code> (about 68 MB) from the official DeskBuddy releases.</p>
     </div>
   </article>
   <article class="card st-app st-soon-app" id="instaconvert" aria-labelledby="instaconvert-title">

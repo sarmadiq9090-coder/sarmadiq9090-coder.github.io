@@ -50,7 +50,7 @@
 <p class="lead">برامج FastKiwi بلا حسابات ولا إعلانات ولا إحصاءات ولا تتبّع، وبياناتك تبقى على جهازك. تسرد هذه الصفحة كل اتصال بالشبكة يجريه كل برنامج: ماذا يرسل ومتى.</p>
 <p class="pv-date">تاريخ السريان: <time datetime="2026-11-28">28 نوفمبر 2026</time></p>
 
-<p>تشمل هذه السياسة برامج ويندوز InstaFind (بحث سريع) وذكرني (Remember Me) وLemon وInstaWords (تفقيط)، ونسخة InstaWords على الويب، وموقع fastkiwi.app، وكلها من FastKiwi. كل برنامج يعمل بلا إنترنت، وتوضّح الأقسام أدناه بالضبط ما الذي يغادر جهازك إن وُجد شيء.</p>
+<p>تشمل هذه السياسة برامج ويندوز InstaFind (بحث سريع) وذكرني (Remember Me) وLemon وInstaWords (تفقيط) ورفيق المكتب (DeskBuddy)، ونسخة InstaWords على الويب، وموقع fastkiwi.app، وكلها من FastKiwi. كل برنامج يعمل بلا إنترنت، وتوضّح الأقسام أدناه بالضبط ما الذي يغادر جهازك إن وُجد شيء.</p>
 
 <h2 id="summary">الملخص</h2>
 <div class="table-wrap" tabindex="0" role="region" aria-labelledby="summary">
@@ -59,6 +59,7 @@
     <tr role="row"><th scope="row" role="rowheader"><a href="#remember-me">ذكرني</a></th><td role="cell" data-label="استخدام الشبكة">التحقق من التحديثات على GitHub، فقط بعد أن تسمح بذلك أو حين تضغط «التحقق الآن».</td><td role="cell" data-label="البيانات التي تغادر جهازك">لا شيء. النسخة الاحتياطية في Google Drive نسخةٌ في مجلد تختاره أنت، وبرنامج Google Drive نفسه هو الذي يرفعها.</td></tr>
     <tr role="row"><th scope="row" role="rowheader"><a href="#lemon">Lemon</a></th><td role="cell" data-label="استخدام الشبكة">huggingface.co لتنزيل الموديلات، وgithub.com لتنزيل المحرك المدمج وللتحقق من التحديثات (مفعّل افتراضياً، كل 6 ساعات، ويمكن إيقافه)، ولا يحدث ذلك إلا حين تطلبه أو عند التحقق من التحديثات. وتبقى المحادثات على جهازك مع المحرك المدمج.</td><td role="cell" data-label="البيانات التي تغادر جهازك">لا شيء مع المحرك المدمج. وإن استخدمت Ollama (اختياري) ووجّهت Lemon إلى خادم على حاسوب آخر فستذهب محادثاتك إلى ذلك الخادم. وفي وضع «على الإنترنت» يذهب ما تكتبه إلى ذلك الموقع.</td></tr>
     <tr role="row"><th scope="row" role="rowheader"><a href="#instawords">InstaWords</a></th><td role="cell" data-label="استخدام الشبكة">التحقق من التحديثات على GitHub (مفعّل افتراضياً، مرة في اليوم على الأكثر، ويمكن إيقافه). نسخة الويب تسأل GitHub عن آخر إصدار.</td><td role="cell" data-label="البيانات التي تغادر جهازك">لا شيء. المبالغ والسجل تبقى على جهازك أو في متصفحك.</td></tr>
+    <tr role="row"><th scope="row" role="rowheader"><a href="#desk-buddy">رفيق المكتب</a></th><td role="cell" data-label="استخدام الشبكة">لا شيء. لا فحص تحديثات ولا قياس استخدام: يعمل دون إنترنت تماماً.</td><td role="cell" data-label="البيانات التي تغادر جهازك">لا شيء. ليختار تعليقاً يقرأ اسم النافذة التي أمامك وعنوانها، على جهازك فقط.</td></tr>
     <tr role="row"><th scope="row" role="rowheader"><a href="#site">fastkiwi.app</a></th><td role="cell" data-label="استخدام الشبكة">مستضاف على GitHub Pages. بعض الصفحات تسأل واجهة GitHub عن أرقام آخر الإصدارات.</td><td role="cell" data-label="البيانات التي تغادر جهازك">طلبات ويب عادية (عنوان IP والمتصفح) إلى GitHub. بلا كوكيز ولا إحصاءات ولا أدوات تتبّع.</td></tr>
   </tbody></table>
 </div>
@@ -165,6 +166,20 @@
 <p class="sublinks"><a href="../../instawords/">افتح InstaWords</a><a href="https://github.com/sarmadiq9090-coder/InstaWords" data-github>InstaWords على GitHub</a></p>
 </section>
 
+<section id="desk-buddy" class="pv-app" aria-labelledby="desk-buddy-title">
+<h3 id="desk-buddy-title"><img src="../../img/desk-buddy.png" width="32" height="32" alt="">رفيق المكتب <bdi lang="en">DeskBuddy™</bdi> <span>· حيوانات سطح المكتب</span></h3>
+<h4>ما يُحفظ على جهازك</h4>
+<ul>
+<li>تُحفظ الإعدادات في <code>%APPDATA%\DeskBuddy</code> على جهازك.</li>
+</ul>
+<h4>الاتصالات بالشبكة</h4>
+<ul>
+<li><strong>لا شيء.</strong> يعمل رفيق المكتب دون إنترنت تماماً ولا يتصل بالشبكة أبداً: لا فحص تحديثات ولا قياس استخدام. الإصدارات الجديدة تجدها في هذا الموقع وفي إصدارات GitHub.</li>
+<li><strong>التعليق على البرنامج الذي تستخدمه:</strong> ليختار ما يقوله، يقرأ رفيق المكتب اسم العملية وعنوان النافذة التي أمامك. يحدث ذلك على جهازك فقط، ولا يُرسَل أي منهما إلى أي مكان.</li>
+</ul>
+<p class="sublinks"><a href="../apps/desk-buddy/">عن رفيق المكتب</a><a href="https://github.com/sarmadiq9090-coder/desk-buddy" data-github>رفيق المكتب على GitHub</a></p>
+</section>
+
 <section id="site" class="pv-app" aria-labelledby="site-title">
 <h3 id="site-title"><img src="../../img/logo.svg" width="32" height="32" alt="">هذا الموقع، fastkiwi.app</h3>
 <ul>
@@ -185,6 +200,7 @@
   <a href="https://github.com/sarmadiq9090-coder/Remember-Me/issues/new" data-github>ذكرني: افتح Issue على GitHub</a>
   <a href="https://github.com/sarmadiq9090-coder/local-ai-chat/issues/new" data-github>Lemon: افتح Issue على GitHub</a>
   <a href="https://github.com/sarmadiq9090-coder/InstaWords/issues/new" data-github>InstaWords: افتح Issue على GitHub</a>
+  <a href="https://github.com/sarmadiq9090-coder/desk-buddy/issues/new" data-github>رفيق المكتب: افتح Issue على GitHub</a>
 </p>
   </main>
     <footer>

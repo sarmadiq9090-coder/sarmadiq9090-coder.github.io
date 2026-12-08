@@ -1,4 +1,4 @@
-// FastKiwi site QA (home, releases, Lemon, Scan Kiwi, privacy policy, support, official downloads, 404, redirects, feeds, data/) in a real browser.
+// FastKiwi site QA (home, releases, Lemon, Scan Kiwi, DeskBuddy, privacy policy, support, official downloads, 404, redirects, feeds, data/) in a real browser.
 // Run from the repo root: npm test   (or: node tests/qa.mjs [--no-shots])
 // Screenshots and qa-report.json go to tests/output/ (or $QA_OUT). The site is served from this checkout on a free port.
 import fs from 'node:fs';
@@ -27,7 +27,7 @@ PAGES.push(['scan-kiwi-en', '/scan-kiwi/'], ['scan-kiwi-ar', '/ar/scan-kiwi/']);
 PAGES.push(['remember-me-android-en', '/remember-me-android/'], ['remember-me-android-ar', '/ar/remember-me-android/']); // Remember Me for Android, open source (D-079); section 13b
 /* the scrapbook redesign (owner-approved 2026-11): home + three section pages + one detail page per app, each in en and ar (section 2) */
 const SECTIONS = ['windows', 'phone', 'games'];
-const DETAIL_IDS = ['instafind', 'remember-me', 'lemon', 'instawords', 'scan-kiwi', 'remember-me-android'];
+const DETAIL_IDS = ['instafind', 'remember-me', 'lemon', 'instawords', 'scan-kiwi', 'remember-me-android', 'desk-buddy'];
 const WIN_REPO = { instafind: 'arabic-file-search', 'remember-me': 'Remember-Me', lemon: 'local-ai-chat', instawords: 'tafket' };
 /* the text pages and the full app pages, restyled in the same look (2026-11-27): they get the same chrome checks (section 2) */
 const RESTYLED = ['privacy', 'support', 'releases', 'downloads', 'store', 'lemon', 'scan-kiwi', 'remember-me-android'];
@@ -178,7 +178,7 @@ for (const w of WIDTHS) {
     }));
     const pre = lang === 'ar' ? '/ar' : '', tag = `home ${lang}@${w}`;
     ok(JSON.stringify(H.stickers.map(s => s[0])) === JSON.stringify(SECTIONS.map(s => `${pre}/${s}/`)), `${tag}: three stickers to the Windows, phone and games pages ${JSON.stringify(H.stickers)}`);
-    ok(H.stickers.length === 3 && /^5 /.test(H.stickers[0][1]), `${tag}: the Windows sticker counts 5 apps with a Western digit (${H.stickers[0]?.[1]})`);
+    ok(H.stickers.length === 3 && /^6 /.test(H.stickers[0][1]), `${tag}: the Windows sticker counts 6 apps with a Western digit (${H.stickers[0]?.[1]})`);
     ok(H.sections === 1 && H.links === 3 && H.lead, `${tag}: only the hero and the stickers (${H.sections} sections, ${H.links} links in main)`);
     ok(H.cap === (lang === 'ar' ? 'صُنع بحب في العراق' : 'Made with love in Iraq') && H.art.length > 20, `${tag}: polaroid with its caption and a described drawing (${H.cap})`);
     ok(!H.overlap, `${tag}: the polaroid does not overlap the text`);
@@ -568,7 +568,7 @@ for (const lang of ['en', 'ar']) for (const f of [`img/instafind-${lang}.webp`, 
   const STORE_DRAFT = false;
   const ACCEPTED = ['remember-me', 'instawords', 'instafind']; // = the apps data/apps.json marks store.live
   const IDS = { 'remember-me': '9NGB1F7T7JGN', instawords: '9P62P4WQSQNK', instafind: '9MTK4KMFQ657' };
-  const ORDER = ['remember-me', 'instawords', 'instafind', 'lemon', 'instaconvert'];
+  const ORDER = ['remember-me', 'instawords', 'instafind', 'lemon', 'desk-buddy', 'instaconvert'];
   /* winget package IDs; every submission is still a pending PR in microsoft/winget-pkgs (RememberMe #461102, InstaFind #468100,
      Lemon #469478, InstaWords #469481). InstaConvert has no manifest, so no winget line. */
   const WINGET = { 'remember-me': 'Sarmad.RememberMe', instawords: 'Sarmad.InstaWords', instafind: 'Sarmad.InstaFind', lemon: 'Sarmad.Lemon' };
@@ -700,8 +700,8 @@ for (const lang of ['en', 'ar']) for (const f of [`img/instafind-${lang}.webp`, 
   const ctx = await browser.newContext({ viewport: { width: 1366, height: 900 }, reducedMotion: 'reduce' });
   await offline(ctx);
   const page = await ctx.newPage();
-  const APPS = ['instafind', 'remember-me', 'lemon', 'instawords', 'site'];
-  const ISSUES = ['arabic-file-search', 'Remember-Me', 'local-ai-chat', 'InstaWords'].map(r => GH + r + '/issues/new');
+  const APPS = ['instafind', 'remember-me', 'lemon', 'instawords', 'desk-buddy', 'site'];
+  const ISSUES = ['arabic-file-search', 'Remember-Me', 'local-ai-chat', 'InstaWords', 'desk-buddy'].map(r => GH + r + '/issues/new');
   let offsite = [];
   page.on('request', r => { if (!r.url().startsWith(BASE)) offsite.push(r.url()); });
   for (const [lang, url, other] of [['en', '/privacy/', '/ar/privacy/'], ['ar', '/ar/privacy/', '/privacy/']]) {
@@ -727,14 +727,15 @@ for (const lang of ['en', 'ar']) for (const f of [`img/instafind-${lang}.webp`, 
     ok(P.lang.length === 1 && P.lang.every(x => x === other), `${tag}: language switches go to ${other} (${P.lang})`);
     ok(P.date === '2026-11-28', `${tag}: effective date ${P.date}`);
     ok(JSON.stringify(P.sections) === JSON.stringify(APPS), `${tag}: one section per app and the site (${P.sections})`);
-    ok(P.rows.length === 5 && P.rows.every((r, i) => r.to === '#' + APPS[i] && r.cells === 2), `${tag}: summary table, a row per app linking to its section ${JSON.stringify(P.rows)}`);
+    ok(P.rows.length === 6 && P.rows.every((r, i) => r.to === '#' + APPS[i] && r.cells === 2), `${tag}: summary table, a row per app linking to its section ${JSON.stringify(P.rows)}`);
     ok(/open\.er-api\.com/.test(P.sectionText.instafind) && /BahthSari/.test(P.sectionText.instafind), `${tag}: InstaFind names the exchange-rate host and its data folder`);
     ok(/Google Drive/.test(P.sectionText['remember-me']) && /Remember Me/.test(P.sectionText['remember-me']), `${tag}: Remember Me covers Google Drive backups`);
     /* Lemon's crash.txt (merged in local-ai-chat main, not released yet) goes back on the page, and into this check, in the week Lemon ships it. */
     ok(/127\.0\.0\.1/.test(P.sectionText.lemon) && !/crash\.txt/.test(P.sectionText.lemon), `${tag}: Lemon covers local Ollama (crash.txt not until the release that has it)`);
     ok(/crash\.log/.test(P.sectionText.instawords) && /FastKiwi\\InstaWords/.test(P.sectionText.instawords), `${tag}: InstaWords covers its data folder and crash.log`);
     ok(/GitHub Pages/.test(P.sectionText.site), `${tag}: the site section names its host`);
-    ok(P.contact.length === 4 && P.contact.every(([h, gh, t], i) => h === ISSUES[i] && gh && t), `${tag}: contact = each app's labelled GitHub issues link ${JSON.stringify(P.contact)}`);
+    ok(/%APPDATA%\\DeskBuddy/.test(P.sectionText['desk-buddy']) && (lang === 'en' ? /no network connections at all/ : /لا يتصل بالشبكة أبداً/).test(P.sectionText['desk-buddy']), `${tag}: DeskBuddy names its settings folder and makes no network connections`);
+    ok(P.contact.length === 5 && P.contact.every(([h, gh, t], i) => h === ISSUES[i] && gh && t), `${tag}: contact = each app's labelled GitHub issues link ${JSON.stringify(P.contact)}`);
     ok(P.support, `${tag}: links to the on-site Support section`);
     /* Microsoft Store copies: one block, Store updates (no own update check), package folder removed on uninstall, Microsoft's own data collection */
     const S = P.store;
@@ -765,7 +766,7 @@ for (const lang of ['en', 'ar']) for (const f of [`img/instafind-${lang}.webp`, 
   const SITE_JS = fs.readFileSync(path.join(ROOT, 'site.js'), 'utf8');
   const cfg = SITE_JS.match(/var SUPPORT_CONTACT = \{ email: '([^']*)', telegram: '([^']*)' \};/);
   ok(cfg && (SITE_JS.match(/SUPPORT_CONTACT = /g) || []).length === 1, 'support: site.js has exactly one SUPPORT_CONTACT = { email, telegram } config');
-  const ISSUES = { InstaFind: 'arabic-file-search', 'Remember Me': 'Remember-Me', 'ذكرني': 'Remember-Me', Lemon: 'local-ai-chat', InstaWords: 'InstaWords' };
+  const ISSUES = { InstaFind: 'arabic-file-search', 'Remember Me': 'Remember-Me', 'ذكرني': 'Remember-Me', Lemon: 'local-ai-chat', InstaWords: 'InstaWords', DeskBuddy: 'desk-buddy', 'رفيق المكتب': 'desk-buddy' };
   const read = page => page.evaluate(() => {
     const vis = e => !!e && !e.closest('[hidden]') && !!e.getClientRects().length;
     return {
@@ -797,7 +798,7 @@ for (const lang of ['en', 'ar']) for (const f of [`img/instafind-${lang}.webp`, 
     ok(!S.soon && S.contact.length === 1 && S.contact[0][0] === 'email' && S.contact[0][1] === 'mailto:support@fastkiwi.app' && S.contact[0][1] === 'mailto:' + (cfg && cfg[1]), `${tag}: the support email (mailto:support@fastkiwi.app, same as SUPPORT_CONTACT) shows, no "coming soon" note ${JSON.stringify(S.contact)}`);
     ok(S.steps.length === 4 && [/InstaWords/, lang === 'en' ? /version/ : /إصدار البرنامج/, /winver/, lang === 'en' ? /step by step/ : /خطوة بخطوة/].every((re, i) => re.test(S.steps[i])), `${tag}: what to include: app, version, Windows version, steps`);
     ok(lang === 'en' ? /Amounts/.test(S.never) && /personal/.test(S.never) : /المبالغ/.test(S.never) && /شخصية/.test(S.never), `${tag}: "never include" names amounts and personal data`);
-    ok(S.issues.length === 4 && S.issues.every(x => x.href === `${GH}${ISSUES[x.app]}/issues/new` && (lang === 'en' ? x.text === 'Open a GitHub issue (needs a GitHub account)' : /GitHub/.test(x.text) && /يحتاج حساباً على GitHub/.test(x.text))), `${tag}: a labelled "needs a GitHub account" issue link per app ${JSON.stringify(S.issues)}`);
+    ok(S.issues.length === 5 && S.issues.every(x => x.href === `${GH}${ISSUES[x.app]}/issues/new` && (lang === 'en' ? x.text === 'Open a GitHub issue (needs a GitHub account)' : /GitHub/.test(x.text) && /يحتاج حساباً على GitHub/.test(x.text))), `${tag}: a labelled "needs a GitHub account" issue link per app ${JSON.stringify(S.issues)}`);
     ok(S.privacy.includes('../privacy/'), `${tag}: links to the privacy policy (${S.privacy})`);
     ok(S.footer.includes(url) && S.footer.includes(url.replace('support', 'privacy')), `${tag}: footer links Support and Privacy`);
     ok(offsite.length === 0, `${tag}: no third-party requests (${offsite})`);
@@ -846,6 +847,8 @@ for (const lang of ['en', 'ar']) for (const f of [`img/instafind-${lang}.webp`, 
     instafind: { repo: 'arabic-file-search', site: { en: '/arabic-file-search/en/', ar: '/arabic-file-search/' }, sha: 'SHA256SUMS.txt', store: '9MTK4KMFQ657', winget: 'Sarmad.InstaFind', scoop: true },
     'remember-me': { repo: 'Remember-Me', site: { en: '/Remember-Me/', ar: '/Remember-Me/ar/' }, sha: 'SHA256SUMS.txt', store: '9NGB1F7T7JGN', winget: 'Sarmad.RememberMe', scoop: false },
     lemon: { repo: 'local-ai-chat', site: { en: '/lemon/', ar: '/ar/lemon/' }, sha: 'local-ai-chat.exe.sha256', store: null, winget: 'Sarmad.Lemon', scoop: false },
+    /* DeskBuddy: one portable .exe, no Store or winget, not in the releases/ feed (sync-owned), so the second site link is its own #verify */
+    'desk-buddy': { repo: 'desk-buddy', site: { en: '/apps/desk-buddy/', ar: '/ar/apps/desk-buddy/' }, notes: { en: '/apps/desk-buddy/#verify', ar: '/ar/apps/desk-buddy/#verify' }, sha: 'DeskBuddy.exe.sha256', store: null, winget: null, scoop: false },
     /* Android: no Store, winget or Scoop; not in the releases/ feed yet (a later site PR), so the second site link is its own #verify */
     'scan-kiwi': { repo: 'scan-kiwi', site: { en: '/scan-kiwi/', ar: '/ar/scan-kiwi/' }, notes: { en: '/scan-kiwi/#verify', ar: '/ar/scan-kiwi/#verify' }, sha: 'SHA256SUMS.txt', store: null, winget: null, scoop: false, android: { min: /Android 7\.0|أندرويد 7\.0/, updates: /^(?=.*GitHub)(?=.*(weekly|once a week|مرة في الأسبوع))/ } },
     /* Remember Me for Android (D-079): a separate app from Remember Me for Windows; updates itself from GitHub (D-081) */
@@ -880,7 +883,7 @@ for (const lang of ['en', 'ar']) for (const f of [`img/instafind-${lang}.webp`, 
     ok(D.canonical === 'https://fastkiwi.app' + url, `${tag}: canonical ${D.canonical}`);
     ok(JSON.stringify(D.hreflang) === JSON.stringify(['ar https://fastkiwi.app/ar/downloads/', 'en https://fastkiwi.app/downloads/', 'x-default https://fastkiwi.app/downloads/']), `${tag}: hreflang ${D.hreflang}`);
     ok(D.lang.length === 1 && D.lang.every(x => x === other), `${tag}: language switches go to ${other} (${D.lang})`);
-    ok(JSON.stringify(D.apps.map(a => a.id)) === JSON.stringify(['instawords', 'instafind', 'remember-me', 'lemon', 'scan-kiwi', 'remember-me-android', 'instaconvert']), `${tag}: a card per app, InstaConvert last (${D.apps.map(a => a.id)})`);
+    ok(JSON.stringify(D.apps.map(a => a.id)) === JSON.stringify(['instawords', 'instafind', 'remember-me', 'lemon', 'desk-buddy', 'scan-kiwi', 'remember-me-android', 'instaconvert']), `${tag}: a card per app, InstaConvert last (${D.apps.map(a => a.id)})`);
     for (const a of D.apps) {
       ok(/™/.test(a.title), `${tag} ${a.id}: ™ in the heading (${a.title})`);
       const want = SRC[a.id];
@@ -1113,6 +1116,31 @@ for (const lang of ['en', 'ar']) for (const f of [`img/instafind-${lang}.webp`, 
     ok(/<lastmod>\d{4}-\d\d-\d\d<\/lastmod>/.test(entry) && entry.includes('hreflang="en" href="https://fastkiwi.app/remember-me-android/"') && entry.includes('hreflang="ar" href="https://fastkiwi.app/ar/remember-me-android/"'), `sitemap: ${u} with lastmod and hreflang`);
   }
   ok(/\[Remember Me for Android\]\(https:\/\/fastkiwi\.app\/remember-me-android\/\)/.test(fs.readFileSync(path.join(ROOT, 'llms.txt'), 'utf8')), 'llms.txt: Remember Me for Android entry');
+}
+
+/* ---------- 13c. DeskBuddy (Windows desktop pets, proprietary and free; one portable .exe, no Store or winget) ----------
+   Its detail pages: one direct download of the latest DeskBuddy.exe (no data-dl: site.js has no DeskBuddy entry), the
+   checksum file, the offline claim, JSON-LD; and its apps.json, sitemap and llms.txt entries. */
+{
+  const DB_EXE = GH + 'desk-buddy/releases/latest/download/DeskBuddy.exe';
+  const ctx = await browser.newContext({ viewport: { width: 1366, height: 900 }, reducedMotion: 'reduce' });
+  await offline(ctx);
+  const page = await ctx.newPage();
+  for (const [lang, url] of [['en', '/apps/desk-buddy/'], ['ar', '/ar/apps/desk-buddy/']]) {
+    await page.goto(BASE + url, { waitUntil: 'networkidle' });
+    const D = await page.evaluate(() => ({ exe: [...document.querySelectorAll('a[href$="/DeskBuddy.exe"]')].map(a => a.href), sha: [...document.querySelectorAll('a[href$="/DeskBuddy.exe.sha256"]')].length,
+      dl: document.querySelectorAll('a[data-dl]').length, text: document.body.innerText.replace(/\s+/g, ' '), verify: !!document.getElementById('verify'),
+      ld: JSON.parse(document.querySelector('script[type="application/ld+json"]').textContent) }));
+    const tag = `desk-buddy ${lang}`;
+    ok(D.exe.length === 1 && D.exe[0] === DB_EXE && D.dl === 0, `${tag}: one direct download of the latest DeskBuddy.exe, no data-dl ${JSON.stringify(D.exe)}`);
+    ok(D.sha === 1 && D.verify, `${tag}: #verify with the DeskBuddy.exe.sha256 link`);
+    ok((lang === 'en' ? /no network connections at all/ : /لا يتصل بالشبكة أبداً/).test(D.text) && /SmartScreen/.test(D.text) && /68/.test(D.text) && !/open source|مفتوح المصدر/i.test(D.text), `${tag}: offline claim, SmartScreen note, file size, no open-source wording`);
+    ok(D.ld.name === 'DeskBuddy' && D.ld.downloadUrl === DB_EXE && D.ld.softwareVersion === '1.0.0' && D.ld.url === 'https://fastkiwi.app' + url, `${tag}: JSON-LD`);
+  }
+  await ctx.close();
+  const app = JSON.parse(fs.readFileSync(path.join(ROOT, 'data', 'apps.json'), 'utf8')).apps.find(a => a.id === 'desk-buddy');
+  ok(app && app.status === 'released' && app.store === null && app.winget === null && app.icon === 'img/desk-buddy.png', 'apps.json: desk-buddy released, store and winget null');
+  ok(/\[DeskBuddy\]\(https:\/\/fastkiwi\.app\/apps\/desk-buddy\/\)/.test(fs.readFileSync(path.join(ROOT, 'llms.txt'), 'utf8')), 'llms.txt: DeskBuddy entry');
 }
 
 /* ---------- 14. shared Arabic number dictionary (data/): valid against its schema, served as JSON, not in the sitemap ---------- */

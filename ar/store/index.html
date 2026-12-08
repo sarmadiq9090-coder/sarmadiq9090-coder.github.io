@@ -8,7 +8,7 @@
        data-accepted="no"  -> shows the plain "قريباً في Microsoft Store" line; the badge, Store link and share helper are not displayed.
        data-accepted="yes" -> shows the official badge, the Store link and the share helper instead.
      When Microsoft accepts an app, change its data-accepted="no" to "yes" in store/index.html and ar/store/index.html, and add its id
-     to ACCEPTED in tests/qa.mjs (section 9b). Lemon and InstaConvert have no Store ID, so no switch. -->
+     to ACCEPTED in tests/qa.mjs (section 9b). Lemon, DeskBuddy and InstaConvert have no Store ID, so no switch. -->
 <title>برامج FastKiwi في Microsoft Store | FastKiwi</title>
 <meta name="description" content="برامج FastKiwi في Microsoft Store (ذكرني وInstaWords وInstaFind)، وتنزيل مباشر لـ Lemon، وأمر winget لكل برنامج.">
 <link rel="canonical" href="https://fastkiwi.app/ar/store/">
@@ -50,7 +50,7 @@
     <a class="back" href="../../ar/">→ الصفحة الرئيسية</a>
 <p class="kicker">Microsoft Store</p>
 <h1>برامج FastKiwi في Microsoft Store</h1>
-<p class="lead">ثبّت برامج FastKiwi من Microsoft Store: يثبّت المتجر التحديثات لك، وإزالة البرنامج تحذفه مع بياناته بنظافة. والبرامج التي لم يقبلها المتجر بعد مكتوب عليها «قريباً في Microsoft Store». وفي هذه الصفحة أيضاً تنزيل مباشر لـ Lemon وأمر winget لكل برنامج.</p>
+<p class="lead">ثبّت برامج FastKiwi من Microsoft Store: يثبّت المتجر التحديثات لك، وإزالة البرنامج تحذفه مع بياناته بنظافة. والبرامج التي لم يقبلها المتجر بعد مكتوب عليها «قريباً في Microsoft Store». وفي هذه الصفحة أيضاً تنزيل مباشر لـ Lemon ولرفيق المكتب، وأمر winget لكل برنامج له أمر.</p>
 <!-- Badges: the official Microsoft Store badge ("Download from the Microsoft Store") from Microsoft's badge service
      (https://get.microsoft.com/images/en-us%20dark.svg and .../ar%20dark.svg, the URLs apps.microsoft.com/badge generates),
      self-hosted unmodified in img/store/. Microsoft Store badge guidelines: never alter, stretch or recolor the artwork,
@@ -128,6 +128,15 @@
     <div class="st-winget">
       <p class="st-cmd"><span class="st-label">winget</span><code><span>winget install</span> <span>--id Sarmad.Lemon -e</span></code><button class="dl-copy" type="button" data-copy="winget install --id Sarmad.Lemon -e" aria-label="نسخ أمر winget" hidden>نسخ</button></p>
       <p class="fine st-state">أُرسل إلى winget ولم يُقبل بعد. يعمل الأمر بعد قبوله.</p>
+    </div>
+  </article>
+  <article class="card st-app" id="desk-buddy" aria-labelledby="desk-buddy-title">
+    <div class="app-top"><img class="squircle" src="../../img/desk-buddy.png" width="56" height="56" alt=""><h2 id="desk-buddy-title">رفيق المكتب <bdi lang="en">DeskBuddy™</bdi> <span class="sub">رفيق لطيف على سطح المكتب</span></h2></div>
+    <p class="benefit">حيوانات لطيفة تمشي على شريط المهام وتتسلق نوافذك وتسولف باللهجة العراقية. يعمل دون إنترنت تماماً ولا يتصل بالشبكة أبداً.</p>
+    <div class="st-direct">
+      <p class="st-label">ليس في Microsoft Store. نزّل البرنامج مباشرة (ملف واحد محمول، بلا تثبيت):</p>
+      <p class="cta"><a class="btn btn-primary btn-sm" href="https://github.com/sarmadiq9090-coder/desk-buddy/releases/latest/download/DeskBuddy.exe"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m0 0-5-5m5 5 5-5M4 19h16"/></svg>تنزيل رفيق المكتب</a> <a class="btn btn-ghost btn-sm" href="../apps/desk-buddy/">المزيد عن رفيق المكتب</a></p>
+      <p class="fine">الملف <code>DeskBuddy.exe</code> (نحو 68 ميغابايت) من إصدارات رفيق المكتب الرسمية.</p>
     </div>
   </article>
   <article class="card st-app st-soon-app" id="instaconvert" aria-labelledby="instaconvert-title">

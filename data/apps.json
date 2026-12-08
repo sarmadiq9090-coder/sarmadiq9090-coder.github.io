@@ -58,6 +58,20 @@
       "icon": "img/instawords.svg"
     },
     {
+      "id": "desk-buddy",
+      "status": "released",
+      "name": { "ar": "رفيق المكتب", "en": "DeskBuddy" },
+      "tagline": { "ar": "رفيق لطيف على سطح المكتب", "en": "Desktop pets" },
+      "description": {
+        "ar": "حيوانات لطيفة تمشي على شريط المهام وتتسلق نوافذك وتسولف باللهجة العراقية. يعمل دون إنترنت تماماً ولا يتصل بالشبكة أبداً.",
+        "en": "Cute pets that walk along your taskbar, climb your windows and chat in Arabic. Works fully offline, with no network connections at all."
+      },
+      "url": { "ar": "https://fastkiwi.app/ar/apps/desk-buddy/", "en": "https://fastkiwi.app/apps/desk-buddy/" },
+      "store": null,
+      "winget": null,
+      "icon": "img/desk-buddy.png"
+    },
+    {
       "id": "scan-kiwi",
       "status": "released",
       "name": { "ar": "ماسح كيوي", "en": "Scan Kiwi" },
