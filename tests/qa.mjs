@@ -24,6 +24,7 @@ PAGES.push(['game-localizations-en', '/game-localizations/'], ['game-localizatio
 PAGES.push(['ctb-en', '/game-localizations/click-the-button/'], ['ctb-ar', '/ar/game-localizations/click-the-button/']); // Click the Button in Arabic (2026-12-03)
 PAGES.push(['pa-en', '/game-localizations/prison-architect/'], ['pa-ar', '/ar/game-localizations/prison-architect/']); // Prison Architect in Arabic, a mod zip (2026-12-08)
 PAGES.push(['cm-en', '/game-localizations/cat-mail-co/'], ['cm-ar', '/ar/game-localizations/cat-mail-co/']); // Cat Mail Co. in Arabic, a zip on the site repo's release (2026-12-08)
+PAGES.push(['launcher-en', '/arrabha-library/'], ['launcher-ar', '/arrabha-library/ar/']); // Arrabha Library launcher landing page (page names must not contain "ar" in the en one: section 1 reads it as Arabic), download "coming soon" (2026-12-09)
 PAGES.push(['game-requests-en', '/games/requests/'], ['game-requests-ar', '/ar/games/requests/']); // the requests form and list (section 15)
 PAGES.push(['scan-kiwi-en', '/scan-kiwi/'], ['scan-kiwi-ar', '/ar/scan-kiwi/']); // the Android app, open source (D-076); section 13
 PAGES.push(['remember-me-android-en', '/remember-me-android/'], ['remember-me-android-ar', '/ar/remember-me-android/']); // Remember Me for Android, open source (D-079); section 13b
@@ -33,7 +34,7 @@ const DETAIL_IDS = ['instafind', 'remember-me', 'lemon', 'instawords', 'scan-kiw
 const WIN_REPO = { instafind: 'arabic-file-search', 'remember-me': 'Remember-Me', lemon: 'local-ai-chat', instawords: 'tafket' };
 /* the text pages and the full app pages, restyled in the same look (2026-11-27): they get the same chrome checks (section 2) */
 const RESTYLED = ['privacy', 'support', 'releases', 'downloads', 'store', 'lemon', 'scan-kiwi', 'remember-me-android'];
-const NEW_PAGES = [...RESTYLED.map(p => [`/${p}/`, `/ar/${p}/`]), ['/', '/ar/'],...SECTIONS.map(s => [`/${s}/`, `/ar/${s}/`]), ...DETAIL_IDS.map(id => [`/apps/${id}/`, `/ar/apps/${id}/`]), ['/game-localizations/', '/ar/game-localizations/'], ['/game-localizations/click-the-button/', '/ar/game-localizations/click-the-button/'], ['/game-localizations/prison-architect/', '/ar/game-localizations/prison-architect/'], ['/game-localizations/cat-mail-co/', '/ar/game-localizations/cat-mail-co/'], ['/games/requests/', '/ar/games/requests/']];
+const NEW_PAGES = [...RESTYLED.map(p => [`/${p}/`, `/ar/${p}/`]), ['/', '/ar/'],...SECTIONS.map(s => [`/${s}/`, `/ar/${s}/`]), ...DETAIL_IDS.map(id => [`/apps/${id}/`, `/ar/apps/${id}/`]), ['/game-localizations/', '/ar/game-localizations/'], ['/game-localizations/click-the-button/', '/ar/game-localizations/click-the-button/'], ['/game-localizations/prison-architect/', '/ar/game-localizations/prison-architect/'], ['/game-localizations/cat-mail-co/', '/ar/game-localizations/cat-mail-co/'], ['/games/requests/', '/ar/games/requests/'], ['/arrabha-library/', '/arrabha-library/ar/']];
 for (const s of SECTIONS) PAGES.push([`${s}-en`, `/${s}/`], [`${s}-ar`, `/ar/${s}/`]);
 for (const id of DETAIL_IDS) PAGES.push([`app-${id}-en`, `/apps/${id}/`], [`app-${id}-ar`, `/ar/apps/${id}/`]);
 /* the static download links (used until the API answers); InstaWords' version is kept in step by tools/sync-releases.mjs */

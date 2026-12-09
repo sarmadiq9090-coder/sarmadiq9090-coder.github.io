@@ -1,0 +1,89 @@
+{
+  "version": 1,
+  "updated": "2026-12-09",
+  "report_url": "https://github.com/sarmadiq9090-coder/sarmadiq9090-coder.github.io/issues/new",
+  "games": [
+    {
+      "id": "cat-mail-co",
+      "name_ar": "Cat Mail Co.",
+      "name_en": "Cat Mail Co.",
+      "store": "steam",
+      "appid": "4380490",
+      "build_id": "26537018",
+      "version": "1.01.03",
+      "install": "copy",
+      "zip_url": "https://github.com/sarmadiq9090-coder/sarmadiq9090-coder.github.io/releases/download/cat-mail-co-ar-1/Cat-Mail-Co-Arabic.zip",
+      "sha256": "b58c0052ff72761656ba1e8c31ef90c87579f9b9e9f3e24006c2922c6a71c59c",
+      "size": 34808958,
+      "page": "https://fastkiwi.app/ar/game-localizations/cat-mail-co/",
+      "note_ar": "تعريب مجتمعي غير رسمي، ترجمه الذكاء الاصطناعي وراجعته مراجعات آلية، لا مترجم محترف. شوهد يعمل في القائمة الرئيسية والإعدادات وشاشة الحفظ ومكتب البريد في بداية اللعبة؛ جُرّب بتشغيل اللعبة من Steam لا بإنهاء اللعبة كلها. أول تشغيل يستغرق دقائق ويحتاج الإنترنت مرة واحدة. لا تثبّته إن كان في مجلد اللعبة BepInEx أو dotnet من إضافة أخرى، ولا تستخدمه في اللعب الجماعي عبر الإنترنت. إن حدّث Steam اللعبة فقد يتوقف.",
+      "toggle_hint": true,
+      "detect": [
+        "CatMailCo.exe",
+        "CatMailCo_Data"
+      ],
+      "removal": {
+        "delete": [
+          "winhttp.dll",
+          "doorstop_config.ini",
+          ".doorstop_version",
+          "اقرأني.txt"
+        ],
+        "dirs": [
+          "BepInEx",
+          "dotnet"
+        ],
+        "restore": []
+      }
+    },
+    {
+      "id": "prison-architect",
+      "name_ar": "Prison Architect",
+      "name_en": "Prison Architect",
+      "store": "steam",
+      "appid": "233450",
+      "build_id": "10630057",
+      "version": "1.02",
+      "install": "copy",
+      "dest": "%LOCALAPPDATA%/Introversion/Prison Architect/mods",
+      "zip_url": "https://fastkiwi.app/game-localizations/prison-architect/Prison-Architect-Arabic-Mod.zip",
+      "sha256": "26de85d206fbf1961ae1d095fd15970d5963557b400d791f99da59d6be009407",
+      "size": 293675,
+      "page": "https://fastkiwi.app/ar/game-localizations/prison-architect/",
+      "note_ar": "تعريب مجتمعي غير رسمي، ترجمه الذكاء الاصطناعي وراجعته مراجعات آلية، لا مترجم محترف. شوهد يعمل في القائمة الرئيسية والخيارات وأول فصل من الحملة. يُوضَع كإضافة (مود) في مجلد الإضافات الخاص باللعبة لا في مجلد اللعبة، ثم يُفعَّل من القائمة الرئيسية: إضافات ← الإضافات ← «Arrabha Arabic» ← تطبيق. أبقِ لغة اللعبة إنجليزية ولا تشغّل الوضع الآمن. 54 نصاً قصيراً تبقى بالإنجليزية. إن حدّث Steam اللعبة فقد تظهر جمل جديدة بالإنجليزية.",
+      "toggle_hint": false,
+      "detect": [
+        "Prison Architect64.exe"
+      ],
+      "removal": {
+        "delete": [],
+        "dirs": [
+          "arrabha-arabic"
+        ],
+        "restore": []
+      }
+    },
+    {
+      "id": "click-the-button",
+      "name_ar": "Click the Button",
+      "name_en": "Click the Button",
+      "store": "steam",
+      "appid": "3946950",
+      "build_id": "24996315",
+      "version": "1.2",
+      "install": "page",
+      "sha256": "5e75985e7166f1fb7ac0e4df4989e77a24520070efc92c8bae45358228c1163a",
+      "size": 169984,
+      "page": "https://fastkiwi.app/ar/game-localizations/click-the-button/",
+      "note_ar": "تعريب مجتمعي غير رسمي للإصدار 1.2 (بنية Steam رقم 24996315) فقط؛ مع أي إصدار آخر يرفض العمل ولا يغيّر شيئاً. يأتي كمثبّت exe غير موقَّع رقمياً (قد تحذّر SmartScreen) ينشئ ملف اللغة من نسختك ويحتفظ بنسخة احتياطية من الأصلي، فيُنزَّل من صفحته ويُشغَّل بيدك. جُرّب على ويندوز 11. بعد التثبيت اختر العربية من الإعدادات ← اللغة.",
+      "detect": [
+        "Click the Button.exe"
+      ],
+      "removal": {
+        "delete": [],
+        "dirs": [],
+        "restore": []
+      }
+    }
+  ]
+}
