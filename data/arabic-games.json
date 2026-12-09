@@ -2,6 +2,11 @@
   "version": 1,
   "updated": "2026-12-09",
   "report_url": "https://github.com/sarmadiq9090-coder/sarmadiq9090-coder.github.io/issues/new",
+  "library": {
+    "version": "1.0.0",
+    "url": "https://fastkiwi.app/arrabha-library/ar/",
+    "sha256": "b629cb050558ac29c7c84ee2d7db7e23f2fb629eda1816676e4acfc564e44db1"
+  },
   "games": [
     {
       "id": "cat-mail-co",
