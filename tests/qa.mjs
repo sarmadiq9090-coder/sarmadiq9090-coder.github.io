@@ -80,7 +80,7 @@ const CTB_SHA = '5e75985e7166f1fb7ac0e4df4989e77a24520070efc92c8bae45358228c1163
 const PA_SHA = '26de85d206fbf1961ae1d095fd15970d5963557b400d791f99da59d6be009407'; // game-localizations/prison-architect/ mod zip
 const CM_SHA = 'b58c0052ff72761656ba1e8c31ef90c87579f9b9e9f3e24006c2922c6a71c59c'; // Cat Mail Co. zip (site repo release cat-mail-co-ar-1, 34808958 bytes)
 const OMC_SHA = '06c61a3246072e519b0b2245b132bb6b3e082563c00f1f96a6254f86d129f47f'; // One Million Coins zip (site repo release one-million-coins-ar-1, 1117144 bytes)
-const LIB_SHA = 'b629cb050558ac29c7c84ee2d7db7e23f2fb629eda1816676e4acfc564e44db1'; // Arrabha Library installer (ArrabhaLibrary-Setup-1.0.0.exe, release v1.0.0 of arrabha-library)
+const LIB_SHA = '7484629a6022860ab63909c3d8d9bb83b32a294bb34f8922cbb8d9d2eed35859'; // Arrabha Library installer (ArrabhaLibrary-Setup-1.0.1.exe, release v1.0.0 of arrabha-library)
 const CM_ZIP = 'https://github.com/sarmadiq9090-coder/sarmadiq9090-coder.github.io/releases/download/cat-mail-co-ar-1/Cat-Mail-Co-Arabic.zip';
 async function checkLinks(page, name, scope = 'body') {
   const links = await page.$$eval(scope + ' a[href]', as => as.map(a => ({ href: a.href, raw: a.getAttribute('href'), text: a.textContent.replace(/\s+/g, ' ').trim(), gh: a.hasAttribute('data-github'), store: a.hasAttribute('data-store') && !!a.querySelector('img[alt*="Microsoft Store"]'), dl: a.getAttribute('data-dl'),
