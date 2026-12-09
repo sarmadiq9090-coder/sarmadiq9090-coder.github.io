@@ -24,6 +24,7 @@ PAGES.push(['game-localizations-en', '/game-localizations/'], ['game-localizatio
 PAGES.push(['ctb-en', '/game-localizations/click-the-button/'], ['ctb-ar', '/ar/game-localizations/click-the-button/']); // Click the Button in Arabic (2026-12-03)
 PAGES.push(['pa-en', '/game-localizations/prison-architect/'], ['pa-ar', '/ar/game-localizations/prison-architect/']); // Prison Architect in Arabic, a mod zip (2026-12-08)
 PAGES.push(['cm-en', '/game-localizations/cat-mail-co/'], ['cm-ar', '/ar/game-localizations/cat-mail-co/']); // Cat Mail Co. in Arabic, a zip on the site repo's release (2026-12-08)
+PAGES.push(['launcher-en', '/arrabha-library/'], ['launcher-ar', '/arrabha-library/ar/']); // Arrabha Library launcher landing page (page names must not contain "ar" in the en one: section 1 reads it as Arabic), direct download of the v1.0.0 installer with its SHA-256 (LIB_SHA), antivirus note (2026-12-09)
 PAGES.push(['game-requests-en', '/games/requests/'], ['game-requests-ar', '/ar/games/requests/']); // the requests form and list (section 15)
 PAGES.push(['scan-kiwi-en', '/scan-kiwi/'], ['scan-kiwi-ar', '/ar/scan-kiwi/']); // the Android app, open source (D-076); section 13
 PAGES.push(['remember-me-android-en', '/remember-me-android/'], ['remember-me-android-ar', '/ar/remember-me-android/']); // Remember Me for Android, open source (D-079); section 13b
@@ -33,7 +34,7 @@ const DETAIL_IDS = ['instafind', 'remember-me', 'lemon', 'instawords', 'scan-kiw
 const WIN_REPO = { instafind: 'arabic-file-search', 'remember-me': 'Remember-Me', lemon: 'local-ai-chat', instawords: 'tafket' };
 /* the text pages and the full app pages, restyled in the same look (2026-11-27): they get the same chrome checks (section 2) */
 const RESTYLED = ['privacy', 'support', 'releases', 'downloads', 'store', 'lemon', 'scan-kiwi', 'remember-me-android'];
-const NEW_PAGES = [...RESTYLED.map(p => [`/${p}/`, `/ar/${p}/`]), ['/', '/ar/'],...SECTIONS.map(s => [`/${s}/`, `/ar/${s}/`]), ...DETAIL_IDS.map(id => [`/apps/${id}/`, `/ar/apps/${id}/`]), ['/game-localizations/', '/ar/game-localizations/'], ['/game-localizations/click-the-button/', '/ar/game-localizations/click-the-button/'], ['/game-localizations/prison-architect/', '/ar/game-localizations/prison-architect/'], ['/game-localizations/cat-mail-co/', '/ar/game-localizations/cat-mail-co/'], ['/games/requests/', '/ar/games/requests/']];
+const NEW_PAGES = [...RESTYLED.map(p => [`/${p}/`, `/ar/${p}/`]), ['/', '/ar/'],...SECTIONS.map(s => [`/${s}/`, `/ar/${s}/`]), ...DETAIL_IDS.map(id => [`/apps/${id}/`, `/ar/apps/${id}/`]), ['/game-localizations/', '/ar/game-localizations/'], ['/game-localizations/click-the-button/', '/ar/game-localizations/click-the-button/'], ['/game-localizations/prison-architect/', '/ar/game-localizations/prison-architect/'], ['/game-localizations/cat-mail-co/', '/ar/game-localizations/cat-mail-co/'], ['/games/requests/', '/ar/games/requests/'], ['/arrabha-library/', '/arrabha-library/ar/']];
 for (const s of SECTIONS) PAGES.push([`${s}-en`, `/${s}/`], [`${s}-ar`, `/ar/${s}/`]);
 for (const id of DETAIL_IDS) PAGES.push([`app-${id}-en`, `/apps/${id}/`], [`app-${id}-ar`, `/ar/apps/${id}/`]);
 /* the static download links (used until the API answers); InstaWords' version is kept in step by tools/sync-releases.mjs */
@@ -77,6 +78,7 @@ const sha256 = p => crypto.createHash('sha256').update(fs.readFileSync(path.join
 const CTB_SHA = '5e75985e7166f1fb7ac0e4df4989e77a24520070efc92c8bae45358228c1163a'; // game-localizations/click-the-button/ installer
 const PA_SHA = '26de85d206fbf1961ae1d095fd15970d5963557b400d791f99da59d6be009407'; // game-localizations/prison-architect/ mod zip
 const CM_SHA = 'b58c0052ff72761656ba1e8c31ef90c87579f9b9e9f3e24006c2922c6a71c59c'; // Cat Mail Co. zip (site repo release cat-mail-co-ar-1, 34808958 bytes)
+const LIB_SHA = 'b629cb050558ac29c7c84ee2d7db7e23f2fb629eda1816676e4acfc564e44db1'; // Arrabha Library installer (ArrabhaLibrary-Setup-1.0.0.exe, release v1.0.0 of arrabha-library)
 const CM_ZIP = 'https://github.com/sarmadiq9090-coder/sarmadiq9090-coder.github.io/releases/download/cat-mail-co-ar-1/Cat-Mail-Co-Arabic.zip';
 async function checkLinks(page, name, scope = 'body') {
   const links = await page.$$eval(scope + ' a[href]', as => as.map(a => ({ href: a.href, raw: a.getAttribute('href'), text: a.textContent.replace(/\s+/g, ' ').trim(), gh: a.hasAttribute('data-github'), store: a.hasAttribute('data-store') && !!a.querySelector('img[alt*="Microsoft Store"]'), dl: a.getAttribute('data-dl'),
@@ -100,6 +102,8 @@ async function checkLinks(page, name, scope = 'body') {
     } else if (['scan-kiwi.en.uptodown.com', 'remember-me-reminders.en.uptodown.com', 'apkpure.com', 'f-droid.org', 'apt.izzysoft.de'].includes(u.hostname)) { // app-store listings: labelled chips, shown only while live (tools/sync-listings.mjs)
       const L = JSON.parse(fs.readFileSync(path.join(ROOT, 'data', 'listings.json'), 'utf8')).listings.find(x => x.url === l.href);
       ok(l.chip && L && L.live === l.shown && l.text.includes(L.store), `${name}: store listing link is a labelled chip matching data/listings.json: ${l.href}`);
+    } else if (u.hostname === 'www.virustotal.com') { // the library installer's scan report, on the launcher pages only
+      ok(name.startsWith('launcher') && u.pathname === '/gui/file/' + LIB_SHA, `${name}: VirusTotal link is the library installer's report: ${l.href}`);
     } else if (u.protocol === 'mailto:') {
       ok(u.pathname === 'support@fastkiwi.app' && !u.search, `${name}: mailto only to support@fastkiwi.app: ${l.href}`);
     } else ok(false, `${name}: off-site link ${l.href}`);
