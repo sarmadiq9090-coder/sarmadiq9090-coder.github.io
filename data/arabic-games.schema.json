@@ -157,6 +157,13 @@
         "toggle_hint": {
           "type": "boolean"
         },
+        "tested_builds": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^[0-9]+$"
+          }
+        },
         "shots": {
           "type": "array",
           "items": {

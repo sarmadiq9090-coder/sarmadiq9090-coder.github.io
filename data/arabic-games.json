@@ -84,7 +84,7 @@
       "toggle_hint": true,
       "detect": [
         "One Million Coins.exe",
-        "One Million Coins_Data/"
+        "One Million Coins_Data"
       ],
       "removal": {
         "delete": [

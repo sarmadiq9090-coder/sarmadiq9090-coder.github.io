@@ -19,7 +19,7 @@ const SHA = /^[0-9a-f]{64}$/;
 // The SHA-256 constants tests/qa.mjs checks against each game's page and file.
 const QA = rd('tests/qa.mjs');
 const qaSha = name => { const m = new RegExp(`const ${name} = '([0-9a-f]{64})'`).exec(QA); assert.ok(m, `${name} found in tests/qa.mjs`); return m[1]; };
-const QA_SHA = { 'click-the-button': qaSha('CTB_SHA'), 'prison-architect': qaSha('PA_SHA'), 'cat-mail-co': qaSha('CM_SHA') };
+const QA_SHA = { 'click-the-button': qaSha('CTB_SHA'), 'prison-architect': qaSha('PA_SHA'), 'cat-mail-co': qaSha('CM_SHA'), 'one-million-coins': qaSha('OMC_SHA') };
 
 function allowedUrl(u, where) {
   const url = new URL(u);
@@ -88,7 +88,7 @@ test('each sha256 equals the constant in tests/qa.mjs, and the zip kept in this 
 });
 
 test('version and build id match what each game page and qa.mjs state', () => {
-  const want = { 'cat-mail-co': ['1.01.03', '26537018'], 'prison-architect': ['1.02', '10630057'], 'click-the-button': ['1.2', '24996315'] };
+  const want = { 'one-million-coins': ['1', '26508511'], 'cat-mail-co': ['1.01.03', '26537018'], 'prison-architect': ['1.02', '10630057'], 'click-the-button': ['1.2', '24996315'] };
   for (const g of games) {
     const html = rd(new URL(g.page).pathname.slice(1) + 'index.html');
     assert.ok(html.includes(g.build_id) && html.includes(g.version), `${g.id}: its page states version ${g.version} and build ${g.build_id}`);
