@@ -26,7 +26,7 @@ PAGES.push(['pa-en', '/game-localizations/prison-architect/'], ['pa-ar', '/ar/ga
 PAGES.push(['cm-en', '/game-localizations/cat-mail-co/'], ['cm-ar', '/ar/game-localizations/cat-mail-co/']); // Cat Mail Co. in Arabic, a zip on the site repo's release (2026-12-08)
 PAGES.push(['omc-en', '/game-localizations/one-million-coins/'], ['omc-ar', '/ar/game-localizations/one-million-coins/']); // One Million Coins in Arabic, a zip on the site repo's release (2026-12-10)
 PAGES.push(['translators-en', '/game-localizations/translators/'], ['translators-ar', '/ar/game-localizations/translators/']); // the localizations grouped by translator, written by tools/translators-page.mjs from data/arabic-games.json (2026-12-10)
-PAGES.push(['launcher-en', '/arrabha-library/'], ['launcher-ar', '/arrabha-library/ar/']); // Arrabha Library launcher landing page (page names must not contain "ar" in the en one: section 1 reads it as Arabic), direct download of the v1.0.0 installer with its SHA-256 (LIB_SHA), antivirus note (2026-12-09)
+PAGES.push(['launcher-en', '/arrabha-library/'], ['launcher-ar', '/arrabha-library/ar/']); // Arrabha Library launcher landing page (page names must not contain "ar" in the en one: section 1 reads it as Arabic), direct download of the v1.2.0 installer with its SHA-256 (LIB_SHA), antivirus note (2026-12-09)
 PAGES.push(['game-requests-en', '/games/requests/'], ['game-requests-ar', '/ar/games/requests/']); // the requests form and list (section 15)
 PAGES.push(['scan-kiwi-en', '/scan-kiwi/'], ['scan-kiwi-ar', '/ar/scan-kiwi/']); // the Android app, open source (D-076); section 13
 PAGES.push(['remember-me-android-en', '/remember-me-android/'], ['remember-me-android-ar', '/ar/remember-me-android/']); // Remember Me for Android, open source (D-079); section 13b
@@ -81,7 +81,7 @@ const CTB_SHA = '5e75985e7166f1fb7ac0e4df4989e77a24520070efc92c8bae45358228c1163
 const PA_SHA = '26de85d206fbf1961ae1d095fd15970d5963557b400d791f99da59d6be009407'; // game-localizations/prison-architect/ mod zip
 const CM_SHA = 'b58c0052ff72761656ba1e8c31ef90c87579f9b9e9f3e24006c2922c6a71c59c'; // Cat Mail Co. zip (site repo release cat-mail-co-ar-1, 34808958 bytes)
 const OMC_SHA = '06c61a3246072e519b0b2245b132bb6b3e082563c00f1f96a6254f86d129f47f'; // One Million Coins zip (site repo release one-million-coins-ar-1, 1117144 bytes)
-const LIB_SHA = '7484629a6022860ab63909c3d8d9bb83b32a294bb34f8922cbb8d9d2eed35859'; // Arrabha Library installer (ArrabhaLibrary-Setup-1.0.1.exe, release v1.0.0 of arrabha-library)
+const LIB_SHA = '187ffaa7bdad90057d4fc7e797acd57fc65c32f5916b74952e701086ff7e83be'; // Arrabha Library installer (ArrabhaLibrary-Setup-1.2.0.exe, release v1.2.0 of arrabha-library)
 /* arrabha://game/<id> opens the Arrabha Library app on that game's details (it never installs anything by itself): the one non-web link scheme
    allowed, only in exactly that form, only for an id in data/arabic-games.json and only on that game's own page (en or ar) */
 const CATALOG = JSON.parse(fs.readFileSync(path.join(ROOT, 'data', 'arabic-games.json'), 'utf8')).games;
