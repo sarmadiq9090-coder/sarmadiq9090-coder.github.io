@@ -4,12 +4,14 @@
 //   root   the site checkout (a game page is looked up there; a missing page is fine: pages are optional)
 //   base   the catalog of the base branch (origin/main), or null: an existing entry may not change its file without a version bump
 //   schema data/arabic-games.schema.json (structure)
+//   keys   publisher public keys (raw), null = none; default: data/publisher-keys.json under root when it exists (tools/catalog-signatures.mjs)
 // The limits mirror the app's own parser (arrabha-library arrabha_library/catalog.py validate_entry): an entry the app would skip
 // silently must fail here instead.
 import fs from 'node:fs';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { validate } from './json-schema.mjs';
+import { loadPublisherKeys, signatureReport, unsignedAgain } from '../../tools/catalog-signatures.mjs';
 
 export const SITE_REPO = 'sarmadiq9090-coder/sarmadiq9090-coder.github.io';
 export const ZIP_RE = new RegExp(`^https://github\\.com/${SITE_REPO.replace(/[.]/g, '\\.')}/releases/download/[A-Za-z0-9._-]+/[A-Za-z0-9._%-]+\\.zip$`);
@@ -17,7 +19,7 @@ export const ID_RE = /^[a-z0-9][a-z0-9-]{0,63}$/;
 export const VERSION_RE = /^[0-9A-Za-z][0-9A-Za-z.-]{0,15}$/;   // ≤ 40 in the app; ≤ 16 here so the rating page (games/rate/) accepts it
 export const DIGITS_RE = /^[0-9]{1,20}$/;
 export const SHA_RE = /^[0-9a-f]{64}$/;
-export const LIMITS = { name: 200, note_ar: 2000, quality_ar: 80, translator: 80, enable_ar: 1000, issue: 300, issues: 20, detect: 2, shots: 10, mirrors: 5, zip: 4 * 2 ** 30 };
+export const LIMITS = { name: 200, note_ar: 2000, quality_ar: 80, translator: 80, enable_ar: 1000, issue: 300, issues: 20, detect: 2, shots: 10, mirrors: 5, patches: 5, zip: 4 * 2 ** 30 };
 const ARABIC = /[؀-ۿ]/;
 const HOSTS = ['github.com', 'fastkiwi.app'];
 
@@ -87,11 +89,31 @@ export function entryProblems(g, root) {
       if (!ZIP_RE.test(g.zip_url) && !local) P(`zip_url: a .zip on this site's GitHub releases (https://github.com/${SITE_REPO}/releases/download/<tag>/<file>.zip) or a file on fastkiwi.app`);
     }
     for (const m of g.mirrors || []) if (!ZIP_RE.test(m) && urlProblem(m)) P('mirrors: ' + urlProblem(m));
+    /* patches (library patch format 1, made by Arrabha's patchzip / the library's tools/make_patch.py): the library drops the WHOLE
+       entry for one bad patch (catalog.validate_entry), so each one is checked here */
+    if (g.patches !== undefined) {
+      if (!Array.isArray(g.patches) || g.patches.length < 1 || g.patches.length > LIMITS.patches) P(`patches: 1-${LIMITS.patches} items`);
+      else {
+        const from = new Set();
+        g.patches.forEach((x, i) => {
+          const Q = m => P(`patches[${i}]: ${m}`);
+          if (!x || typeof x !== 'object' || Array.isArray(x)) return Q('an object {from_sha256, sha256, size, url}');
+          for (const k of ['from_sha256', 'sha256']) if (!SHA_RE.test(x[k] || '')) Q(`${k}: 64 lowercase hex`);
+          if (!(Number.isInteger(x.size) && x.size > 0 && Number.isInteger(g.size) && x.size <= g.size)) Q('size: bytes, more than 0 and at most the entry\'s size');
+          if (typeof x.url !== 'string' || !ZIP_RE.test(x.url)) Q(`url: a .zip on this site's GitHub releases (https://github.com/${SITE_REPO}/releases/download/<tag>/<file>.zip)`);
+          if (x.from_sha256 === g.sha256) Q('from_sha256 is this version\'s own file (a patch starts from an earlier version)');
+          if (x.sha256 === g.sha256) Q('sha256 is the whole zip\'s, not the patch file\'s');
+          if (from.has(x.from_sha256)) Q('two patches from the same version');
+          from.add(x.from_sha256);
+        });
+      }
+    }
     if (local) {
       if (!fs.existsSync(local)) P(`zip_url: ${g.zip_url} is not in this repo`);
       else { const b = fs.readFileSync(local); if (b.length !== g.size) P('zip_url: the file size differs from size'); }
     }
   } else if (g.zip_url !== undefined) P('zip_url only on copy entries');
+  if (g.patches !== undefined && g.install !== 'copy') P('patches only on copy entries');
   if (g.dest !== undefined && g.install !== 'copy') P('dest only on copy entries');
   /* the game's page is optional (an entry published from the app comes before its page); when it is in this repo it must be
      the page of this game, and when it states the current file's sha256 it must state the current version and build too */
@@ -113,11 +135,12 @@ export function baseProblems(data, base) {
     const changed = ['zip_url', 'sha256', 'size'].filter(k => JSON.stringify(o[k]) !== JSON.stringify(g[k]));
     if (changed.length && o.version === g.version) out.push(`${g.id}: ${changed.join(', ')} changed without a new version (still ${g.version})`);
   }
-  return out;
+  return out.concat(unsignedAgain(data, base));
 }
 
-export function catalogProblems(data, { root, base = null, schema = null } = {}) {
+export function catalogProblems(data, { root, base = null, schema = null, keys } = {}) {
   const out = schema ? validate(schema, data).map(x => 'schema: ' + x) : [];
+  out.push(...signatureReport(data, keys === undefined ? (root ? loadPublisherKeys(root) : null) : keys).problems);
   const games = Array.isArray(data && data.games) ? data.games : [];
   const ids = new Set();
   for (const g of games) {

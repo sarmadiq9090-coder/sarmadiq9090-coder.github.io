@@ -2,7 +2,9 @@
 // Turns the public CSV of the game-localization requests (a Google Form owned by FastKiwi, answers published as CSV)
 // into data/game-requests.json, which games/requests/ and ar/games/requests/ render, and the star ratings sent from
 // games/rate/ (rows whose game name is the machine value `@rate|<id>|<version>|<stars>|<reason>`) into data/ratings.json,
-// which Arrabha Library shows. Rating rows never appear in the requests list. Node >= 22, no dependencies.
+// which Arrabha Library shows, and the line reports sent from games/report-line/ (`@line|<id>|<version>|<line id>|<reason>`:
+// only ids and a reason code, never the line's text) into data/line-reports.json, which the owner's Arrabha reads.
+// Rating and line-report rows never appear in the requests list. Node >= 22, no dependencies.
 // Usage: node tools/sync-game-requests.mjs [--root <site dir>] [--file <responses.csv>] [--url <csv url>]
 //   --file reads a local CSV instead of fetching (tests, offline use). GAME_REQUESTS_CSV_URL overrides the default URL.
 // Nothing is written when the fetch fails, and the file is only rewritten when its content changes (the output has no
@@ -27,6 +29,14 @@ export const RATE_MIN_SHOWN = 3;          // a game's numbers are published from
 export const MAX_VERSIONS = 10;           // per-version breakdown: the newest versions only
 export const RATE_ID_RE = /^[a-z0-9][a-z0-9-]{0,63}$/;
 export const RATE_VERSION_RE = /^[0-9A-Za-z][0-9A-Za-z.-]{0,15}$/;
+export const LINE_PREFIX = '@line|';
+// games/report-line/: the only reasons (wrong translation, a word left in English, text cut off or out of place, letters
+// reversed or broken apart, a name or term not consistent, a spelling mistake); the same list in Arrabha and the library
+export const LINE_REASONS = ['wrong', 'english', 'clipped', 'broken', 'names', 'spelling'];
+export const LINE_ID_RE = /^[0-9a-f]{12}$/;   // Arrabha's line id: 12 hex digits of a hash (never a path or text)
+export const LINE_DAY_CAP = 20;           // line reports of one game id counted per UTC day
+export const LINE_SAME_DAY_CAP = 3;       // reports of one line (any reason) counted per UTC day
+export const MAX_LINES_PER_GAME = 200;    // data/line-reports.json keeps a game's most reported lines only
 
 /** RFC 4180 CSV: quoted fields, "" escapes, newlines inside quotes, CRLF or LF, BOM. Returns an array of rows (arrays of strings). */
 export function parseCsv(text) {
@@ -117,8 +127,8 @@ export function denied(name, deny) {
   return deny.some(phrase => w.some((_, i) => phrase.every((p, j) => w[i + j] === p)));
 }
 
-/** True for a game-name cell that is a rating row (it never counts as a request, even when malformed). */
-export const isRatingCell = cell => String(cell ?? '').trim().startsWith(RATE_PREFIX);
+/** True for a game-name cell that is a machine row, a rating or a line report (it never counts as a request, even when malformed). */
+export const isRatingCell = cell => { const t = String(cell ?? '').trim(); return t.startsWith(RATE_PREFIX) || t.startsWith(LINE_PREFIX); };
 
 /** CSV text -> clean request rows [{ts, name, note}]. Dropped: the header, rows without a readable timestamp, rating rows,
     names with no real letters, names with a link / e-mail / @handle / phone number, and names with a deny-listed word. */
@@ -241,6 +251,72 @@ export function buildRatingsJson(csvText, ids, opts = {}) {
   return JSON.stringify(aggregateRatings(toRatings(csvText, ids), opts), null, 2) + '\n';
 }
 
+/* ---------- line reports (games/report-line/): `@line|<id>|<version>|<line id>|<reason>` in the game-name cell, an empty note ---------- */
+
+/** One game-name cell -> {id, version, line, reason} or null. Strict: the id must be in the catalog, the line id 12 lower-case
+    hex digits, the reason in LINE_REASONS, exactly four fields. */
+export function parseLineReport(cell, ids) {
+  const t = String(cell ?? '').trim();
+  if (!t.startsWith(LINE_PREFIX) || t.length > 120) return null;
+  const p = t.slice(LINE_PREFIX.length).split('|');
+  if (p.length !== 4) return null;
+  const [id, version, line, reason] = p;
+  if (!RATE_ID_RE.test(id) || !ids.has(id) || !RATE_VERSION_RE.test(version) || !LINE_ID_RE.test(line) || !LINE_REASONS.includes(reason)) return null;
+  return { id, version, line, reason };
+}
+
+/** CSV text -> valid line-report rows [{ts, id, version, line, reason}]. */
+export function toLineReports(csvText, ids) {
+  const out = [];
+  for (const r of parseCsv(csvText)) {
+    const ts = parseTimestamp(r[0]); if (ts === null) continue;
+    const x = parseLineReport(r[1], ids); if (x) out.push({ ts, ...x });
+  }
+  return out;
+}
+
+/** Line reports after damping (a burst of the same report counts once, LINE_SAME_DAY_CAP per line per day, LINE_DAY_CAP per
+    game per day) -> { updated, reasons, max_lines, games: { <id>: { <version>: { <line id>: { count, reasons: {code: n} } } } } }.
+    Per game: its MAX_VERSIONS most recently reported versions and its MAX_LINES_PER_GAME most reported lines (ties: the
+    newest report, then the line id), so the file stays small whatever is sent. */
+export function aggregateLineReports(rows) {
+  const lineDamped = damp(rows, { same: r => [r.id, r.version, r.line, r.reason].join('|'), group: r => [r.id, r.version, r.line].join('|'), cap: LINE_SAME_DAY_CAP });
+  const perDay = new Map(), counted = [];
+  for (const r of lineDamped) {               // in time order: the first LINE_DAY_CAP reports of a game each UTC day count
+    const d = r.id + '\u0000' + isoDay(r.ts), n = perDay.get(d) || 0;
+    if (n >= LINE_DAY_CAP) continue;
+    perDay.set(d, n + 1); counted.push(r);
+  }
+  const by = new Map();
+  for (const r of counted) { if (!by.has(r.id)) by.set(r.id, []); by.get(r.id).push(r); }
+  const games = {};
+  for (const id of [...by.keys()].sort()) {
+    const vts = new Map();
+    for (const r of by.get(id)) vts.set(r.version, Math.max(vts.get(r.version) || 0, r.ts));
+    const keepV = new Set([...vts.entries()].sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : 1)).slice(0, MAX_VERSIONS).map(x => x[0]));
+    const lines = new Map();
+    for (const r of by.get(id)) {
+      if (!keepV.has(r.version)) continue;
+      const k = r.version + '|' + r.line, e = lines.get(k) || { version: r.version, line: r.line, count: 0, ts: 0, reasons: {} };
+      e.count++; e.ts = Math.max(e.ts, r.ts); e.reasons[r.reason] = (e.reasons[r.reason] || 0) + 1; lines.set(k, e);
+    }
+    const top = [...lines.values()].sort((a, b) => b.count - a.count || b.ts - a.ts || (a.version + a.line < b.version + b.line ? -1 : 1)).slice(0, MAX_LINES_PER_GAME);
+    const g = {};
+    for (const v of [...keepV].sort()) {
+      const ls = top.filter(e => e.version === v).sort((a, b) => (a.line < b.line ? -1 : 1));
+      if (ls.length) g[v] = Object.fromEntries(ls.map(e => [e.line, { count: e.count, reasons: Object.fromEntries(LINE_REASONS.filter(c => e.reasons[c]).map(c => [c, e.reasons[c]])) }]));
+    }
+    if (Object.keys(g).length) games[id] = g;
+  }
+  const updated = counted.length ? isoDay(Math.max(...counted.map(r => r.ts))) : null;
+  return { updated, reasons: LINE_REASONS, max_lines: MAX_LINES_PER_GAME, games };
+}
+
+/** data/line-reports.json as text (2-space JSON + trailing newline), identical for identical input. */
+export function buildLineReportsJson(csvText, ids) {
+  return JSON.stringify(aggregateLineReports(toLineReports(csvText, ids)), null, 2) + '\n';
+}
+
 /** The ids of data/arabic-games.json under `root` (a rating for any other id is dropped). */
 export function catalogIds(root) {
   try { return new Set((JSON.parse(fs.readFileSync(path.join(root, 'data', 'arabic-games.json'), 'utf8')).games || []).map(g => g && g.id).filter(x => typeof x === 'string')); }
@@ -269,11 +345,13 @@ async function main() {
   if (/^\s*<(!doctype|html)/i.test(csv)) { console.error('sync-game-requests: got a web page instead of CSV (is the sheet still published?); nothing written'); process.exit(1); }
   const ids = catalogIds(root);
   if (!ids.size) { console.error('sync-game-requests: data/arabic-games.json has no ids; nothing written'); process.exit(1); }
-  const out = buildJson(csv), rout = buildRatingsJson(csv, ids);
+  const out = buildJson(csv), rout = buildRatingsJson(csv, ids), lout = buildLineReportsJson(csv, ids);
   const a = writeIfChanged(path.join(root, 'data', 'game-requests.json'), out);
   const b = writeIfChanged(path.join(root, 'data', 'ratings.json'), rout);
   console.log(a ? `sync-game-requests: updated data/game-requests.json (${JSON.parse(out).requests.length} games)` : 'sync-game-requests: requests unchanged');
   console.log(b ? `sync-game-requests: updated data/ratings.json (${Object.keys(JSON.parse(rout).games).length} games)` : 'sync-game-requests: ratings unchanged');
+  const c = writeIfChanged(path.join(root, 'data', 'line-reports.json'), lout);
+  console.log(c ? `sync-game-requests: updated data/line-reports.json (${Object.keys(JSON.parse(lout).games).length} games)` : 'sync-game-requests: line reports unchanged');
 }
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) await main();

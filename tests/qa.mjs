@@ -29,6 +29,7 @@ PAGES.push(['translators-en', '/game-localizations/translators/'], ['translators
 PAGES.push(['launcher-en', '/arrabha-library/'], ['launcher-ar', '/arrabha-library/ar/']); // Arrabha Library launcher landing page (page names must not contain "ar" in the en one: section 1 reads it as Arabic), direct download of the v1.2.0 installer with its SHA-256 (LIB_SHA), antivirus note (2026-12-09)
 PAGES.push(['game-requests-en', '/games/requests/'], ['game-requests-ar', '/ar/games/requests/']); // the requests form and list (section 15)
 PAGES.push(['game-rate-en', '/games/rate/'], ['game-rate-ar', '/ar/games/rate/']); // the rating page Arrabha Library opens (?id=&v=), noindex (section 15b)
+PAGES.push(['game-report-line-en', '/games/report-line/'], ['game-report-line-ar', '/ar/games/report-line/']); // «report a wrong line», opened by Arrabha Library (?id=&v=&l=&r=), noindex (section 15c)
 PAGES.push(['scan-kiwi-en', '/scan-kiwi/'], ['scan-kiwi-ar', '/ar/scan-kiwi/']); // the Android app, open source (D-076); section 13
 PAGES.push(['remember-me-android-en', '/remember-me-android/'], ['remember-me-android-ar', '/ar/remember-me-android/']); // Remember Me for Android, open source (D-079); section 13b
 /* the scrapbook redesign (owner-approved 2026-11): home + three section pages + one detail page per app, each in en and ar (section 2) */
@@ -37,9 +38,9 @@ const DETAIL_IDS = ['instafind', 'remember-me', 'lemon', 'instawords', 'scan-kiw
 const WIN_REPO = { instafind: 'arabic-file-search', 'remember-me': 'Remember-Me', lemon: 'local-ai-chat', instawords: 'tafket' };
 /* the text pages and the full app pages, restyled in the same look (2026-11-27): they get the same chrome checks (section 2) */
 const RESTYLED = ['privacy', 'support', 'releases', 'downloads', 'store', 'lemon', 'scan-kiwi', 'remember-me-android'];
-const NEW_PAGES = [...RESTYLED.map(p => [`/${p}/`, `/ar/${p}/`]), ['/', '/ar/'],...SECTIONS.map(s => [`/${s}/`, `/ar/${s}/`]), ...DETAIL_IDS.map(id => [`/apps/${id}/`, `/ar/apps/${id}/`]), ['/game-localizations/', '/ar/game-localizations/'], ['/game-localizations/click-the-button/', '/ar/game-localizations/click-the-button/'], ['/game-localizations/prison-architect/', '/ar/game-localizations/prison-architect/'], ['/game-localizations/cat-mail-co/', '/ar/game-localizations/cat-mail-co/'], ['/game-localizations/one-million-coins/', '/ar/game-localizations/one-million-coins/'], ['/game-localizations/translators/', '/ar/game-localizations/translators/'], ['/games/requests/', '/ar/games/requests/'], ['/games/rate/', '/ar/games/rate/'], ['/arrabha-library/', '/arrabha-library/ar/']];
+const NEW_PAGES = [...RESTYLED.map(p => [`/${p}/`, `/ar/${p}/`]), ['/', '/ar/'],...SECTIONS.map(s => [`/${s}/`, `/ar/${s}/`]), ...DETAIL_IDS.map(id => [`/apps/${id}/`, `/ar/apps/${id}/`]), ['/game-localizations/', '/ar/game-localizations/'], ['/game-localizations/click-the-button/', '/ar/game-localizations/click-the-button/'], ['/game-localizations/prison-architect/', '/ar/game-localizations/prison-architect/'], ['/game-localizations/cat-mail-co/', '/ar/game-localizations/cat-mail-co/'], ['/game-localizations/one-million-coins/', '/ar/game-localizations/one-million-coins/'], ['/game-localizations/translators/', '/ar/game-localizations/translators/'], ['/games/requests/', '/ar/games/requests/'], ['/games/rate/', '/ar/games/rate/'], ['/games/report-line/', '/ar/games/report-line/'], ['/arrabha-library/', '/arrabha-library/ar/']];
 /* utility pages opened by an app with parameters: noindex and left out of sitemap.xml (checked in section 15b) */
-const NOINDEX = new Set(['/games/rate/', '/ar/games/rate/']);
+const NOINDEX = new Set(['/games/rate/', '/ar/games/rate/', '/games/report-line/', '/ar/games/report-line/']);
 for (const s of SECTIONS) PAGES.push([`${s}-en`, `/${s}/`], [`${s}-ar`, `/ar/${s}/`]);
 for (const id of DETAIL_IDS) PAGES.push([`app-${id}-en`, `/apps/${id}/`], [`app-${id}-ar`, `/ar/apps/${id}/`]);
 /* the static download links (used until the API answers); InstaWords' version is kept in step by tools/sync-releases.mjs */
@@ -1421,6 +1422,76 @@ for (const lang of ['en', 'ar']) for (const f of [`img/instafind-${lang}.webp`, 
   ok(!fs.readFileSync(path.join(ROOT, 'sitemap.xml'), 'utf8').includes('/games/rate/'), 'sitemap: the rating page is not listed');
   const rdata = JSON.parse(fs.readFileSync(path.join(ROOT, 'data', 'ratings.json'), 'utf8'));
   ok(rdata && typeof rdata.games === 'object' && Array.isArray(rdata.reasons) && 'updated' in rdata && rdata.min_count === 3 && Object.keys(rdata.games).every(id => CATALOG_IDS.has(id)), 'ratings: data/ratings.json has {updated, min_count: 3, reasons[], games{}} with catalog ids only');
+}
+
+/* ---------- 15c. «report a wrong line» (games/report-line/, ar/games/report-line/), opened by Arrabha Library with ?id=&v=&l=<line id>&r=<reason>:
+   the reason preselected, one POST to the same Google Form (mocked), game-name field `@line|id|version|line id|reason`, no note, never the
+   line's text; a bad or unknown link shows no form ---------- */
+{
+  const { default: axeDefault, AxeBuilder: axeNamed } = await import('@axe-core/playwright');
+  const AxeBuilder = axeNamed || axeDefault;
+  const FORM = 'https://docs.google.com/forms/d/e/1FAIpQLScE6PPBrCk_42sjPmX9vYK7bpqQAbBB9jLr2uaHspzhzkwnYg/formResponse';
+  const G = CATALOG[0], V = '1.0.2', L = '0123456789ab';
+  for (const [lang, url] of [['en', '/games/report-line/'], ['ar', '/ar/games/report-line/']]) for (const w of [1366, 390]) {
+    const tag = `report-line ${lang}@${w}`, T = lang === 'en'
+      ? { thanks: /Thank you! Your report arrived/, need: /choose what is wrong/, anon: /The line’s text stays on your PC and is never sent/ }
+      : { thanks: /شكراً! وصل بلاغك/, need: /اختر سبب المشكلة/, anon: /نص السطر يبقى على جهازك ولا يُرسل/ };
+    const ctx = await browser.newContext({ viewport: { width: w, height: 900 }, reducedMotion: 'reduce' });
+    await offline(ctx);
+    const gReq = [], off = [];
+    await ctx.route(FORM, r => { gReq.push(r.request()); r.fulfill({ status: 200, contentType: 'text/html', body: '' }); });
+    const page = await ctx.newPage(), errs = [];
+    page.on('pageerror', e => errs.push(e.message));
+    page.on('request', r => { if (!r.url().startsWith(BASE) && !r.url().startsWith('https://api.github.com/')) off.push(r.url()); });
+    const state = () => page.evaluate(() => ({ form: !document.getElementById('rl-form').hidden, bad: !document.getElementById('rl-bad').hidden,
+      name: document.getElementById('rl-name').textContent, ver: document.getElementById('rl-ver').textContent, line: document.getElementById('rl-line').textContent,
+      robots: document.querySelector('meta[name=robots]')?.content, lang: document.querySelector('header.nav a.lang').getAttribute('href'),
+      priv: document.querySelector('.rl-form .rq-privacy').textContent, checked: document.querySelector('input[name=reason]:checked')?.value || '',
+      text: document.querySelectorAll('#rl-form textarea, #rl-form input[type=text]:not([name=website])').length,
+      reasons: [...document.querySelectorAll('input[name=reason]')].map(i => i.value).join(','),
+      reasonText: [...document.querySelectorAll('.rt-reasons label')].map(l => l.textContent.trim()), scroll: document.documentElement.scrollWidth <= innerWidth }));
+    const ok0 = `?id=${G.id}&v=${V}&l=${L}`;
+    for (const bad of ['', '?id=' + G.id, `?id=${G.id}&v=${V}`, `${ok0}`, `${ok0}&r=great`, `${ok0.replace(L, L.toUpperCase())}&r=wrong`, `${ok0}0&r=wrong`,
+      `?id=${G.id}&v=${V}&l=..%2F..%2Fetc&r=wrong`, `?id=no-such-game&v=1&l=${L}&r=wrong`, `?id=%3Cscript%3E&v=1&l=${L}&r=wrong`, `?id=${G.id}&v=1|x&l=${L}&r=wrong`]) {
+      await page.goto(BASE + url + bad, { waitUntil: 'networkidle' });
+      const S = await state();
+      ok(S.bad && !S.form && S.robots === 'noindex', `${tag}: "${bad}" shows the open-it-from-the-app note and no form (noindex page)`);
+    }
+    await page.goto(BASE + url + ok0 + '&r=english', { waitUntil: 'networkidle' });
+    const S = await state();
+    ok(S.form && !S.bad && S.name === (lang === 'ar' ? G.name_ar : G.name_en) && S.ver === V && S.line === L, `${tag}: the game, version and line number are shown (${S.name} ${S.ver} ${S.line})`);
+    ok(S.checked === 'english', `${tag}: the reason chosen in the library is preselected (${S.checked})`);
+    ok(S.lang.endsWith(`${ok0}&r=english`), `${tag}: the language switch keeps the game, version, line and reason (${S.lang})`);
+    ok(S.text === 0 && S.reasons === 'wrong,english,clipped,broken,names,spelling', `${tag}: the six fixed reasons, no text box`);
+    if (lang === 'ar') ok(JSON.stringify(S.reasonText) === JSON.stringify(['ترجمة خاطئة', 'كلمة بقيت بالإنجليزية', 'نص مقطوع أو خارج مكانه', 'حروف مقلوبة أو متقطعة', 'اسم أو مصطلح غير موحّد', 'خطأ إملائي']), `${tag}: the reasons in the owner's words ${JSON.stringify(S.reasonText)}`);
+    ok(T.anon.test(S.priv) && S.scroll, `${tag}: says the line's text is never sent; no sideways scroll`);
+    ok(off.length === 0 && gReq.length === 0, `${tag}: nothing third-party while the page loads (${off})`);
+    if (w === 1366) {
+      const r = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa']).analyze();
+      const v = r.violations.map(x => `${x.id} (${x.impact}): ${x.nodes.slice(0, 3).map(n => n.target.join(' ')).join(' | ')}`);
+      ok(!v.length, `${tag}: axe-core WCAG 2.2 AA on the form, zero violations ${JSON.stringify(v)}`);
+    }
+    await page.evaluate(() => { document.querySelectorAll('input[name=reason]').forEach(i => { i.checked = false; }); });
+    await page.click('#rl-form button[type=submit]');
+    ok(gReq.length === 0 && T.need.test(await page.textContent('#rl-msg')), `${tag}: nothing is sent without a reason`);
+    await page.evaluate(() => { document.querySelector('input[name=website]').value = 'x'; });
+    await page.check('input[name=reason][value=names]'); await page.click('#rl-form button[type=submit]');
+    ok(gReq.length === 0 && T.thanks.test(await page.textContent('#rl-msg')), `${tag}: a filled honeypot sends nothing`);
+    await page.evaluate(() => localStorage.clear()); await page.reload({ waitUntil: 'networkidle' });
+    await page.check('input[name=reason][value=names]');
+    await page.click('#rl-form button[type=submit]'); await page.waitForTimeout(300);
+    const q = gReq[0], body = q ? new URLSearchParams(q.postData() || '') : null;
+    ok(gReq.length === 1 && q.method() === 'POST' && body.get('entry.1768988093') === `@line|${G.id}|${V}|${L}|names` && [...body.keys()].length === 1, `${tag}: exactly one POST with only the machine value @line|id|version|line|reason (${body && [...body.entries()]})`);
+    ok(T.thanks.test(await page.textContent('#rl-msg')) && await page.evaluate(() => document.querySelector('#rl-form button').disabled), `${tag}: thank-you note and the button locked`);
+    await page.evaluate(() => { document.querySelector('input[name=reason][value=wrong]').checked = true; document.getElementById('rl-form').requestSubmit(); }); await page.waitForTimeout(200);
+    ok(gReq.length === 1, `${tag}: a second send within 60 seconds is blocked`);
+    ok(errs.length === 0, `${tag}: no script errors (${errs})`);
+    if (SHOTS) { await page.evaluate(() => localStorage.clear()); await page.reload({ waitUntil: 'networkidle' }); await page.screenshot({ path: `${OUT}report-line-${lang}-${w}.png`, fullPage: true, animations: 'disabled' }); }
+    await ctx.close();
+  }
+  ok(!fs.readFileSync(path.join(ROOT, 'sitemap.xml'), 'utf8').includes('/games/report-line/'), 'sitemap: the report-line page is not listed');
+  const ldata = JSON.parse(fs.readFileSync(path.join(ROOT, 'data', 'line-reports.json'), 'utf8'));
+  ok(ldata && typeof ldata.games === 'object' && Array.isArray(ldata.reasons) && 'updated' in ldata && ldata.max_lines === 200 && Object.keys(ldata.games).every(id => CATALOG_IDS.has(id)), 'line reports: data/line-reports.json has {updated, reasons[], max_lines: 200, games{}} with catalog ids only');
 }
 
 await browser.close();
