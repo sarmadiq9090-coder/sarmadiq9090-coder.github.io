@@ -41,5 +41,7 @@ npm run test:live                           # checks the live site, with the rea
 - `site-qa.yml`: the QA suite on every push and pull request.
 - `live-check.yml`: weekly live check; opens (or updates) the issue "Live site check failed".
 - `game-requests.yml`: every 6 hours; `tools/sync-game-requests.mjs` reads the public CSV of the game-localization requests (a Google Form owned by FastKiwi) and, only if it changed, the bot commits `data/game-requests.json` to main (no secrets). Requests are public; to remove one, delete its row in the responses sheet.
+- `catalog-check.yml`: on pull requests and pushes that change `data/arabic-games.json`; runs the Arrabha Library app's own checker (`tools/check_catalog.py` from `sarmadiq9090-coder/arrabha-library` main) with `--download`: every entry must pass the app's validation, and every zip (and mirror) its sha256, size, zip rules and `removal` lists. Passes with a notice while the checker is not on the app's main.
+- `catalog-sign.yml`: on main pushes that change `data/arabic-games.json`; signs it with the secret `CATALOG_SIGNING_KEY` (the app's `tools/catalog_key.py`) and, only if the signature changed, the bot commits `data/arabic-games.json.sig` to main. Skips with a notice until the secret exists.
 - `sync.yml`: daily; rebuilds `instawords/` from the InstaWords repo (formerly tafket), updates the static InstaWords download link,
   regenerates `releases.xml` and `ar/releases.xml` (`tools/sync-releases.mjs`), runs the QA and pushes if anything changed.
