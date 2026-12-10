@@ -657,6 +657,18 @@ footer [aria-current="page"] { font-weight: 700; }
 .rq-notes { list-style: none; margin: 10px 0 0; padding: 0; display: grid; gap: 6px; }
 .rq-notes li { font-family: var(--hand); font-size: 19px; line-height: 1.5; color: var(--red); overflow-wrap: anywhere; padding-inline-start: 12px; border-inline-start: 3px solid var(--margin); }
 .rq-empty { margin: 26px 0 0; font-family: var(--hand); color: var(--red); font-size: 22px; }
+.rq-nopersonal { color: var(--ink); font-weight: 700; }
+/* the rating page (games/rate/, ar/games/rate/): stars and one reason, both radio groups, no free text */
+.rt-form fieldset { border: 0; margin: 16px 0 0; padding: 0; min-width: 0; }
+.rt-form legend { font-weight: 700; padding: 0; margin-bottom: 8px; }
+.rt-stars, .rt-reasons { display: flex; flex-wrap: wrap; gap: 8px; }
+.rt-form fieldset label { display: inline-flex; align-items: center; gap: 6px; margin: 0; font-weight: 400; background: var(--paper); border: 2px solid var(--ink); border-radius: 999px; padding: 6px 14px; cursor: pointer; }
+.rt-form fieldset label:has(input:checked) { background: var(--lime); font-weight: 700; }
+.rt-form fieldset input { accent-color: var(--forest); margin: 0; }
+.rt-form fieldset input:focus-visible { outline: 3px solid #1f63c2; outline-offset: 2px; }
+.rt-star span[aria-hidden] { color: #8a5a00; letter-spacing: 1px; }
+.rt-game { margin: 0 0 6px; font-weight: 700; }
+.rt-bad { margin: 8px 0 0; font-weight: 700; color: #a3243b; }
 @media (max-width: 760px) { .rq-list { grid-template-columns: minmax(0, 1fr); } .rq-form { padding-inline: 18px; } }
 
 /* App-store listings beside the direct APK download (shown by tools/sync-listings.mjs only while the listing is live) */

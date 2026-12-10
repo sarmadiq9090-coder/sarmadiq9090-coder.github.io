@@ -1,0 +1,27 @@
+# Words and phrases that drop a request name from data/game-requests.json (tools/sync-game-requests.mjs).
+# One per line; matched as whole words after the same folding as game names (case, Arabic hamza/ta marbuta, diacritics).
+# Keep it short: spam, scams and adult words only. A real game whose name contains one can be allowed by removing the line.
+porn
+porno
+xxx
+nsfw
+hentai
+sex
+nude
+nudes
+onlyfans
+casino
+viagra
+escort
+loan
+crypto
+bitcoin
+free money
+سكس
+نيك
+اباحي
+اباحيه
+عاري
+قمار
+كازينو
+مراهنات
