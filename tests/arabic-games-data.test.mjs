@@ -101,3 +101,46 @@ test('no private data in the catalog', () => {
   const text = rd('data/arabic-games.json');
   assert.doesNotMatch(text, /[A-Za-z]:[\\/]Users|\/Users\/|@[a-z0-9-]+\.[a-z]{2,}|steamcommunity\.com|7656119\d{10}/i);
 });
+
+test('translator, when given, is a plain trimmed name (no contact details or links)', () => {
+  for (const g of games) if (g.translator !== undefined) {
+    assert.equal(g.translator, g.translator.trim(), `${g.id}.translator: no leading/trailing spaces`);
+    assert.doesNotMatch(g.translator, /@|https?:|www\.|[<>"]/i, `${g.id}.translator: a name only`);
+  }
+});
+
+// Every arrabha: link in the site's HTML: exactly arrabha://game/<id>, the id in this catalog, and only on that game's own page.
+test('arrabha:// links: only arrabha://game/<catalog id>, only on that game\'s page, one per catalog game page (en and ar)', () => {
+  const IDS = new Set(games.map(g => g.id)), seen = new Map();
+  (function walk(dir) {
+    for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
+      const f = path.join(dir, e.name), rel = path.relative(ROOT, f).split(path.sep).join('/');
+      if (e.isDirectory()) { if (!/^(node_modules|tests|\.git)$/.test(rel)) walk(f); continue; }
+      if (!/\.(html|js|xml|txt|json)$/.test(e.name)) continue;
+      const text = fs.readFileSync(f, 'utf8');
+      for (const m of text.matchAll(/arrabha:/gi)) {
+        const ctx = text.slice(Math.max(0, m.index - 6), m.index + 90);
+        const link = /^href="arrabha:\/\/game\/([a-z0-9][a-z0-9-]{0,63})"/.exec(ctx);
+        assert.ok(link, `${rel}: arrabha: only as href="arrabha://game/<id>" (${ctx})`);
+        assert.ok(IDS.has(link[1]), `${rel}: arrabha://game/${link[1]} is an id in data/arabic-games.json`);
+        assert.ok(rel === `game-localizations/${link[1]}/index.html` || rel === `ar/game-localizations/${link[1]}/index.html`, `${rel}: arrabha://game/${link[1]} only on that game's own page`);
+        seen.set(rel, (seen.get(rel) || 0) + 1);
+      }
+    }
+  })(ROOT);
+  for (const id of IDS) for (const rel of [`game-localizations/${id}/index.html`, `ar/game-localizations/${id}/index.html`])
+    if (fs.existsSync(path.join(ROOT, rel))) assert.equal(seen.get(rel), 1, `${rel}: one "open in Arrabha Library" link`);
+});
+
+test('the translators pages are what tools/translators-page.mjs writes from this catalog', async () => {
+  const { render, groups, PAGE_PATHS } = await import('../tools/translators-page.mjs');
+  for (const lang of ['en', 'ar']) assert.equal(rd(PAGE_PATHS[lang].slice(1) + 'index.html'), render(data, lang), `${PAGE_PATHS[lang]} is up to date: run node tools/translators-page.mjs`);
+  /* grouping: named translators A→Z, the entries without one last, catalog order inside a group; names are escaped */
+  const d = structuredClone(data);
+  d.games[0].translator = 'Zed'; d.games[2].translator = 'Ali <b>'; d.games[3].translator = 'Zed';
+  const G = groups(d);
+  assert.deepEqual(G.map(x => [x.name, x.games.map(g => g.id)]), [['Ali <b>', [d.games[2].id]], ['Zed', [d.games[0].id, d.games[3].id]], ['', [d.games[1].id]]]);
+  const html = render(d, 'ar');
+  assert.ok(html.includes('Ali &lt;b&gt;') && !html.includes('Ali <b>'), 'translator names are escaped');
+  assert.ok(html.includes('لم يُذكر اسم المعرّب') && render(d, 'en').includes('Translator not named'), 'the unnamed group heading in both languages');
+});

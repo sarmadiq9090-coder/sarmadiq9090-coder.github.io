@@ -150,6 +150,11 @@
           "type": "string",
           "minLength": 1
         },
+        "translator": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Optional. Who made the localization, as they want to be credited (a name, no contact details). Entries without it are listed as 'Translator not named' on game-localizations/translators/ (written by tools/translators-page.mjs)."
+        },
         "quality_ar": {
           "type": "string",
           "minLength": 1

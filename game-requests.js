@@ -2,6 +2,7 @@
    - The list: same-origin fetch of data/game-requests.json (rebuilt every 6 hours by .github/workflows/game-requests.yml); every value is set with
      textContent, so a request can never inject markup or a link.
    - The form: on submit only, one POST (no-cors, urlencoded) to the FastKiwi Google Form. Nothing is loaded from Google when the page opens.
+   - ?name= / ?note= in the page address fill the form in (the app's «اطلب تعريب لعبة»); nothing is sent until the visitor presses the button.
    - After a send the button stays off for 60 seconds (kept in localStorage when available). A hidden honeypot field catches bots: if it is filled,
      the page acts as if it sent, and sends nothing. */
 (function () {
@@ -72,6 +73,12 @@
     btn.disabled = true; clearTimeout(timer);
     timer = setTimeout(function () { btn.disabled = false; }, ms);
   }
+  /* ?name=<game> (and ?note=): filled in, never sent. «مكتبة عرّبها» opens this page with the name the user typed there, so a
+     request needs no account; the visitor still presses the button. Values are plain text (form fields only), capped like the form. */
+  try {
+    var q = new URLSearchParams(location.search), qn = (q.get('name') || '').trim(), qt = (q.get('note') || '').trim();
+    if (qn && !name.value) { name.value = qn.slice(0, MAX_NAME); if (qt && !note.value) note.value = qt.slice(0, MAX_NOTE); }
+  } catch (e) { /* an old browser: the empty form still works */ }
   var left = COOLDOWN - (Date.now() - lastSent());
   if (left > 0 && left <= COOLDOWN) cool(left);
   form.addEventListener('submit', function (e) {
