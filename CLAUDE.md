@@ -88,6 +88,8 @@ No lint script.
   `tools/translators-page.mjs` and bot-commits them to main if they changed. `site-qa.yml` runs the same script before its tests, and
   `tests/lib/catalog-rules.mjs` checks every entry by rules (no per-game constants; a game page is optional; an existing entry's file
   changes only with a new version, compared with the base branch), so a catalog-only PR from Arrabha's «انشر» is green with no hand step.
+  The same rules verify publisher signatures (`signatures`, `tools/catalog-signatures.mjs`) against `data/publisher-keys.json` when it exists
+  (skipped while it does not) and accept «انشر»'s `changes_ar` and `patches`; no workflow may rewrite catalog entries (a bot edit breaks their signature).
 - `catalog-sign.yml` (main pushes touching `data/arabic-games.json`, manual): signs it with the secret
   `CATALOG_SIGNING_KEY` (the app's `tools/catalog_key.py`) and bot-commits `data/arabic-games.json.sig` to main if it changed;
   notice + pass while the secret or the tool is missing.

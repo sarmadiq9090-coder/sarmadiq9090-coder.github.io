@@ -7,6 +7,10 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { validate } from './lib/json-schema.mjs';
 import { catalogProblems, entryProblems, baseProblems, baseCatalog, pageFile, SITE_REPO, LIMITS } from './lib/catalog-rules.mjs';
+import crypto from 'node:crypto';
+import os from 'node:os';
+import { execFileSync } from 'node:child_process';
+import { canonical, message, keyId, rawKey, verifyObject, trustedKeys, signatureReport, parseKeysFile, loadPublisherKeys, DOMAIN, KEYS_FILE } from '../tools/catalog-signatures.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const rd = f => fs.readFileSync(path.join(ROOT, f), 'utf8');
@@ -69,9 +73,9 @@ test('a data-only pull request that adds one valid entry (no page yet) passes', 
 
 test('a new version of an existing entry (new file and a version bump) passes; a new file without a bump fails', () => {
   const g0 = data.games.find(g => g.install === 'copy');
-  const bump = withEntry(null, d => Object.assign(d.games.find(g => g.id === g0.id), { version: g0.version + '.1', sha256: 'cd'.repeat(32), size: 999,
-    zip_url: `https://github.com/${SITE_REPO}/releases/download/${g0.id}-ar-9/x.zip` }));
-  assert.deepEqual(catalogProblems(bump, { root: ROOT, base: data, schema }), []);
+  const bump = withEntry(null, d => { const g = d.games.find(x => x.id === g0.id); delete g.patches; delete g.signatures;   // a hand-made bump: no stale patch or signature
+    Object.assign(g, { version: g0.version + '.1', sha256: 'cd'.repeat(32), size: 999, zip_url: `https://github.com/${SITE_REPO}/releases/download/${g0.id}-ar-9/x.zip` }); });
+  assert.deepEqual(catalogProblems(bump, { root: ROOT, base: plain(), schema }), []);
   const sneaky = withEntry(null, d => { d.games.find(g => g.id === g0.id).sha256 = 'ef'.repeat(32); });
   assert.match(baseProblems(sneaky, data).join(), new RegExp(`${g0.id}: sha256 changed without a new version`));
 });
@@ -176,4 +180,159 @@ test('the translators pages are what tools/translators-page.mjs writes from this
   const html = render(d, 'ar');
   assert.ok(html.includes('Ali &lt;b&gt;') && !html.includes('Ali <b>'), 'translator names are escaped');
   assert.ok(html.includes('لم يُذكر اسم المعرّب') && render(d, 'en').includes('Translator not named'), 'the unnamed group heading in both languages');
+});
+
+/* ---------- what «انشر» adds for a new version (2026-12-11): changes_ar, patches (library patch format 1), publisher signatures ---------- */
+
+/** A throwaway Ed25519 key pair (never a real key): sign(obj, domain) -> the object with its signatures field, as Arrabha's signing.sign_with. */
+function throwawayKey(seed = crypto.randomBytes(32)) {
+  const priv = crypto.createPrivateKey({ key: Buffer.concat([Buffer.from('302e020100300506032b657004220420', 'hex'), seed]), format: 'der', type: 'pkcs8' });
+  const raw = Buffer.from(crypto.createPublicKey(priv).export({ format: 'jwk' }).x, 'base64url');
+  const sig = (obj, domain) => ({ key: keyId(raw), ed25519: crypto.sign(null, message(domain, obj), priv).toString('base64') });
+  const sign = (obj, domain = DOMAIN.entry, extra = []) => { const o = { ...obj }; delete o.signatures; return { ...o, signatures: [sig(o, domain), ...extra] }; };
+  return { raw, b64: raw.toString('base64'), id: keyId(raw), sign, sig };
+}
+/** The catalog as if nothing were signed yet (entries signed with the real key never verify with a throwaway one), plus ``e``. */
+function plain(e) {
+  const d = structuredClone(data);
+  for (const g of d.games) delete g.signatures;
+  if (d.library) delete d.library.signatures;
+  delete d.keys;
+  if (e) d.games.push(e);
+  return d;
+}
+const SITE_ZIP = (tag, file) => `https://github.com/${SITE_REPO}/releases/download/${tag}/${file}`;
+/** A new version of an existing game exactly as arrabha/publish.py writes it (build_entry + with_extras + maybe_sign). */
+const hex = s => crypto.createHash('sha256').update(s).digest('hex');
+function publishedUpdate(g0, key) {
+  const n = String(Number(g0.version.split('.')[0]) + 1), asset = g0.zip_url.split('/').pop();
+  const e = { id: g0.id, name_ar: g0.name_ar, name_en: g0.name_en, store: 'steam', appid: g0.appid, build_id: '99887766', version: n,
+    install: 'copy', tested_builds: ['99887766'], zip_url: SITE_ZIP(`${g0.id}-ar-${n}`, asset), sha256: hex('zip' + g0.sha256), size: 1200000,
+    page: g0.page, note_ar: g0.note_ar, quality_ar: g0.quality_ar || 'نسبة المراجعة 97%', toggle_hint: false, detect: g0.detect, removal: g0.removal,
+    changes_ar: ['تحديث لنسخة اللعبة الجديدة: 42 سطر جديد/معدّل'],
+    patches: [{ from_sha256: g0.sha256, sha256: hex('patch' + g0.sha256), size: 40000, url: SITE_ZIP(`${g0.id}-ar-${n}`, asset.replace(/\.zip$/, `-${g0.version}-to-${n}.patch.zip`)) }] };
+  return key ? key.sign(e) : e;
+}
+
+test('a catalog-only pull request with a NEW VERSION of a listed game (as «انشر» writes it: changes_ar, patches, signed) passes with no hand edit', () => {
+  const g0 = data.games.find(g => g.install === 'copy' && g.tested_builds), key = throwawayKey();
+  for (const k of [null, key]) {
+    const d = withEntry(null, x => { x.games[x.games.findIndex(g => g.id === g0.id)] = publishedUpdate(g0, k); });
+    const got = catalogProblems(d, { root: ROOT, base: data, schema, keys: k ? [k.raw, ...(loadPublisherKeys(ROOT) || [])] : null });   // the real keys verify the other entries
+    if (!k && 'signatures' in g0) assert.match(got.join(), /signed on the base branch and unsigned here/, 'an entry signed on main cannot be updated unsigned');
+    else assert.deepEqual(got, [], k ? 'signed, keys known' : 'unsigned');
+  }
+  const signed = withEntry(null, x => { x.games[x.games.findIndex(g => g.id === g0.id)] = publishedUpdate(g0, key); });
+  assert.deepEqual(catalogProblems(signed, { root: ROOT, base: data, schema, keys: null }), [], 'signed, no data/publisher-keys.json: shape only (skipped, not failed)');
+});
+
+test('schema + rules: changes_ar, patches and signatures, each valid and invalid', () => {
+  const e0 = () => ({ ...NEW(), changes_ar: ['سطر'], patches: [{ from_sha256: '01'.repeat(32), sha256: '02'.repeat(32), size: 1000, url: SITE_ZIP('t', 'p.patch.zip') }],
+    signatures: [{ key: '0123456789abcdef', ed25519: 'A'.repeat(86) + '==' }] });
+  assert.deepEqual(catalogProblems(withEntry(e0()), { root: ROOT, base: data, schema, keys: null }), []);
+  const cases = {
+    'changes_ar as a string': e => { e.changes_ar = 'سطر'; },
+    'changes_ar empty list': e => { e.changes_ar = []; },
+    'changes_ar line over 300': e => { e.changes_ar = ['ج'.repeat(301)]; },
+    'changes_ar 21 lines': e => { e.changes_ar = Array(21).fill('سطر'); },
+    'patches empty': e => { e.patches = []; },
+    'six patches': e => { e.patches = Array.from({ length: 6 }, (_, i) => ({ ...e.patches[0], from_sha256: String(i).repeat(64) })); },
+    'patch without url': e => { delete e.patches[0].url; },
+    'patch with an extra field': e => { e.patches[0].note = 'x'; },
+    'patch size 0': e => { e.patches[0].size = 0; },
+    'patch bigger than the zip': e => { e.patches[0].size = e.size + 1; },
+    'patch on another host': e => { e.patches[0].url = 'https://evil.example/p.zip'; },
+    'patch on another GitHub repo': e => { e.patches[0].url = 'https://github.com/someone/else/releases/download/t/p.zip'; },
+    'patch sha256 uppercase': e => { e.patches[0].sha256 = 'AB'.repeat(32); },
+    'patch from this very file': e => { e.patches[0].from_sha256 = e.sha256; },
+    'two patches from one version': e => { e.patches.push({ ...e.patches[0], sha256: '03'.repeat(32) }); },
+    'patches on a page entry': e => { e.install = 'page'; delete e.zip_url; },
+    'signatures empty': e => { e.signatures = []; },
+    'five signatures': e => { e.signatures = Array(5).fill(e.signatures[0]); },
+    'signature key not 16 hex': e => { e.signatures[0].key = 'XYZ'; },
+    'signature not base64 of 64 bytes': e => { e.signatures[0].ed25519 = 'A'.repeat(84) + '=='; },
+    'signature with an extra field': e => { e.signatures[0].by = 'me'; },
+    'signatures as an object': e => { e.signatures = e.signatures[0]; },
+  };
+  for (const [why, f] of Object.entries(cases)) {
+    const e = e0(); f(e);
+    assert.ok(catalogProblems(withEntry(e), { root: ROOT, base: data, schema, keys: null }).length > 0, `${why}: the catalog fails`);
+  }
+  const lib = structuredClone(data);
+  lib.library.signatures = [{ key: '0123456789abcdef', ed25519: 'A'.repeat(86) + '==' }];
+  lib.keys = [{ type: 'next-key', next: 'A'.repeat(43) + '=', next_id: '0123456789abcdef', date: '2026-12-11', signatures: lib.library.signatures }];
+  assert.deepEqual(validate(schema, lib), [], 'library.signatures and a top-level keys statement are accepted');
+  for (const f of [d => { d.keys[0].type = 'other'; }, d => { d.keys[0].next = 'short='; }, d => { d.keys[0].extra = 1; }, d => { d.keys = Array(5).fill(d.keys[0]); }, d => { delete d.keys[0].signatures; }, d => { d.library.signatures = []; }]) {
+    const d = structuredClone(lib); f(d); assert.ok(validate(schema, d).length > 0, String(f));
+  }
+});
+
+test('canonical form and the interop fixture (Arrabha signing.py, the library and this check give the same bytes and signature)', () => {
+  const k = throwawayKey(Buffer.from([...Array(32).keys()]));             // the design's throwaway seed bytes(range(32)), never a real key
+  assert.equal(k.b64, 'A6EHv/POEL4dcN0Y50vAmWfk1jCbpQ1fHdyGZBJVMbg=');
+  const e = { id: 'demo', version: '1', sha256: 'ab'.repeat(32), size: 5, note_ar: 'تجربة', removal: { delete: ['a.txt'], dirs: [], restore: [] } };
+  assert.deepEqual(k.sign(e).signatures, [{ key: '56475aa75463474c', ed25519: 'QMJ+U0DNtwOy4GOK+7Y4ctg/IJqExiBkOR/hQan9fdJWuVYVlvJmeS3S7gBnoKzwrn8oSIx6HpRkzxgoQ5HeCQ==' }]);
+  assert.equal(verifyObject(k.sign(e), DOMAIN.entry, [k.raw]), 'ok');
+  assert.equal(canonical({ b: [1, true, 'ج"\n'], a: { d: 'x', c: -3 } }).toString('utf8'), '{"a":{"c":-3,"d":"x"},"b":[1,true,"ج\\"\\n"]}');
+  for (const bad of [{ a: 1.5 }, { a: null }, { a: 2 ** 53 }, { 'ج': 1 }, { a: '\ud800' }]) assert.throws(() => canonical(bad), JSON.stringify(bad));
+  assert.equal(verifyObject({ ...k.sign(e), size: 5.5 }, DOMAIN.entry, [k.raw]), 'bad', 'an unsignable value is bad, never ok');
+});
+
+test('signature verification with a throwaway key: ok, tampered, wrong key, wrong domain, unsigned, rotation, library notice', () => {
+  const k = throwawayKey(), other = throwawayKey(), e = NEW(), s = k.sign(e);
+  assert.equal(verifyObject(s, DOMAIN.entry, [k.raw]), 'ok');
+  assert.equal(verifyObject(e, DOMAIN.entry, [k.raw]), 'unsigned');
+  assert.equal(verifyObject(s, DOMAIN.entry, []), 'bad', 'no trusted key: a present signature is never ok');
+  assert.equal(verifyObject(s, DOMAIN.entry, [other.raw]), 'bad');
+  assert.equal(verifyObject(s, DOMAIN.library, [k.raw]), 'bad', 'an entry signature is not a library-notice signature');
+  for (const f of [x => { x.size += 1; }, x => { x.zip_url += 'x'; }, x => { x.note_ar += ' '; }, x => { x.removal.delete.push('b.txt'); }, x => { x.extra = 'new field'; },
+    x => { x.changes_ar = ['سطر']; }, x => { delete x.quality_ar; }, x => { x.signatures[0].ed25519 = other.sign(e).signatures[0].ed25519; }, x => { x.signatures = []; }])
+    { const t = structuredClone(s); f(t); assert.equal(verifyObject(t, DOMAIN.entry, [k.raw]), 'bad', String(f)); }
+  assert.equal(verifyObject({ ...s, signatures: [other.sig(e, DOMAIN.entry), s.signatures[0]] }, DOMAIN.entry, [k.raw]), 'ok', 'one valid signature of up to four is enough');
+  /* rotation: the old key signs "the next key is ...", entries signed by the new key verify */
+  const stmt = k.sign({ type: 'next-key', next: other.b64, next_id: other.id, date: '2026-12-11' }, DOMAIN.nextKey);
+  const d = { ...plain(other.sign(NEW())), keys: [stmt] };
+  assert.equal(trustedKeys(d, [k.raw]).length, 2);
+  assert.deepEqual(signatureReport(d, [k.raw]).problems, []);
+  assert.equal(trustedKeys({ keys: [{ ...stmt, next_id: k.id }] }, [k.raw]).length, 1, 'next_id must be the new key\'s id');
+  assert.equal(trustedKeys({ keys: [other.sign({ type: 'next-key', next: other.b64, next_id: other.id, date: '2026-12-11' }, DOMAIN.nextKey)] }, [k.raw]).length, 1, 'a key cannot vouch for itself');
+  assert.deepEqual(signatureReport(plain(other.sign(NEW())), [k.raw]).problems, ['brand-new-game: its signature does not verify with data/publisher-keys.json (the library would refuse it; sign it again with Arrabha, never by hand)']);
+  /* the library notice: its own domain */
+  const libOk = plain(); libOk.library = k.sign(libOk.library, DOMAIN.library);
+  assert.deepEqual(signatureReport(libOk, [k.raw]).problems, []);
+  libOk.library.version = '9.9.9';
+  assert.match(signatureReport(libOk, [k.raw]).problems.join(), /library: its signature does not verify/);
+  /* unsigned copy entries are notes until the cut-off; no keys = skipped */
+  const r = signatureReport(plain(), [k.raw]);
+  assert.deepEqual(r.problems, []);
+  assert.equal(r.notes.length, data.games.filter(g => g.install === 'copy').length);
+  assert.equal(signatureReport(withEntry(k.sign(NEW())), null).skipped, true);
+});
+
+test('an entry signed on the base branch may not come back unsigned; publisher-keys.json is checked and read only when present', () => {
+  const k = throwawayKey(), base = withEntry(k.sign(NEW()));
+  assert.match(baseProblems(withEntry(NEW()), base).join(), /brand-new-game: signed on the base branch and unsigned here/);
+  assert.deepEqual(baseProblems(withEntry({ ...k.sign({ ...NEW(), version: '2', sha256: 'cd'.repeat(32) }) }), base), []);
+  assert.equal(fs.existsSync(path.join(ROOT, KEYS_FILE)) ? 'present' : loadPublisherKeys(ROOT), fs.existsSync(path.join(ROOT, KEYS_FILE)) ? 'present' : null);
+  assert.deepEqual(parseKeysFile({ version: 1, keys: [{ key_id: k.id, pubkey: k.b64, added: '2026-12-11' }] }), [k.raw]);
+  for (const bad of [{}, { version: 1, keys: [] }, { version: 1, keys: [{ key_id: '0'.repeat(16), pubkey: k.b64 }] }, { version: 1, keys: [{ key_id: k.id, pubkey: 'AAAA' }] },
+    { version: 1, keys: [{ key_id: k.id, pubkey: k.b64, secret: 'x' }] }, { version: 2, keys: [{ key_id: k.id, pubkey: k.b64 }] }])
+    assert.throws(() => parseKeysFile(bad), JSON.stringify(bad));
+  assert.equal(rawKey(k.b64).length, 32);
+});
+
+test('tools/catalog-signatures.mjs (the CI check): skipped without a key file, exit 1 on a bad signature, 0 when ok', () => {
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'site-sig-')), k = throwawayKey();
+  try {
+    const cat = path.join(tmp, 'cat.json'), keys = path.join(tmp, 'keys.json');
+    fs.writeFileSync(keys, JSON.stringify({ version: 1, keys: [{ key_id: k.id, pubkey: k.b64 }] }));
+    const run = () => { try { return [0, execFileSync(process.execPath, ['tools/catalog-signatures.mjs', '--catalog', cat, '--keys', keys], { cwd: ROOT, encoding: 'utf8', stdio: 'pipe' })]; } catch (e) { return [e.status, e.stdout + e.stderr]; } };
+    fs.writeFileSync(cat, JSON.stringify(plain(k.sign(NEW()))));
+    let [code, out] = run();
+    assert.equal(code, 0, out); assert.match(out, /brand-new-game\tok/); assert.match(out, /NOTE .*not signed yet/);
+    fs.writeFileSync(cat, JSON.stringify(plain({ ...k.sign(NEW()), size: 1 })));
+    [code, out] = run();
+    assert.equal(code, 1, out); assert.match(out, /FAIL brand-new-game: its signature does not verify/);
+    if (!fs.existsSync(path.join(ROOT, KEYS_FILE))) assert.match(execFileSync(process.execPath, ['tools/catalog-signatures.mjs'], { cwd: ROOT, encoding: 'utf8' }), /nothing to verify \(skipped\)/);
+  } finally { fs.rmSync(tmp, { recursive: true, force: true }); }
 });

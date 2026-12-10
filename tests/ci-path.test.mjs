@@ -73,3 +73,18 @@ test('checkEntry: the release asset is there with its size and sha256; redirects
   assert.match((await checkEntry({ ...GOOD, zip_url: 'http://github.com/o/r/x.zip' }, { fetchImpl: fakeFetch() })).join(), /refused/);
   assert.deepEqual(await checkEntry({ ...GOOD, sha256: '0'.repeat(64) }, { fetchImpl: fakeFetch(), maxDownload: 4 }), [], 'over the download cap: size only');
 });
+
+test('checkEntry: each patch of the entry is on the release with its size and sha256 too', async () => {
+  const patchBody = Buffer.from('PK fake patch'), P = { from_sha256: '1'.repeat(64), url: 'https://github.com/o/r/releases/download/t/g-1-to-2.patch.zip', size: patchBody.length,
+    sha256: crypto.createHash('sha256').update(patchBody).digest('hex') };
+  const fetchBoth = (patch = patchBody) => async (url, init) => {
+    const u = new URL(url);
+    if (u.hostname === 'github.com') return new Response(null, { status: 302, headers: { location: 'https://objects.githubusercontent.com' + u.pathname } });
+    const b = u.pathname.endsWith('.patch.zip') ? patch : body;
+    if (init.method === 'HEAD') return new Response(null, { status: 200, headers: { 'content-length': String(b.length) } });
+    return new Response(b, { status: 200 });
+  };
+  assert.deepEqual(await checkEntry({ ...GOOD, patches: [P] }, { fetchImpl: fetchBoth() }), []);
+  assert.match((await checkEntry({ ...GOOD, patches: [P] }, { fetchImpl: fetchBoth(Buffer.from('PK other patch')) })).join(), /g patch 1: the file is 14 bytes/);
+  assert.match((await checkEntry({ ...GOOD, patches: [{ ...P, url: 'https://evil.example/p.zip' }] }, { fetchImpl: fetchBoth() })).join(), /g patch 1: .*refused host evil\.example/);
+});

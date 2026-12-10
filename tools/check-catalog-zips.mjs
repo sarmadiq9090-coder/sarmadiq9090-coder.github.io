@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 // For the entries of data/arabic-games.json that are new or whose file changed compared with a base catalog: the zip really is
 // on this site's GitHub release with the declared size (a HEAD request, redirects followed only to GitHub's download hosts), and,
-// when it is at most MAX_DOWNLOAD bytes, its sha256 matches (downloaded once, nothing written to disk, nothing run).
+// when it is at most MAX_DOWNLOAD bytes, its sha256 matches (downloaded once, nothing written to disk, nothing run). The same for each
+// of its patches (the smaller update files «انشر» uploads to the same release).
 // Used by the light path of .github/workflows/site-qa.yml. Node >= 22, no dependencies.
 // Usage: node tools/check-catalog-zips.mjs [--base <git ref>] [--root <site dir>]
 import fs from 'node:fs';
@@ -32,23 +33,31 @@ async function hop(url, init, fetchImpl) {
   throw new Error('too many redirects');
 }
 
-/** [] when the entry's zip is there with its size (and sha256 when downloaded), else the problems. */
-export async function checkEntry(g, { fetchImpl = fetch, maxDownload = MAX_DOWNLOAD } = {}) {
+/** [] when one file is there with its size (and sha256 when downloaded), else the problems; ``who`` names it in them. */
+async function checkFile(who, url, size, sha256, fetchImpl, maxDownload) {
   const out = [];
   try {
-    const head = await hop(g.zip_url, { method: 'HEAD', signal: AbortSignal.timeout(30000) }, fetchImpl);
-    if (head.status !== 200) return [`${g.id}: ${g.zip_url} answers ${head.status}`];
+    const head = await hop(url, { method: 'HEAD', signal: AbortSignal.timeout(30000) }, fetchImpl);
+    if (head.status !== 200) return [`${who}: ${url} answers ${head.status}`];
     const len = head.headers.get('content-length');
-    if (len !== null && +len !== g.size) out.push(`${g.id}: the file is ${len} bytes, the catalog says ${g.size}`);
-    if (g.size <= maxDownload) {
-      const res = await hop(g.zip_url, { method: 'GET', signal: AbortSignal.timeout(300000) }, fetchImpl);
-      if (res.status !== 200) return [...out, `${g.id}: download answers ${res.status}`];
+    if (len !== null && +len !== size) out.push(`${who}: the file is ${len} bytes, the catalog says ${size}`);
+    if (size <= maxDownload) {
+      const res = await hop(url, { method: 'GET', signal: AbortSignal.timeout(300000) }, fetchImpl);
+      if (res.status !== 200) return [...out, `${who}: download answers ${res.status}`];
       const h = crypto.createHash('sha256'); let n = 0;
       for await (const chunk of res.body) { n += chunk.length; if (n > maxDownload) break; h.update(chunk); }
-      if (n !== g.size) out.push(`${g.id}: downloaded ${n} bytes, the catalog says ${g.size}`);
-      else if (h.digest('hex') !== g.sha256) out.push(`${g.id}: sha256 of the file differs from the catalog`);
+      if (n !== size) out.push(`${who}: downloaded ${n} bytes, the catalog says ${size}`);
+      else if (h.digest('hex') !== sha256) out.push(`${who}: sha256 of the file differs from the catalog`);
     }
-  } catch (e) { out.push(`${g.id}: ${g.zip_url}: ${e.message}`); }
+  } catch (e) { out.push(`${who}: ${url}: ${e.message}`); }
+  return out;
+}
+
+/** [] when the entry's zip and each of its patches are there with their size (and sha256 when downloaded), else the problems. */
+export async function checkEntry(g, { fetchImpl = fetch, maxDownload = MAX_DOWNLOAD } = {}) {
+  const out = await checkFile(g.id, g.zip_url, g.size, g.sha256, fetchImpl, maxDownload);
+  for (const [i, p] of (Array.isArray(g.patches) ? g.patches : []).entries())
+    out.push(...await checkFile(`${g.id} patch ${i + 1}`, p && p.url, p && p.size, p && p.sha256, fetchImpl, maxDownload));
   return out;
 }
 
