@@ -1,12 +1,13 @@
 // Unit tests for tools/sync-game-requests.mjs (CSV parser, name normaliser, grouping, URL and contact stripping, damping, the deny-list,
-// the star ratings), with fixture CSV text; no network.
+// the star ratings, the line reports), with fixture CSV text; no network.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { parseCsv, normaliseName, stripUrls, cleanText, parseTimestamp, toRequests, groupRequests, buildJson, MAX_NAME, MAX_NOTE,
   stripPersonal, hasContact, loadDenylist, denied, damp, parseRating, toRatings, aggregateRatings, buildRatingsJson, catalogIds,
-  BURST_MS, DAY_CAP, MIN_SHOWN, REASONS, RATE_DAY_CAP, RATE_MIN_SHOWN, MAX_VERSIONS } from '../tools/sync-game-requests.mjs';
+  BURST_MS, DAY_CAP, MIN_SHOWN, REASONS, RATE_DAY_CAP, RATE_MIN_SHOWN, MAX_VERSIONS, parseLineReport, toLineReports, aggregateLineReports,
+  buildLineReportsJson, LINE_REASONS, LINE_DAY_CAP, LINE_SAME_DAY_CAP, MAX_LINES_PER_GAME, isRatingCell } from '../tools/sync-game-requests.mjs';
 
 const FIXTURE = fs.readFileSync(fileURLToPath(new URL('./fixtures/game-requests.csv', import.meta.url)), 'utf8');
 
@@ -192,5 +193,78 @@ test('toRatings / buildRatingsJson from CSV: only valid rows, deterministic; the
     assert.ok(ids.has(id), `${id} is in the catalog`);
     assert.ok(Number.isInteger(g.count) && g.count >= shipped.min_count && g.average >= 1 && g.average <= 5, id);
     assert.deepEqual(Object.keys(g.reasons).sort(), [...shipped.reasons].sort(), id);
+  }
+});
+
+/* ---------- line reports (games/report-line/): `@line|<id>|<version>|<line id>|<reason>`, ids and a code only ---------- */
+const L1 = '0123456789ab', L2 = 'fedcba987654';
+test('parseLineReport: strict id (in the catalog), version, 12-hex line id, reason from the list, exactly four fields', () => {
+  assert.deepEqual(parseLineReport(`@line|cat-mail-co|1.01.03|${L1}|wrong`, IDS), { id: 'cat-mail-co', version: '1.01.03', line: L1, reason: 'wrong' });
+  assert.deepEqual(parseLineReport(` @line|prison-architect|1|${L2}|spelling `, IDS), { id: 'prison-architect', version: '1', line: L2, reason: 'spelling' });
+  for (const bad of [`@line|unknown-game|1|${L1}|wrong`, `@line|cat-mail-co|1|${L1.toUpperCase()}|wrong`, `@line|cat-mail-co|1|${L1}0|wrong`,
+    `@line|cat-mail-co|1|0123456789a|wrong`, `@line|cat-mail-co|1|../../etc/pa|wrong`, `@line|cat-mail-co|1|${L1}|great`, `@line|cat-mail-co|1|${L1}|`,
+    `@line|cat-mail-co||${L1}|wrong`, `@line|cat-mail-co|1|${L1}|wrong|extra`, `@line|cat-mail-co|1|${L1}`, `@line|Cat-Mail-Co|1|${L1}|wrong`,
+    `line|cat-mail-co|1|${L1}|wrong`, `@rate|cat-mail-co|1|${L1}|wrong`, `@line|cat-mail-co|1|${L1}|wrong<script>`,
+    `@line|cat-mail-co|1|${L1}|wrong` + ' '.repeat(200) + 'x', `@line|cat-mail-co|1|${L1}|افتح الباب`, ''])
+    assert.equal(parseLineReport(bad, IDS), null, bad);
+  assert.deepEqual(LINE_REASONS, ['wrong', 'english', 'clipped', 'broken', 'names', 'spelling']);   // the same list in Arrabha and the library
+});
+
+test('line-report rows are never requests (even malformed), and rating rows are never line reports', () => {
+  const csv = ['Timestamp,Game,Note', `11/20/2026 10:00:00,@line|cat-mail-co|1|${L1}|wrong,`, '11/20/2026 10:01:00,@line|junk,', '11/20/2026 10:02:00,  @line|x,',
+    '11/20/2026 10:03:00,@rate|cat-mail-co|1|5|great,', '11/20/2026 10:04:00,Real Game,note'].join('\n');
+  assert.ok(isRatingCell(' @line|x') && isRatingCell('@rate|x') && !isRatingCell('line game'));
+  assert.deepEqual(toRequests(csv, []).map(r => r.name), ['Real Game']);
+  assert.ok(!buildJson(csv, { deny: [], minCount: 1 }).includes('@line'));
+  assert.equal(toLineReports(csv, IDS).length, 1);
+  assert.equal(JSON.parse(buildRatingsJson(csv, IDS)).games['cat-mail-co'], undefined, 'one rating: below the minimum, and no line row counted as a rating');
+});
+
+test('line reports: per game, per version, per line: counts per reason; versions and the line cap', () => {
+  const t = Date.UTC(2026, 10, 1, 8), H = 3600e3;
+  const r = (h, line, reason, version = '2', id = 'cat-mail-co') => ({ ts: t + h * H, id, version, line, reason });
+  const a = aggregateLineReports([r(0, L1, 'wrong'), r(1, L1, 'wrong'), r(2, L1, 'spelling'), r(3, L2, 'english'), r(4, L1, 'broken', '1'), r(5, L2, 'names', '2', 'prison-architect')]);
+  assert.deepEqual(a.games, {
+    'cat-mail-co': { 1: { [L1]: { count: 1, reasons: { broken: 1 } } }, 2: { [L1]: { count: 3, reasons: { wrong: 2, spelling: 1 } }, [L2]: { count: 1, reasons: { english: 1 } } } },
+    'prison-architect': { 2: { [L2]: { count: 1, reasons: { names: 1 } } } } });
+  assert.deepEqual([a.updated, a.reasons, a.max_lines], ['2026-11-01', LINE_REASONS, MAX_LINES_PER_GAME]);
+  const many = Array.from({ length: MAX_LINES_PER_GAME + 40 }, (_, i) => r(i * 24, i.toString(16).padStart(12, '0'), 'wrong'));   // one a day
+  many.push(r(1, '000000000000', 'english'));                                                                                 // the first line twice
+  const g = aggregateLineReports(many).games['cat-mail-co']['2'];
+  assert.equal(Object.keys(g).length, MAX_LINES_PER_GAME, 'capped');
+  assert.equal(g['000000000000'].count, 2, 'the most reported line is kept');
+  const vers = Array.from({ length: 15 }, (_, i) => r(i * 24, L1, 'wrong', '1.' + i));
+  assert.deepEqual(Object.keys(aggregateLineReports(vers).games['cat-mail-co']).length, MAX_VERSIONS);
+  assert.ok(!('1.0' in aggregateLineReports(vers).games['cat-mail-co']), 'the oldest versions go');
+});
+
+test('line reports damping: a flood counts once, LINE_SAME_DAY_CAP per line per day, LINE_DAY_CAP per game per day', () => {
+  const t = Date.UTC(2026, 10, 1, 8), row = (s, line = L1, reason = 'wrong') => ({ ts: t + s * 1000, id: 'cat-mail-co', version: '1', line, reason });
+  const flood = Array.from({ length: 1000 }, (_, i) => row(i));
+  assert.equal(aggregateLineReports(flood).games['cat-mail-co']['1'][L1].count, 1);
+  const reasons = Array.from({ length: 30 }, (_, i) => row(i, L1, LINE_REASONS[i % 6]));
+  assert.equal(aggregateLineReports(reasons).games['cat-mail-co']['1'][L1].count, LINE_SAME_DAY_CAP);
+  const lines = Array.from({ length: 100 }, (_, i) => row(i, i.toString(16).padStart(12, 'a')));
+  assert.equal(Object.keys(aggregateLineReports(lines).games['cat-mail-co']['1']).length, LINE_DAY_CAP);
+  const twoDays = Array.from({ length: 100 }, (_, i) => row(i + (i % 2) * 86400, i.toString(16).padStart(12, 'a')));
+  assert.equal(Object.keys(aggregateLineReports(twoDays).games['cat-mail-co']['1']).length, 2 * LINE_DAY_CAP);
+});
+
+test('buildLineReportsJson from hostile CSV: only valid rows, deterministic; the shipped file has the right shape', () => {
+  const csv = ['Timestamp,Game,Note', `11/20/2026 10:00:00,@line|cat-mail-co|1|${L1}|wrong,`, `11/20/2026 11:00:00,"@line|cat-mail-co|1|${L1}|english","note ignored"`,
+    `11/20/2026 12:00:00,@line|evil|1|${L1}|wrong,`, `not a date,@line|cat-mail-co|1|${L1}|wrong,`, `11/20/2026 13:00:00,"@line|cat-mail-co|1|${L1}|wrong\n",`,
+    `11/20/2026 14:00:00,@line|cat-mail-co|1|${L1}|wrong|<img src=x>,`, '11/21/2026 09:00:00,Hades II,'].join('\n');
+  const j = JSON.parse(buildLineReportsJson(csv, IDS));
+  assert.deepEqual(j.games, { 'cat-mail-co': { 1: { [L1]: { count: 3, reasons: { wrong: 2, english: 1 } } } } });
+  assert.equal(buildLineReportsJson(csv, IDS), buildLineReportsJson(csv, IDS));
+  const root = fileURLToPath(new URL('..', import.meta.url)), ids = catalogIds(root);
+  const shipped = JSON.parse(fs.readFileSync(new URL('../data/line-reports.json', import.meta.url), 'utf8'));
+  const empty = JSON.parse(buildLineReportsJson('Timestamp,Game,Note\n', ids));
+  assert.deepEqual(Object.keys(shipped).sort(), Object.keys(empty).sort());
+  assert.deepEqual([shipped.reasons, shipped.max_lines], [empty.reasons, empty.max_lines]);
+  for (const [id, g] of Object.entries(shipped.games)) {
+    assert.ok(ids.has(id), `${id} is in the catalog`);
+    for (const [v, lines] of Object.entries(g)) for (const [l, x] of Object.entries(lines))
+      assert.ok(/^[0-9a-f]{12}$/.test(l) && Number.isInteger(x.count) && Object.keys(x.reasons).every(c => LINE_REASONS.includes(c)), `${id} ${v} ${l}`);
   }
 });

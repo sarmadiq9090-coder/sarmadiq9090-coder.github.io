@@ -1,0 +1,13 @@
+{
+  "updated": null,
+  "reasons": [
+    "wrong",
+    "english",
+    "clipped",
+    "broken",
+    "names",
+    "spelling"
+  ],
+  "max_lines": 200,
+  "games": {}
+}
