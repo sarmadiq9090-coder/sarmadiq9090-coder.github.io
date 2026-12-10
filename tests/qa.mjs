@@ -24,6 +24,7 @@ PAGES.push(['game-localizations-en', '/game-localizations/'], ['game-localizatio
 PAGES.push(['ctb-en', '/game-localizations/click-the-button/'], ['ctb-ar', '/ar/game-localizations/click-the-button/']); // Click the Button in Arabic (2026-12-03)
 PAGES.push(['pa-en', '/game-localizations/prison-architect/'], ['pa-ar', '/ar/game-localizations/prison-architect/']); // Prison Architect in Arabic, a mod zip (2026-12-08)
 PAGES.push(['cm-en', '/game-localizations/cat-mail-co/'], ['cm-ar', '/ar/game-localizations/cat-mail-co/']); // Cat Mail Co. in Arabic, a zip on the site repo's release (2026-12-08)
+PAGES.push(['omc-en', '/game-localizations/one-million-coins/'], ['omc-ar', '/ar/game-localizations/one-million-coins/']); // One Million Coins in Arabic, a zip on the site repo's release (2026-12-10)
 PAGES.push(['launcher-en', '/arrabha-library/'], ['launcher-ar', '/arrabha-library/ar/']); // Arrabha Library launcher landing page (page names must not contain "ar" in the en one: section 1 reads it as Arabic), direct download of the v1.0.0 installer with its SHA-256 (LIB_SHA), antivirus note (2026-12-09)
 PAGES.push(['game-requests-en', '/games/requests/'], ['game-requests-ar', '/ar/games/requests/']); // the requests form and list (section 15)
 PAGES.push(['scan-kiwi-en', '/scan-kiwi/'], ['scan-kiwi-ar', '/ar/scan-kiwi/']); // the Android app, open source (D-076); section 13
@@ -34,7 +35,7 @@ const DETAIL_IDS = ['instafind', 'remember-me', 'lemon', 'instawords', 'scan-kiw
 const WIN_REPO = { instafind: 'arabic-file-search', 'remember-me': 'Remember-Me', lemon: 'local-ai-chat', instawords: 'tafket' };
 /* the text pages and the full app pages, restyled in the same look (2026-11-27): they get the same chrome checks (section 2) */
 const RESTYLED = ['privacy', 'support', 'releases', 'downloads', 'store', 'lemon', 'scan-kiwi', 'remember-me-android'];
-const NEW_PAGES = [...RESTYLED.map(p => [`/${p}/`, `/ar/${p}/`]), ['/', '/ar/'],...SECTIONS.map(s => [`/${s}/`, `/ar/${s}/`]), ...DETAIL_IDS.map(id => [`/apps/${id}/`, `/ar/apps/${id}/`]), ['/game-localizations/', '/ar/game-localizations/'], ['/game-localizations/click-the-button/', '/ar/game-localizations/click-the-button/'], ['/game-localizations/prison-architect/', '/ar/game-localizations/prison-architect/'], ['/game-localizations/cat-mail-co/', '/ar/game-localizations/cat-mail-co/'], ['/games/requests/', '/ar/games/requests/'], ['/arrabha-library/', '/arrabha-library/ar/']];
+const NEW_PAGES = [...RESTYLED.map(p => [`/${p}/`, `/ar/${p}/`]), ['/', '/ar/'],...SECTIONS.map(s => [`/${s}/`, `/ar/${s}/`]), ...DETAIL_IDS.map(id => [`/apps/${id}/`, `/ar/apps/${id}/`]), ['/game-localizations/', '/ar/game-localizations/'], ['/game-localizations/click-the-button/', '/ar/game-localizations/click-the-button/'], ['/game-localizations/prison-architect/', '/ar/game-localizations/prison-architect/'], ['/game-localizations/cat-mail-co/', '/ar/game-localizations/cat-mail-co/'], ['/game-localizations/one-million-coins/', '/ar/game-localizations/one-million-coins/'], ['/games/requests/', '/ar/games/requests/'], ['/arrabha-library/', '/arrabha-library/ar/']];
 for (const s of SECTIONS) PAGES.push([`${s}-en`, `/${s}/`], [`${s}-ar`, `/ar/${s}/`]);
 for (const id of DETAIL_IDS) PAGES.push([`app-${id}-en`, `/apps/${id}/`], [`app-${id}-ar`, `/ar/apps/${id}/`]);
 /* the static download links (used until the API answers); InstaWords' version is kept in step by tools/sync-releases.mjs */
@@ -78,7 +79,8 @@ const sha256 = p => crypto.createHash('sha256').update(fs.readFileSync(path.join
 const CTB_SHA = '5e75985e7166f1fb7ac0e4df4989e77a24520070efc92c8bae45358228c1163a'; // game-localizations/click-the-button/ installer
 const PA_SHA = '26de85d206fbf1961ae1d095fd15970d5963557b400d791f99da59d6be009407'; // game-localizations/prison-architect/ mod zip
 const CM_SHA = 'b58c0052ff72761656ba1e8c31ef90c87579f9b9e9f3e24006c2922c6a71c59c'; // Cat Mail Co. zip (site repo release cat-mail-co-ar-1, 34808958 bytes)
-const LIB_SHA = 'b629cb050558ac29c7c84ee2d7db7e23f2fb629eda1816676e4acfc564e44db1'; // Arrabha Library installer (ArrabhaLibrary-Setup-1.0.0.exe, release v1.0.0 of arrabha-library)
+const OMC_SHA = '06c61a3246072e519b0b2245b132bb6b3e082563c00f1f96a6254f86d129f47f'; // One Million Coins zip (site repo release one-million-coins-ar-1, 1117144 bytes)
+const LIB_SHA = '7484629a6022860ab63909c3d8d9bb83b32a294bb34f8922cbb8d9d2eed35859'; // Arrabha Library installer (ArrabhaLibrary-Setup-1.0.1.exe, release v1.0.0 of arrabha-library)
 const CM_ZIP = 'https://github.com/sarmadiq9090-coder/sarmadiq9090-coder.github.io/releases/download/cat-mail-co-ar-1/Cat-Mail-Co-Arabic.zip';
 async function checkLinks(page, name, scope = 'body') {
   const links = await page.$$eval(scope + ' a[href]', as => as.map(a => ({ href: a.href, raw: a.getAttribute('href'), text: a.textContent.replace(/\s+/g, ' ').trim(), gh: a.hasAttribute('data-github'), store: a.hasAttribute('data-store') && !!a.querySelector('img[alt*="Microsoft Store"]'), dl: a.getAttribute('data-dl'),

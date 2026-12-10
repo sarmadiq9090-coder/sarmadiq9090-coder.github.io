@@ -1,11 +1,11 @@
 {
   "version": 1,
-  "updated": "2026-12-09",
+  "updated": "2026-12-10",
   "report_url": "https://github.com/sarmadiq9090-coder/sarmadiq9090-coder.github.io/issues/new",
   "library": {
-    "version": "1.0.0",
+    "version": "1.0.1",
     "url": "https://fastkiwi.app/arrabha-library/ar/",
-    "sha256": "b629cb050558ac29c7c84ee2d7db7e23f2fb629eda1816676e4acfc564e44db1"
+    "sha256": "7484629a6022860ab63909c3d8d9bb83b32a294bb34f8922cbb8d9d2eed35859"
   },
   "games": [
     {
@@ -42,6 +42,105 @@
       }
     },
     {
+      "id": "click-the-button",
+      "name_ar": "Click the Button",
+      "name_en": "Click the Button",
+      "store": "steam",
+      "appid": "3946950",
+      "build_id": "24996315",
+      "version": "1.2",
+      "install": "page",
+      "sha256": "5e75985e7166f1fb7ac0e4df4989e77a24520070efc92c8bae45358228c1163a",
+      "size": 169984,
+      "page": "https://fastkiwi.app/ar/game-localizations/click-the-button/",
+      "note_ar": "تعريب مجتمعي غير رسمي للإصدار 1.2 (بنية Steam رقم 24996315) فقط؛ مع أي إصدار آخر يرفض العمل ولا يغيّر شيئاً. يأتي كمثبّت exe غير موقَّع رقمياً (قد تحذّر SmartScreen) ينشئ ملف اللغة من نسختك ويحتفظ بنسخة احتياطية من الأصلي، فيُنزَّل من صفحته ويُشغَّل بيدك. جُرّب على ويندوز 11. بعد التثبيت اختر العربية من الإعدادات ← اللغة.",
+      "detect": [
+        "Click the Button.exe"
+      ],
+      "removal": {
+        "delete": [],
+        "dirs": [],
+        "restore": []
+      }
+    },
+    {
+      "id": "one-million-coins",
+      "name_ar": "مليون عملة",
+      "name_en": "One Million Coins",
+      "store": "steam",
+      "appid": "5258340",
+      "build_id": "26508511",
+      "version": "1",
+      "install": "copy",
+      "tested_builds": [
+        "26508511"
+      ],
+      "zip_url": "https://github.com/sarmadiq9090-coder/sarmadiq9090-coder.github.io/releases/download/one-million-coins-ar-1/One-Million-Coins-Arabic.zip",
+      "sha256": "06c61a3246072e519b0b2245b132bb6b3e082563c00f1f96a6254f86d129f47f",
+      "size": 1117144,
+      "page": "https://fastkiwi.app/game-localizations/one-million-coins/",
+      "note_ar": "لم يجرّبها المالك بنفسه؛ فُحصت آلياً.",
+      "quality_ar": "اجتاز فحص الجودة الآلي",
+      "toggle_hint": true,
+      "detect": [
+        "One Million Coins.exe",
+        "One Million Coins_Data"
+      ],
+      "removal": {
+        "delete": [
+          ".doorstop_version",
+          "BepInEx/Translation/ar/Text/Arrabha.txt",
+          "BepInEx/config/Arrabha.Rtl.ini",
+          "BepInEx/config/AutoTranslatorConfig.ini",
+          "BepInEx/config/BepInEx.cfg",
+          "BepInEx/core/0Harmony.dll",
+          "BepInEx/core/0Harmony.xml",
+          "BepInEx/core/0Harmony20.dll",
+          "BepInEx/core/BepInEx.Harmony.dll",
+          "BepInEx/core/BepInEx.Harmony.xml",
+          "BepInEx/core/BepInEx.Preloader.dll",
+          "BepInEx/core/BepInEx.Preloader.xml",
+          "BepInEx/core/BepInEx.dll",
+          "BepInEx/core/BepInEx.xml",
+          "BepInEx/core/HarmonyXInterop.dll",
+          "BepInEx/core/Mono.Cecil.Mdb.dll",
+          "BepInEx/core/Mono.Cecil.Pdb.dll",
+          "BepInEx/core/Mono.Cecil.Rocks.dll",
+          "BepInEx/core/Mono.Cecil.dll",
+          "BepInEx/core/MonoMod.RuntimeDetour.dll",
+          "BepInEx/core/MonoMod.RuntimeDetour.xml",
+          "BepInEx/core/MonoMod.Utils.dll",
+          "BepInEx/core/MonoMod.Utils.xml",
+          "BepInEx/core/XUnity.Common.dll",
+          "BepInEx/plugins/Arrabha.Rtl/Arrabha.Rtl.dll",
+          "BepInEx/plugins/Arrabha.Rtl/firjar__firjar-wdth-wght-w800-forms-flat-v1.ttf",
+          "BepInEx/plugins/Arrabha.Rtl/firjar__firjar-wdth-wght-w800-forms-flat-v1.ttf.LICENSE.txt",
+          "BepInEx/plugins/XUnity.AutoTranslator/ExIni.dll",
+          "BepInEx/plugins/XUnity.AutoTranslator/XUnity.AutoTranslator.Plugin.BepInEx.dll",
+          "BepInEx/plugins/XUnity.AutoTranslator/XUnity.AutoTranslator.Plugin.Core.dll",
+          "BepInEx/plugins/XUnity.AutoTranslator/XUnity.AutoTranslator.Plugin.ExtProtocol.dll",
+          "BepInEx/plugins/XUnity.ResourceRedirector/XUnity.ResourceRedirector.BepInEx.dll",
+          "BepInEx/plugins/XUnity.ResourceRedirector/XUnity.ResourceRedirector.dll",
+          "doorstop_config.ini",
+          "winhttp.dll",
+          "اقرأني.txt"
+        ],
+        "dirs": [
+          "BepInEx",
+          "BepInEx/Translation",
+          "BepInEx/Translation/ar",
+          "BepInEx/Translation/ar/Text",
+          "BepInEx/config",
+          "BepInEx/core",
+          "BepInEx/plugins",
+          "BepInEx/plugins/Arrabha.Rtl",
+          "BepInEx/plugins/XUnity.AutoTranslator",
+          "BepInEx/plugins/XUnity.ResourceRedirector"
+        ],
+        "restore": []
+      }
+    },
+    {
       "id": "prison-architect",
       "name_ar": "Prison Architect",
       "name_en": "Prison Architect",
@@ -63,28 +162,6 @@
         "dirs": [
           "arrabha-arabic"
         ],
-        "restore": []
-      }
-    },
-    {
-      "id": "click-the-button",
-      "name_ar": "Click the Button",
-      "name_en": "Click the Button",
-      "store": "steam",
-      "appid": "3946950",
-      "build_id": "24996315",
-      "version": "1.2",
-      "install": "page",
-      "sha256": "5e75985e7166f1fb7ac0e4df4989e77a24520070efc92c8bae45358228c1163a",
-      "size": 169984,
-      "page": "https://fastkiwi.app/ar/game-localizations/click-the-button/",
-      "note_ar": "تعريب مجتمعي غير رسمي للإصدار 1.2 (بنية Steam رقم 24996315) فقط؛ مع أي إصدار آخر يرفض العمل ولا يغيّر شيئاً. يأتي كمثبّت exe غير موقَّع رقمياً (قد تحذّر SmartScreen) ينشئ ملف اللغة من نسختك ويحتفظ بنسخة احتياطية من الأصلي، فيُنزَّل من صفحته ويُشغَّل بيدك. جُرّب على ويندوز 11. بعد التثبيت اختر العربية من الإعدادات ← اللغة.",
-      "detect": [
-        "Click the Button.exe"
-      ],
-      "removal": {
-        "delete": [],
-        "dirs": [],
         "restore": []
       }
     }
