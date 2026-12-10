@@ -63,6 +63,9 @@ for (const repo of REPOS) {
 }
 console.log('latest:', Object.entries(latest).map(([r, x]) => `${r} ${x.tag}`).join(', '));
 
+/* the live catalog's game ids: arrabha://game/<id> (opens Arrabha Library on that game) is allowed only for these, on that game's own page */
+const CATALOG_IDS = new Set(await fetch(BASE + '/data/arabic-games.json').then(r => r.json()).then(d => d.games.map(g => g.id)).catch(() => []));
+
 /* ---------- 2. every page answers ---------- */
 const sitemap = await fetch(BASE + '/sitemap.xml').then(r => r.text()).catch(() => '');
 const sitemapUrls = [...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map(m => m[1].replace('https://fastkiwi.app', BASE));
@@ -120,6 +123,7 @@ for (const w of [1366, 390]) {
         const u = new URL(l.href);
         if (u.origin === BASE) { if (!l.hidden) await resolves(l.href, 'link', where); }
         else if (u.hostname === 'github.com') ok(isDirect(l.href) || (l.gh && /GitHub/.test(l.text)) || (l.dl === 'Remember-Me' && /\/releases\/latest$/.test(u.pathname)), `${where}: GitHub link that is neither a labelled GitHub button nor a download: "${l.text}" ${l.href}`);
+        else if (u.protocol === 'arrabha:') { const m = /^arrabha:\/\/game\/([a-z0-9][a-z0-9-]{0,63})$/.exec(l.href); ok(m && CATALOG_IDS.has(m[1]) && new RegExp(`^(/ar)?/game-localizations/${m[1]}/$`).test(p), `${where}: arrabha: link is arrabha://game/<a catalog id> on that game's page: ${l.href}`); }
         else if (!/^(mailto|tel):/.test(l.href)) ok(false, `${where}: off-site link "${l.text}" ${l.href}`);
       }
     }

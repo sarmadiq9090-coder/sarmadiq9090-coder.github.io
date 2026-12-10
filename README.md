@@ -8,6 +8,7 @@ explicit, labelled GitHub buttons (`data-github`, text containing "GitHub") and 
 The one other off-site link is Microsoft's official Store badge (`data-store`, self-hosted `img/store/get-it-from-microsoft-en-us-dark.svg` / `-ar.svg`,
 copied unchanged from get.microsoft.com) to `https://apps.microsoft.com/detail/<id>`, only for an app that `data/apps.json` marks
 `store.live`, with only the badge's own parameters and a campaign ID (`?referrer=appbadge&cid=fastkiwi-site&mode=full`), nothing that tracks visitors. `store/` and `ar/store/` list each app's Store, direct-download and winget status.
+The one non-web link is `arrabha://game/<id>` («افتحه في مكتبة عرّبها» / "Open in Arrabha Library"): it opens the Arrabha Library app on that game's details and never installs anything by itself. It appears only on a game's own page (`game-localizations/<id>/`, `ar/game-localizations/<id>/`), only for an `id` in `data/arabic-games.json`, with a line under it linking to `arrabha-library/` (`arrabha-library/ar/`) for visitors without the app.
 The one third-party request a page makes is the visitor's own submit on `games/requests/` and `ar/games/requests/`: a single POST to FastKiwi's Google Form, only when Send is pressed (nothing is loaded from Google on page load, and the page links nowhere off-site).
 
 ## Shared data (`data/`)
@@ -16,6 +17,8 @@ The one third-party request a page makes is the visitor's own submit on `games/r
   (123 by default, ١٢٣ as an option) that every FastKiwi app copies at build time from
   https://fastkiwi.app/data/arabic-numbers.json. Generated from InstaWords (`scripts/export-dictionary.mjs`), never
   hand-edited; schema `data/arabic-numbers.schema.json`; details in [data/README.md](data/README.md).
+- `game-localizations/translators/` and `ar/game-localizations/translators/` («المعرّبون»): the catalog grouped by its optional `translator` field, written by
+  `node tools/translators-page.mjs` from `data/arabic-games.json`. Run it after editing the catalog; `tests/arabic-games-data.test.mjs` fails while the pages are out of date.
 
 ## Tests
 

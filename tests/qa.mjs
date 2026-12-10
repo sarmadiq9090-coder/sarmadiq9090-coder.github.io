@@ -25,6 +25,7 @@ PAGES.push(['ctb-en', '/game-localizations/click-the-button/'], ['ctb-ar', '/ar/
 PAGES.push(['pa-en', '/game-localizations/prison-architect/'], ['pa-ar', '/ar/game-localizations/prison-architect/']); // Prison Architect in Arabic, a mod zip (2026-12-08)
 PAGES.push(['cm-en', '/game-localizations/cat-mail-co/'], ['cm-ar', '/ar/game-localizations/cat-mail-co/']); // Cat Mail Co. in Arabic, a zip on the site repo's release (2026-12-08)
 PAGES.push(['omc-en', '/game-localizations/one-million-coins/'], ['omc-ar', '/ar/game-localizations/one-million-coins/']); // One Million Coins in Arabic, a zip on the site repo's release (2026-12-10)
+PAGES.push(['translators-en', '/game-localizations/translators/'], ['translators-ar', '/ar/game-localizations/translators/']); // the localizations grouped by translator, written by tools/translators-page.mjs from data/arabic-games.json (2026-12-10)
 PAGES.push(['launcher-en', '/arrabha-library/'], ['launcher-ar', '/arrabha-library/ar/']); // Arrabha Library launcher landing page (page names must not contain "ar" in the en one: section 1 reads it as Arabic), direct download of the v1.0.0 installer with its SHA-256 (LIB_SHA), antivirus note (2026-12-09)
 PAGES.push(['game-requests-en', '/games/requests/'], ['game-requests-ar', '/ar/games/requests/']); // the requests form and list (section 15)
 PAGES.push(['scan-kiwi-en', '/scan-kiwi/'], ['scan-kiwi-ar', '/ar/scan-kiwi/']); // the Android app, open source (D-076); section 13
@@ -35,7 +36,7 @@ const DETAIL_IDS = ['instafind', 'remember-me', 'lemon', 'instawords', 'scan-kiw
 const WIN_REPO = { instafind: 'arabic-file-search', 'remember-me': 'Remember-Me', lemon: 'local-ai-chat', instawords: 'tafket' };
 /* the text pages and the full app pages, restyled in the same look (2026-11-27): they get the same chrome checks (section 2) */
 const RESTYLED = ['privacy', 'support', 'releases', 'downloads', 'store', 'lemon', 'scan-kiwi', 'remember-me-android'];
-const NEW_PAGES = [...RESTYLED.map(p => [`/${p}/`, `/ar/${p}/`]), ['/', '/ar/'],...SECTIONS.map(s => [`/${s}/`, `/ar/${s}/`]), ...DETAIL_IDS.map(id => [`/apps/${id}/`, `/ar/apps/${id}/`]), ['/game-localizations/', '/ar/game-localizations/'], ['/game-localizations/click-the-button/', '/ar/game-localizations/click-the-button/'], ['/game-localizations/prison-architect/', '/ar/game-localizations/prison-architect/'], ['/game-localizations/cat-mail-co/', '/ar/game-localizations/cat-mail-co/'], ['/game-localizations/one-million-coins/', '/ar/game-localizations/one-million-coins/'], ['/games/requests/', '/ar/games/requests/'], ['/arrabha-library/', '/arrabha-library/ar/']];
+const NEW_PAGES = [...RESTYLED.map(p => [`/${p}/`, `/ar/${p}/`]), ['/', '/ar/'],...SECTIONS.map(s => [`/${s}/`, `/ar/${s}/`]), ...DETAIL_IDS.map(id => [`/apps/${id}/`, `/ar/apps/${id}/`]), ['/game-localizations/', '/ar/game-localizations/'], ['/game-localizations/click-the-button/', '/ar/game-localizations/click-the-button/'], ['/game-localizations/prison-architect/', '/ar/game-localizations/prison-architect/'], ['/game-localizations/cat-mail-co/', '/ar/game-localizations/cat-mail-co/'], ['/game-localizations/one-million-coins/', '/ar/game-localizations/one-million-coins/'], ['/game-localizations/translators/', '/ar/game-localizations/translators/'], ['/games/requests/', '/ar/games/requests/'], ['/arrabha-library/', '/arrabha-library/ar/']];
 for (const s of SECTIONS) PAGES.push([`${s}-en`, `/${s}/`], [`${s}-ar`, `/ar/${s}/`]);
 for (const id of DETAIL_IDS) PAGES.push([`app-${id}-en`, `/apps/${id}/`], [`app-${id}-ar`, `/ar/apps/${id}/`]);
 /* the static download links (used until the API answers); InstaWords' version is kept in step by tools/sync-releases.mjs */
@@ -81,6 +82,11 @@ const PA_SHA = '26de85d206fbf1961ae1d095fd15970d5963557b400d791f99da59d6be009407
 const CM_SHA = 'b58c0052ff72761656ba1e8c31ef90c87579f9b9e9f3e24006c2922c6a71c59c'; // Cat Mail Co. zip (site repo release cat-mail-co-ar-1, 34808958 bytes)
 const OMC_SHA = '06c61a3246072e519b0b2245b132bb6b3e082563c00f1f96a6254f86d129f47f'; // One Million Coins zip (site repo release one-million-coins-ar-1, 1117144 bytes)
 const LIB_SHA = '7484629a6022860ab63909c3d8d9bb83b32a294bb34f8922cbb8d9d2eed35859'; // Arrabha Library installer (ArrabhaLibrary-Setup-1.0.1.exe, release v1.0.0 of arrabha-library)
+/* arrabha://game/<id> opens the Arrabha Library app on that game's details (it never installs anything by itself): the one non-web link scheme
+   allowed, only in exactly that form, only for an id in data/arabic-games.json and only on that game's own page (en or ar) */
+const CATALOG = JSON.parse(fs.readFileSync(path.join(ROOT, 'data', 'arabic-games.json'), 'utf8')).games;
+const CATALOG_IDS = new Set(CATALOG.map(g => g.id));
+const ARRABHA_LINK = /^arrabha:\/\/game\/([a-z0-9][a-z0-9-]{0,63})$/;
 const CM_ZIP = 'https://github.com/sarmadiq9090-coder/sarmadiq9090-coder.github.io/releases/download/cat-mail-co-ar-1/Cat-Mail-Co-Arabic.zip';
 async function checkLinks(page, name, scope = 'body') {
   const links = await page.$$eval(scope + ' a[href]', as => as.map(a => ({ href: a.href, raw: a.getAttribute('href'), text: a.textContent.replace(/\s+/g, ' ').trim(), gh: a.hasAttribute('data-github'), store: a.hasAttribute('data-store') && !!a.querySelector('img[alt*="Microsoft Store"]'), dl: a.getAttribute('data-dl'),
@@ -106,6 +112,9 @@ async function checkLinks(page, name, scope = 'body') {
       ok(l.chip && L && L.live === l.shown && l.text.includes(L.store), `${name}: store listing link is a labelled chip matching data/listings.json: ${l.href}`);
     } else if (u.hostname === 'www.virustotal.com') { // the library installer's scan report, on the launcher pages only
       ok(name.startsWith('launcher') && u.pathname === '/gui/file/' + LIB_SHA, `${name}: VirusTotal link is the library installer's report: ${l.href}`);
+    } else if (u.protocol === 'arrabha:') {
+      const m = ARRABHA_LINK.exec(l.raw), here = new URL(page.url()).pathname;
+      ok(m && l.href === l.raw && CATALOG_IDS.has(m[1]) && (here === `/game-localizations/${m[1]}/` || here === `/ar/game-localizations/${m[1]}/`), `${name}: arrabha: link is arrabha://game/<a catalog id> on that game's own page: ${l.raw}`);
     } else if (u.protocol === 'mailto:') {
       ok(u.pathname === 'support@fastkiwi.app' && !u.search, `${name}: mailto only to support@fastkiwi.app: ${l.href}`);
     } else ok(false, `${name}: off-site link ${l.href}`);
@@ -325,6 +334,40 @@ for (const w of WIDTHS) {
     ok(G.zip.length === 1 && G.zip[0] === CM_ZIP && G.exe === 0, `${url}: one zip download on the site's release, no program ${JSON.stringify(G.zip)}`);
     ok(G.text.includes(CM_SHA), `${url}: the zip's SHA-256`);
     for (const x of want) ok(G.text.includes(x), `${url}: says "${x}"`);
+  }
+  /* "Open in Arrabha Library": on each catalog game's page (en and ar), one arrabha://game/<id> button right after the download button,
+     with a visible keyboard focus, and under it the line that links to the Arrabha Library page in the page's language */
+  for (const g of CATALOG) for (const lang of ['en', 'ar']) for (const w of [1366, 390]) {
+    const url = `${lang === 'ar' ? '/ar' : ''}/game-localizations/${g.id}/`, tag = `open-in-app ${url}@${w}`;
+    await page.setViewportSize({ width: w, height: 900 }); await page.goto(BASE + url, { waitUntil: 'networkidle' });
+    await page.keyboard.press('Tab'); await page.focus('a[href^="arrabha:"]');
+    const O = await page.evaluate(() => { const as = [...document.querySelectorAll('a[href^="arrabha:"]')], a = as[0], box = a?.closest('.app-open'), next = box?.querySelector('.app-get'), cs = a && getComputedStyle(a);
+      const r = a?.getBoundingClientRect(), nr = next?.getBoundingClientRect();
+      return { n: as.length, href: a?.getAttribute('href'), text: a?.textContent, cls: a?.className, afterDl: !!box?.previousElementSibling?.matches('a.get.dark'), inActions: !!box?.parentElement?.matches('.dt-actions'),
+        focus: a?.matches(':focus-visible') && cs.outlineStyle !== 'none' && parseFloat(cs.outlineWidth) >= 2, next: next && new URL(next.href).pathname, nextText: next?.textContent, under: r && nr && nr.top >= r.bottom, shown: !!(r && r.width && nr && nr.width) }; });
+    const T = lang === 'ar' ? ['افتحه في مكتبة عرّبها', 'لا يفتح شيئاً؟ حمّل مكتبة عرّبها أولاً', '/arrabha-library/ar/'] : ['Open in Arrabha Library', 'Nothing opens? Get Arrabha Library first', '/arrabha-library/'];
+    ok(O.n === 1 && O.href === `arrabha://game/${g.id}` && O.text === T[0] && O.cls === 'get' && O.afterDl && O.inActions && O.shown, `${tag}: one "${T[0]}" button to arrabha://game/${g.id} after the download button ${JSON.stringify(O)}`);
+    ok(O.focus, `${tag}: the button shows a keyboard focus outline`);
+    ok(O.next === T[2] && O.nextText === T[1] && O.under, `${tag}: under it, "${T[1]}" links to ${T[2]} ${JSON.stringify([O.next, O.nextText, O.under])}`);
+  }
+  await page.setViewportSize({ width: 1366, height: 900 });
+  /* translators: every catalog game once, under its translator (named A→Z, then "not named"), linking to its page in the page's language */
+  {
+    const { groups, gamePath } = await import('../tools/translators-page.mjs');
+    const catalog = JSON.parse(fs.readFileSync(path.join(ROOT, 'data', 'arabic-games.json'), 'utf8'));
+    for (const lang of ['en', 'ar']) {
+      const url = `${lang === 'ar' ? '/ar' : ''}/game-localizations/translators/`;
+      await page.goto(BASE + url, { waitUntil: 'networkidle' });
+      const D = await page.evaluate(() => [...document.querySelectorAll('[data-translator]')].map(c => ({ t: c.dataset.translator, h: c.querySelector('h3').textContent, games: [...c.querySelectorAll('a[data-game]')].map(a => [a.dataset.game, new URL(a.href).pathname]) })));
+      const want = groups(catalog).map(gr => ({ t: gr.name, games: gr.games.map(x => [x.id, gamePath(x, lang)]) }));
+      ok(JSON.stringify(D.map(d => ({ t: d.t, games: d.games }))) === JSON.stringify(want), `translators ${lang}: the groups and games match data/arabic-games.json ${JSON.stringify(D)}`);
+      ok(D.every(d => d.t ? d.h === d.t : d.h === (lang === 'ar' ? 'لم يُذكر اسم المعرّب' : 'Translator not named')), `translators ${lang}: group headings ${JSON.stringify(D.map(d => d.h))}`);
+      ok(D.flatMap(d => d.games).every(([, p]) => exists(p)), `translators ${lang}: every game link exists`);
+    }
+    for (const url of ['/game-localizations/', '/ar/game-localizations/']) {
+      await page.goto(BASE + url, { waitUntil: 'networkidle' });
+      ok(await page.evaluate(u => [...document.querySelectorAll('main a')].some(a => new URL(a.href).pathname === u), url + 'translators/'), `${url}: links to the translators page in its language`);
+    }
   }
   await ctx.close();
   const sm = fs.readFileSync(path.join(ROOT, 'sitemap.xml'), 'utf8');

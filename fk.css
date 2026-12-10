@@ -204,6 +204,10 @@ footer [hidden] { display: none !important; }
 .dt-actions { display: flex; flex-wrap: wrap; gap: 16px; align-items: center; padding-block: 10px 6px; }
 .dt-actions .chips { display: flex; flex-wrap: wrap; gap: 14px 12px; margin: 0; padding: 0; list-style: none; margin-inline-start: auto; }
 .dt-actions .fact { font-size: 13px; padding: 4px 12px; }
+.app-open { display: grid; gap: 14px; justify-items: start; } /* game pages: "Open in Arrabha Library" (arrabha://game/<id>) and, under it, where to get the app */
+.app-open .app-get { font-size: 14px; color: var(--ink); text-underline-offset: 3px; }
+.dt-actions:has(> .app-open) { align-items: flex-start; } /* the buttons line up; the line under "Open in Arrabha Library" hangs below */
+.dt-actions:has(> .app-open) > .more { padding-top: 7px; }
 .dt { padding-block: 26px 0; }
 .dt h2 { font-family: var(--display); font-weight: 400; font-size: 34px; margin: 0 0 18px; line-height: 1.2; }
 .strip { display: flex; gap: 30px; overflow-x: auto; padding: 22px 6px 26px; scroll-snap-type: x mandatory; list-style: none; margin: 0; }
