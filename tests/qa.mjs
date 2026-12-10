@@ -82,6 +82,7 @@ const PA_SHA = '26de85d206fbf1961ae1d095fd15970d5963557b400d791f99da59d6be009407
 const CM_SHA = 'b58c0052ff72761656ba1e8c31ef90c87579f9b9e9f3e24006c2922c6a71c59c'; // Cat Mail Co. zip (site repo release cat-mail-co-ar-1, 34808958 bytes)
 const OMC_SHA = '06c61a3246072e519b0b2245b132bb6b3e082563c00f1f96a6254f86d129f47f'; // One Million Coins zip (site repo release one-million-coins-ar-1, 1117144 bytes)
 const LIB_SHA = '187ffaa7bdad90057d4fc7e797acd57fc65c32f5916b74952e701086ff7e83be'; // Arrabha Library installer (ArrabhaLibrary-Setup-1.2.0.exe, release v1.2.0 of arrabha-library)
+const LIB_EXE = 'https://github.com/sarmadiq9090-coder/arrabha-library/releases/download/v1.2.0/ArrabhaLibrary-Setup-1.2.0.exe'; // the installer with that SHA-256: the games and Windows pages link it
 /* arrabha://game/<id> opens the Arrabha Library app on that game's details (it never installs anything by itself): the one non-web link scheme
    allowed, only in exactly that form, only for an id in data/arabic-games.json and only on that game's own page (en or ar) */
 const CATALOG = JSON.parse(fs.readFileSync(path.join(ROOT, 'data', 'arabic-games.json'), 'utf8')).games;
@@ -159,6 +160,7 @@ for (const w of WIDTHS) {
     ok(/ar/.test(name) ? m.lang === 'ar' && m.dir === 'rtl' : m.lang === 'en', `${name}: lang/dir ${m.lang}/${m.dir}`);
     /* the download buttons moved from the home (now hero + three section stickers only) to the Windows page and the app detail pages */
     if (name.startsWith('home')) ok(m.dl.length === 0, `${name}: no download buttons on the redesigned home (${m.dl.length})`);
+    if (name.startsWith('windows')) ok(await page.$$eval(`.appcard a[href="${LIB_EXE}"][download]`, as => as.length) === 1, `${name}: one Arrabha Library card with its installer download`);
     if (name.startsWith('windows')) ok(m.dl.length === 4 && Object.keys(STATIC_DL).every(r => m.dl.filter(([x]) => x === r).length === 1), `${name}: ${m.dl.length} download buttons, one per Windows app`);
     const appId = (name.match(/^app-(.+)-(en|ar)$/) || [])[1];
     if (appId) ok(WIN_REPO[appId] ? m.dl.length === 1 && m.dl[0][0] === WIN_REPO[appId] : m.dl.length === 0, `${name}: download button of its own app only ${JSON.stringify(m.dl)}`);
@@ -284,6 +286,10 @@ for (const w of WIDTHS) {
     await page.focus('#cmp-range'); await page.keyboard.press('ArrowRight'); await page.keyboard.press('ArrowRight');
     const g = await page.evaluate(() => ({ pos: document.getElementById('compare').style.getPropertyValue('--pos'), ex: document.querySelector('.cmp-ex').textContent, next: !!document.querySelector('.gamelist .gnext') }));
     ok(g.pos === '24%' && /^(مثال|Example)$/.test(g.ex) && g.next, `${url}: slider moves with arrow keys, labelled as an example; "next game" card ${JSON.stringify(g)}`);
+    /* Arrabha Library: the download invitation sits right under the example, with the installer download and its page (owner 2026-12-10) */
+    const C = await page.evaluate(() => { const c = document.getElementById('library'), prev = c?.previousElementSibling, as = [...(c?.querySelectorAll('a') || [])];
+      return c && { afterExample: !!prev?.classList.contains('compare-wrap'), dl: as.filter(a => a.hasAttribute('download')).map(a => a.href), page: as.map(a => new URL(a.href).pathname).filter(x => x.startsWith('/arrabha-library/')), ticks: c.querySelectorAll('.ticks li').length }; });
+    ok(C && C.afterExample && C.dl.length === 1 && C.dl[0] === LIB_EXE && C.page.length === 1 && C.page[0] === (url.startsWith('/ar/') ? '/arrabha-library/ar/' : '/arrabha-library/') && C.ticks === 3, `${url}: Arrabha Library download invitation under the example ${JSON.stringify(C)}`);
     /* the localized games: one game per row (owner 2026-12-08), each with its official Steam image (460x215, kept in the repo), its facts and one button to its page */
     for (const w of [1366, 390]) {
       await page.setViewportSize({ width: w, height: 900 }); await page.goto(BASE + url, { waitUntil: 'networkidle' });
