@@ -10,7 +10,7 @@
   "games": [
     {
       "id": "cat-mail-co",
-      "name_ar": "Cat Mail Co.",
+      "name_ar": "شركة بريد القطط",
       "name_en": "Cat Mail Co.",
       "store": "steam",
       "appid": "4380490",
@@ -43,7 +43,7 @@
     },
     {
       "id": "click-the-button",
-      "name_ar": "Click the Button",
+      "name_ar": "اضغط الزر",
       "name_en": "Click the Button",
       "store": "steam",
       "appid": "3946950",
@@ -142,7 +142,7 @@
     },
     {
       "id": "prison-architect",
-      "name_ar": "Prison Architect",
+      "name_ar": "مهندس السجون",
       "name_en": "Prison Architect",
       "store": "steam",
       "appid": "233450",
