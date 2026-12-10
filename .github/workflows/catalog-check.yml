@@ -1,0 +1,62 @@
+# A broken entry in data/arabic-games.json (the catalog the Arrabha Library app reads) must never reach users.
+# The checker is the app's own code (tools/check_catalog.py in sarmadiq9090-coder/arrabha-library, main): every entry
+# must pass the app's validation (the app silently skips an invalid one), and every "copy" zip (and each mirror) is
+# downloaded from its allowed host and must match its sha256 and size, pass the installer's zip safety rules and list
+# every file in removal.delete/restore. Read-only: nothing is extracted or run, nothing is written back.
+# Until tools/check_catalog.py is on the app's main, the job prints a notice and passes.
+name: Catalog check
+
+on:
+  pull_request:
+    paths:
+      - data/arabic-games.json
+  push:
+    paths:
+      - data/arabic-games.json
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: catalog-check-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Check out the Arrabha Library app (main) into ./app
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: sarmadiq9090-coder/arrabha-library
+          ref: main
+          path: app
+          persist-credentials: false
+
+      - name: Is the checker on the app's main yet?
+        id: tool
+        run: |
+          if [ -f app/tools/check_catalog.py ]; then
+            echo "present=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::notice title=Catalog check skipped::app/tools/check_catalog.py is not on arrabha-library main yet; the catalog was not checked."
+            echo "present=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        if: steps.tool.outputs.present == 'true'
+        with:
+          python-version: '3.12'
+
+      - name: Check every entry and download every zip
+        if: steps.tool.outputs.present == 'true'
+        env:
+          PYTHONIOENCODING: utf-8
+          PYTHONDONTWRITEBYTECODE: '1'
+        run: python app/tools/check_catalog.py data/arabic-games.json --download

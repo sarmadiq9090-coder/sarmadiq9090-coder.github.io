@@ -1,0 +1,93 @@
+# On every main push that changes data/arabic-games.json: sign the exact bytes with the Ed25519 key in the secret
+# CATALOG_SIGNING_KEY (the app's tools/catalog_key.py, from sarmadiq9090-coder/arrabha-library main) and, if the
+# signature changed, commit data/arabic-games.json.sig straight to main (a data-only bot commit, like game-requests.yml).
+# Skips with a notice until the owner adds the secret, and until tools/catalog_key.py is on the app's main.
+# No loop: the bot commit touches only the .sig, which the path filter below does not match (and a push made with
+# GITHUB_TOKEN starts no workflow anyway).
+name: Sign the game catalog
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - data/arabic-games.json
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: catalog-sign
+  cancel-in-progress: false
+
+jobs:
+  sign:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Is the signing key configured?
+        id: key
+        env:
+          CATALOG_SIGNING_KEY: ${{ secrets.CATALOG_SIGNING_KEY }}
+        run: |
+          if [ -z "$CATALOG_SIGNING_KEY" ]; then
+            echo "::notice title=Catalog not signed::signing key not configured yet (secret CATALOG_SIGNING_KEY)."
+            echo "set=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "set=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        if: steps.key.outputs.set == 'true'
+        with:
+          ref: main
+
+      - name: Check out the Arrabha Library app (main) into ./app
+        if: steps.key.outputs.set == 'true'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: sarmadiq9090-coder/arrabha-library
+          ref: main
+          path: app
+          persist-credentials: false
+
+      - name: Is the signing tool on the app's main yet?
+        id: tool
+        if: steps.key.outputs.set == 'true'
+        run: |
+          if [ -f app/tools/catalog_key.py ]; then
+            echo "present=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::notice title=Catalog not signed::app/tools/catalog_key.py is not on arrabha-library main yet."
+            echo "present=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        if: steps.tool.outputs.present == 'true'
+        with:
+          python-version: '3.12'
+
+      - name: Sign data/arabic-games.json
+        if: steps.tool.outputs.present == 'true'
+        env:
+          CATALOG_SIGNING_KEY: ${{ secrets.CATALOG_SIGNING_KEY }}
+          PYTHONDONTWRITEBYTECODE: '1'
+        run: python app/tools/catalog_key.py sign data/arabic-games.json
+
+      - name: Commit and push if the signature changed
+        if: steps.tool.outputs.present == 'true'
+        run: |
+          git add data/arabic-games.json.sig
+          if git diff --cached --quiet; then echo "Nothing changed."; exit 0; fi
+          git diff --cached --stat
+          signed="$(git hash-object data/arabic-games.json)"
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit -m "Sign the game catalog" -m "Automatic: data/arabic-games.json.sig = Ed25519 signature of data/arabic-games.json (catalog-sign.yml)."
+          git pull --rebase origin main
+          if [ "$(git hash-object data/arabic-games.json)" != "$signed" ]; then
+            echo "::notice title=Catalog not signed::data/arabic-games.json changed on main meanwhile; the run for that push signs it."
+            exit 0
+          fi
+          git push origin HEAD:main

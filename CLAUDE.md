@@ -82,6 +82,11 @@ No lint script.
   `instawords/` from tafket's default branch, refreshes the InstaWords download link and the
   release feeds (`tools/sync-releases.mjs`), runs the QA and, if anything changed, pushes a `sync/<date>-<run>` branch and **opens a PR**
   (never a direct push to main; at most one open sync PR).
+- `catalog-check.yml` (PRs and pushes touching `data/arabic-games.json`, manual): the app's
+  `tools/check_catalog.py --download` (arrabha-library main, checked out into `./app`); notice + pass while it is missing.
+- `catalog-sign.yml` (main pushes touching `data/arabic-games.json`, manual): signs it with the secret
+  `CATALOG_SIGNING_KEY` (the app's `tools/catalog_key.py`) and bot-commits `data/arabic-games.json.sig` to main if it changed;
+  notice + pass while the secret or the tool is missing.
 
 ## Release
 
@@ -105,3 +110,4 @@ There are no versions or tags: every push to `main` is live. The site publishes 
 ## Pending for the owner
 
 - From tafket's docs/ROADMAP.md: turn on "Enforce HTTPS" (Settings → Pages).
+- Add the secret `CATALOG_SIGNING_KEY` (Settings → Secrets and variables → Actions) so `catalog-sign.yml` signs the game catalog.
