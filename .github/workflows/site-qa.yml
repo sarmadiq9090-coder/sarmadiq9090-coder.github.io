@@ -1,4 +1,8 @@
 # Browser QA of the whole site (tests/qa.mjs, ~2000 checks) plus the tools' unit tests.
+# Light path: a change that touches ONLY data/arabic-games.json (and the translators pages generated from it), such as Arrabha's
+# «انشر» pull request, runs just the catalog checks (about a minute instead of ~40). The choice is made inside the one job "qa"
+# (so the required check always reports) from git's list of changed files (tools/ci-path.mjs); anything else, a workflow file
+# included, or a list that cannot be computed, takes the full path.
 name: Site QA
 
 on:
@@ -19,33 +23,76 @@ jobs:
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 2              # a pull request's merge commit and its base parent
+          persist-credentials: false
 
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: 22
-          cache: npm
 
+      - name: Changed files, the path and the base catalog
+        id: path
+        env:
+          EVENT: ${{ github.event_name }}
+          BEFORE: ${{ github.event.before }}
+        run: |
+          # The changed files come from git, never from a label, a title or a file in the change.
+          #   pull_request: the merge commit against its first parent (the base branch head)
+          #   push:         the pushed range (before..HEAD); a new branch: against its merge base with main
+          #   anything else, or any failure: no list -> the full path
+          files=""; base=""
+          if [ "$EVENT" = "pull_request" ] && git rev-parse -q --verify HEAD^2 >/dev/null; then
+            base="HEAD^1"; files="$(git diff --name-only HEAD^1 HEAD)" || files=""
+          elif [ "$EVENT" = "push" ]; then
+            if [ -n "$BEFORE" ] && ! echo "$BEFORE" | grep -q '^0*$' && git fetch --no-tags --depth=1 origin "$BEFORE" 2>/dev/null; then
+              base="$BEFORE"; files="$(git diff --name-only "$BEFORE" HEAD)" || files=""
+            elif git fetch --no-tags --depth=50 origin "+refs/heads/main:refs/remotes/origin/main" 2>/dev/null && git fetch --no-tags --deepen=50 origin 2>/dev/null; then
+              mb="$(git merge-base origin/main HEAD 2>/dev/null)" && base="$mb" && files="$(git diff --name-only "$mb" HEAD)" || files=""
+            fi
+          fi
+          printf '%s\n' "$files" | node tools/ci-path.mjs --github-output
+          if [ -z "$base" ] && git fetch --no-tags --depth=1 origin "+refs/heads/main:refs/remotes/origin/main" 2>/dev/null; then base="origin/main"; fi
+          # tests/arabic-games-data.test.mjs: an existing entry's file may change only with a new version, compared with this
+          if [ -n "$base" ]; then echo "CATALOG_BASE_REF=$base" >> "$GITHUB_ENV"; else echo "no base catalog: the version-bump rule is skipped"; fi
+
+      - name: Pages written from the catalog (a catalog-only pull request needs no hand step; catalog-pages.yml commits them on main)
+        run: node tools/translators-page.mjs
+
+      # ---------- light path: catalog only ----------
+      - name: Catalog rules (schema, every entry, hosts, version bumps, generated pages)
+        if: steps.path.outputs.path == 'light'
+        run: node --test tests/arabic-games-data.test.mjs tests/ci-path.test.mjs
+
+      - name: Catalog zips (new or changed entries are on the release with their size and sha256)
+        if: steps.path.outputs.path == 'light'
+        run: node tools/check-catalog-zips.mjs
+
+      # ---------- full path: everything else ----------
       - name: Install Playwright + Chromium
+        if: steps.path.outputs.path == 'full'
         run: |
           npm ci
           npx playwright install --with-deps chromium
 
       - name: Tools tests (feed, InstaWords fallback)
+        if: steps.path.outputs.path == 'full'
         run: npm run test:tools
 
       - name: Browser QA
+        if: steps.path.outputs.path == 'full'
         run: node tests/qa.mjs
         env:
           QA_OUT: tests/output
 
       - name: PDF Kit (tools/pdf, tools/)
-        if: success() || failure()
+        if: steps.path.outputs.path == 'full' && (success() || failure())
         run: node tests/pdf-kit.mjs
         env:
           QA_OUT: tests/output
 
       - name: Upload screenshots and report
-        if: failure()
+        if: failure() && steps.path.outputs.path == 'full'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: site-qa-screenshots

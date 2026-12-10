@@ -56,7 +56,7 @@ Site rule (README): visitors stay on fastkiwi.app for every action. The only lin
 are explicit, labelled GitHub buttons (`data-github`, text containing "GitHub") and direct
 release-asset downloads. The one other off-site link is the official Microsoft Store badge
 (`data-store`) for an app that `data/apps.json` marks live in the Store.
-One exception to "no third-party requests": on `games/requests/` and `ar/games/requests/` the visitor's own submit POSTs once to FastKiwi's Google Form (never on load; the page links nowhere off-site); `game-requests.yml` rebuilds `data/game-requests.json` from the form's published CSV every 6 hours (bot commit to main, data only).
+One exception to "no third-party requests": on `games/requests/`, `ar/games/requests/`, `games/rate/` and `ar/games/rate/` the visitor's own submit POSTs once to FastKiwi's Google Form (never on load; the pages link nowhere off-site). The rating page (noindex, opened by Arrabha Library with `?id=&v=`) sends only `@rate|<id>|<version>|<stars>|<reason>` in the game-name field and no note. `game-requests.yml` rebuilds `data/game-requests.json` (rating rows excluded; damped: bursts count once, a per-day cap per name, a minimum count, a link/contact/deny-list filter in `tools/request-denylist.txt`) and `data/ratings.json` from the form's published CSV every 6 hours (bot commit to main, data only). The counts stay spoofable in principle (no server); the damping only makes it slow.
 
 ## Build and test
 
@@ -84,6 +84,10 @@ No lint script.
   (never a direct push to main; at most one open sync PR).
 - `catalog-check.yml` (PRs and pushes touching `data/arabic-games.json`, manual): the app's
   `tools/check_catalog.py --download` (arrabha-library main, checked out into `./app`); notice + pass while it is missing.
+- `catalog-pages.yml` (main pushes touching `data/arabic-games.json` or a game page, manual): rewrites the translators pages with
+  `tools/translators-page.mjs` and bot-commits them to main if they changed. `site-qa.yml` runs the same script before its tests, and
+  `tests/lib/catalog-rules.mjs` checks every entry by rules (no per-game constants; a game page is optional; an existing entry's file
+  changes only with a new version, compared with the base branch), so a catalog-only PR from Arrabha's «انشر» is green with no hand step.
 - `catalog-sign.yml` (main pushes touching `data/arabic-games.json`, manual): signs it with the secret
   `CATALOG_SIGNING_KEY` (the app's `tools/catalog_key.py`) and bot-commits `data/arabic-games.json.sig` to main if it changed;
   notice + pass while the secret or the tool is missing.
