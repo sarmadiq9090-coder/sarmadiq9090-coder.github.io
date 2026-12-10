@@ -42,6 +42,12 @@ test('top level: report URL, date, optional library block', () => {
   assert.match(data.updated, /^\d{4}-\d\d-\d\d$/);
   assert.ok(!Number.isNaN(Date.parse(data.updated)), 'updated is a real date');
   if (data.library) { allowedUrl(data.library.url, 'library.url'); assert.match(data.library.sha256, SHA); }
+  const lib = data.library || {};
+  if ('download' in lib || 'size' in lib) { // the launcher downloads its own update only with all three (arrabha_library/catalog.py library_notice)
+    assert.match(lib.download, new RegExp(`/releases/download/v${lib.version.replace(/\./g, '\\.')}/ArrabhaLibrary-Setup-${lib.version.replace(/\./g, '\\.')}\\.exe$`), 'library.download is the installer of library.version');
+    assert.ok(Number.isInteger(lib.size) && lib.size > 0 && lib.size <= 300 * 2 ** 20, 'library.size is the installer size in bytes (at most 300 MiB)');
+    assert.ok((lib.changes_ar || []).every(c => typeof c === 'string' && c.trim() && c.length <= 300), 'library.changes_ar: short lines');
+  }
 });
 
 test('ids are unique, names are in the right script, every game has a page on fastkiwi.app that exists', () => {

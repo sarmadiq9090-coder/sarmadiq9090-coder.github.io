@@ -35,7 +35,7 @@
         "url",
         "sha256"
       ],
-      "description": "The launcher's own latest build, for update notices. Optional until the launcher is published.",
+      "description": "The launcher's own latest build, for update notices. With download + size + sha256 the launcher can fetch the installer itself and check it.",
       "properties": {
         "version": {
           "type": "string",
@@ -47,6 +47,21 @@
         },
         "sha256": {
           "$ref": "#/$defs/sha256"
+        },
+        "download": {
+          "type": "string",
+          "pattern": "^https://github\\.com/sarmadiq9090-coder/arrabha-library/releases/download/\\S+\\.exe$"
+        },
+        "size": {
+          "type": "integer"
+        },
+        "changes_ar": {
+          "type": "array",
+          "maxItems": 20,
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
         }
       }
     },
