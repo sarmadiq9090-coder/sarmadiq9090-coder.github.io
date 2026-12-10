@@ -28,6 +28,7 @@ PAGES.push(['omc-en', '/game-localizations/one-million-coins/'], ['omc-ar', '/ar
 PAGES.push(['translators-en', '/game-localizations/translators/'], ['translators-ar', '/ar/game-localizations/translators/']); // the localizations grouped by translator, written by tools/translators-page.mjs from data/arabic-games.json (2026-12-10)
 PAGES.push(['launcher-en', '/arrabha-library/'], ['launcher-ar', '/arrabha-library/ar/']); // Arrabha Library launcher landing page (page names must not contain "ar" in the en one: section 1 reads it as Arabic), direct download of the v1.2.0 installer with its SHA-256 (LIB_SHA), antivirus note (2026-12-09)
 PAGES.push(['game-requests-en', '/games/requests/'], ['game-requests-ar', '/ar/games/requests/']); // the requests form and list (section 15)
+PAGES.push(['game-rate-en', '/games/rate/'], ['game-rate-ar', '/ar/games/rate/']); // the rating page Arrabha Library opens (?id=&v=), noindex (section 15b)
 PAGES.push(['scan-kiwi-en', '/scan-kiwi/'], ['scan-kiwi-ar', '/ar/scan-kiwi/']); // the Android app, open source (D-076); section 13
 PAGES.push(['remember-me-android-en', '/remember-me-android/'], ['remember-me-android-ar', '/ar/remember-me-android/']); // Remember Me for Android, open source (D-079); section 13b
 /* the scrapbook redesign (owner-approved 2026-11): home + three section pages + one detail page per app, each in en and ar (section 2) */
@@ -36,7 +37,9 @@ const DETAIL_IDS = ['instafind', 'remember-me', 'lemon', 'instawords', 'scan-kiw
 const WIN_REPO = { instafind: 'arabic-file-search', 'remember-me': 'Remember-Me', lemon: 'local-ai-chat', instawords: 'tafket' };
 /* the text pages and the full app pages, restyled in the same look (2026-11-27): they get the same chrome checks (section 2) */
 const RESTYLED = ['privacy', 'support', 'releases', 'downloads', 'store', 'lemon', 'scan-kiwi', 'remember-me-android'];
-const NEW_PAGES = [...RESTYLED.map(p => [`/${p}/`, `/ar/${p}/`]), ['/', '/ar/'],...SECTIONS.map(s => [`/${s}/`, `/ar/${s}/`]), ...DETAIL_IDS.map(id => [`/apps/${id}/`, `/ar/apps/${id}/`]), ['/game-localizations/', '/ar/game-localizations/'], ['/game-localizations/click-the-button/', '/ar/game-localizations/click-the-button/'], ['/game-localizations/prison-architect/', '/ar/game-localizations/prison-architect/'], ['/game-localizations/cat-mail-co/', '/ar/game-localizations/cat-mail-co/'], ['/game-localizations/one-million-coins/', '/ar/game-localizations/one-million-coins/'], ['/game-localizations/translators/', '/ar/game-localizations/translators/'], ['/games/requests/', '/ar/games/requests/'], ['/arrabha-library/', '/arrabha-library/ar/']];
+const NEW_PAGES = [...RESTYLED.map(p => [`/${p}/`, `/ar/${p}/`]), ['/', '/ar/'],...SECTIONS.map(s => [`/${s}/`, `/ar/${s}/`]), ...DETAIL_IDS.map(id => [`/apps/${id}/`, `/ar/apps/${id}/`]), ['/game-localizations/', '/ar/game-localizations/'], ['/game-localizations/click-the-button/', '/ar/game-localizations/click-the-button/'], ['/game-localizations/prison-architect/', '/ar/game-localizations/prison-architect/'], ['/game-localizations/cat-mail-co/', '/ar/game-localizations/cat-mail-co/'], ['/game-localizations/one-million-coins/', '/ar/game-localizations/one-million-coins/'], ['/game-localizations/translators/', '/ar/game-localizations/translators/'], ['/games/requests/', '/ar/games/requests/'], ['/games/rate/', '/ar/games/rate/'], ['/arrabha-library/', '/arrabha-library/ar/']];
+/* utility pages opened by an app with parameters: noindex and left out of sitemap.xml (checked in section 15b) */
+const NOINDEX = new Set(['/games/rate/', '/ar/games/rate/']);
 for (const s of SECTIONS) PAGES.push([`${s}-en`, `/${s}/`], [`${s}-ar`, `/ar/${s}/`]);
 for (const id of DETAIL_IDS) PAGES.push([`app-${id}-en`, `/apps/${id}/`], [`app-${id}-ar`, `/ar/apps/${id}/`]);
 /* the static download links (used until the API answers); InstaWords' version is kept in step by tools/sync-releases.mjs */
@@ -343,7 +346,7 @@ for (const w of WIDTHS) {
   }
   /* "Open in Arrabha Library": on each catalog game's page (en and ar), one arrabha://game/<id> button right after the download button,
      with a visible keyboard focus, and under it the line that links to the Arrabha Library page in the page's language */
-  for (const g of CATALOG) for (const lang of ['en', 'ar']) for (const w of [1366, 390]) {
+  for (const g of CATALOG.filter(x => exists(`/game-localizations/${x.id}/`))) for (const lang of ['en', 'ar']) for (const w of [1366, 390]) { // a game published from the app may have no page yet
     const url = `${lang === 'ar' ? '/ar' : ''}/game-localizations/${g.id}/`, tag = `open-in-app ${url}@${w}`;
     await page.setViewportSize({ width: w, height: 900 }); await page.goto(BASE + url, { waitUntil: 'networkidle' });
     await page.keyboard.press('Tab'); await page.focus('a[href^="arrabha:"]');
@@ -364,11 +367,11 @@ for (const w of WIDTHS) {
     for (const lang of ['en', 'ar']) {
       const url = `${lang === 'ar' ? '/ar' : ''}/game-localizations/translators/`;
       await page.goto(BASE + url, { waitUntil: 'networkidle' });
-      const D = await page.evaluate(() => [...document.querySelectorAll('[data-translator]')].map(c => ({ t: c.dataset.translator, h: c.querySelector('h3').textContent, games: [...c.querySelectorAll('a[data-game]')].map(a => [a.dataset.game, new URL(a.href).pathname]) })));
-      const want = groups(catalog).map(gr => ({ t: gr.name, games: gr.games.map(x => [x.id, gamePath(x, lang)]) }));
+      const D = await page.evaluate(() => [...document.querySelectorAll('[data-translator]')].map(c => ({ t: c.dataset.translator, h: c.querySelector('h3').textContent, games: [...c.querySelectorAll('[data-game]')].map(a => [a.dataset.game, a.href ? new URL(a.href).pathname : null]) })));
+      const want = groups(catalog).map(gr => ({ t: gr.name, games: gr.games.map(x => [x.id, exists(gamePath(x, lang)) ? gamePath(x, lang) : null]) })); // no page yet: listed without a link
       ok(JSON.stringify(D.map(d => ({ t: d.t, games: d.games }))) === JSON.stringify(want), `translators ${lang}: the groups and games match data/arabic-games.json ${JSON.stringify(D)}`);
       ok(D.every(d => d.t ? d.h === d.t : d.h === (lang === 'ar' ? 'لم يُذكر اسم المعرّب' : 'Translator not named')), `translators ${lang}: group headings ${JSON.stringify(D.map(d => d.h))}`);
-      ok(D.flatMap(d => d.games).every(([, p]) => exists(p)), `translators ${lang}: every game link exists`);
+      ok(D.flatMap(d => d.games).every(([, p]) => p === null || exists(p)), `translators ${lang}: every game link exists`);
     }
     for (const url of ['/game-localizations/', '/ar/game-localizations/']) {
       await page.goto(BASE + url, { waitUntil: 'networkidle' });
@@ -378,6 +381,7 @@ for (const w of WIDTHS) {
   await ctx.close();
   const sm = fs.readFileSync(path.join(ROOT, 'sitemap.xml'), 'utf8');
   for (const [en, ar] of NEW_PAGES) for (const u of [en, ar]) {
+    if (NOINDEX.has(u)) { ok(!sm.includes(`<loc>${SITE}${u}</loc>`), `sitemap: ${u} is noindex and not listed`); continue; }
     const entry = sm.split('<url>').find(e => e.includes(`<loc>${SITE}${u}</loc>`)) || '';
     ok(/<lastmod>\d{4}-\d\d-\d\d<\/lastmod>/.test(entry) && entry.includes(`hreflang="en" href="${SITE}${en}"`) && entry.includes(`hreflang="ar" href="${SITE}${ar}"`), `sitemap: ${u} with lastmod and hreflang`);
   }
@@ -1267,8 +1271,8 @@ for (const lang of ['en', 'ar']) for (const f of [`img/instafind-${lang}.webp`, 
   ok(Array.isArray(sdata.requests) && 'updated' in sdata, 'game requests: data/game-requests.json has {updated, requests[]}');
   for (const [lang, url] of [['en', '/games/requests/'], ['ar', '/ar/games/requests/']]) for (const w of [1366, 390]) {
     const tag = `requests ${lang}@${w}`, T = lang === 'en'
-      ? { thanks: /Got your request\. It will show in the list within a few hours/, need: /Please write the game’s name/, three: '3 people asked for it', empty: /No requests yet/ }
-      : { thanks: /وصل طلبك، سيظهر في القائمة خلال ساعات/, need: /اكتب اسم اللعبة/, three: 'طلبه 3 أشخاص', empty: /لا توجد طلبات بعد/ };
+      ? { thanks: /Got your request\. A game shows in the list once at least two people ask for it/, need: /Please write the game’s name/, nameOnly: /only the game’s name/, three: '3 people asked for it', empty: /No requests yet/, priv: /Don’t write your e-mail or any personal information/ }
+      : { thanks: /وصل طلبك\. تظهر اللعبة في القائمة حين يطلبها شخصان على الأقل/, need: /اكتب اسم اللعبة/, nameOnly: /اكتب اسم اللعبة فقط/, three: 'طلبه 3 أشخاص', empty: /لا توجد طلبات بعد/, priv: /لا تكتب بريدك أو أي معلومات شخصية/ };
     const ctx = await browser.newContext({ viewport: { width: w, height: 900 }, reducedMotion: 'reduce' });
     await offline(ctx);
     let data = FIXTURE; const gReq = [], off = [];
@@ -1308,6 +1312,7 @@ for (const lang of ['en', 'ar']) for (const f of [`img/instafind-${lang}.webp`, 
     const q = gReq[0], body = q ? new URLSearchParams(q.postData() || '') : null;
     ok(gReq.length === 1 && q.method() === 'POST' && /^application\/x-www-form-urlencoded/.test(q.headers()['content-type'] || ''), `${tag}: exactly one urlencoded POST to the Google Form endpoint (${gReq.length})`);
     ok(body && body.get('entry.1768988093').length === 80 && body.get('entry.731059280').length === 300 && [...body.keys()].length === 2, `${tag}: only the two form fields, trimmed to 80 and 300 characters`);
+    ok(await page.evaluate(() => { const h = document.getElementById('rq-note-priv'); return !!h && document.getElementById('rq-note').getAttribute('aria-describedby').split(' ').includes('rq-note-priv') ? h.textContent : ''; }).then(t => T.priv.test(t)), `${tag}: the note says not to write an e-mail or personal details, and the field points to it`);
     const a = await page.evaluate(() => ({ msg: document.getElementById('rq-msg').textContent, dis: document.querySelector('#rq-form button').disabled, val: document.getElementById('rq-name').value, nav: location.pathname }));
     ok(T.thanks.test(a.msg) && a.dis && a.val === '' && a.nav === url, `${tag}: thank-you note, button locked, form cleared, no page navigation (${a.msg})`);
     await page.evaluate(() => { document.getElementById('rq-name').value = 'Second'; document.getElementById('rq-form').requestSubmit(); }); await page.waitForTimeout(200);
@@ -1318,6 +1323,15 @@ for (const lang of ['en', 'ar']) for (const f of [`img/instafind-${lang}.webp`, 
       await page.evaluate(() => localStorage.setItem('fk-rq-last', String(Date.now() - 61000))); await page.reload({ waitUntil: 'networkidle' });
       ok(await page.evaluate(() => !document.querySelector('#rq-form button').disabled), `${tag}: the lock is gone after 60 seconds`);
     }
+    /* privacy: contact details in the note never leave the page; a name with one is refused */
+    await page.evaluate(() => localStorage.clear()); await page.reload({ waitUntil: 'networkidle' });
+    await page.fill('#rq-name', 'me@mail.com'); await page.click('#rq-form button[type=submit]');
+    ok(gReq.length === 1 && T.nameOnly.test(await page.textContent('#rq-msg')), `${tag}: a name with an e-mail is refused, nothing sent`);
+    await page.fill('#rq-name', 'Hollow Knight');
+    await page.fill('#rq-note', 'Steam. mail me at ali.k@example.com or +964 770 123 4567, @ali_gamer, https://t.me/x www.site.com site.io (0770) 123-4567 — build 2 please');
+    await page.click('#rq-form button[type=submit]'); await page.waitForTimeout(300);
+    const pb = gReq[1] ? new URLSearchParams(gReq[1].postData() || '') : null, pn = pb ? pb.get('entry.731059280') : '';
+    ok(gReq.length === 2 && pb.get('entry.1768988093') === 'Hollow Knight' && pn.startsWith('Steam. mail me at') && pn.endsWith('build 2 please') && !/@|https?:|www\.|\.(com|io)\b|(?:\d[\s().\/-]*){7}/.test(pn), `${tag}: the note is sent without e-mail, phone numbers, @handles or links (${pn})`);
     ok(errs.length === 0, `${tag}: no script errors (${errs})`);
     if (SHOTS) { await page.evaluate(() => localStorage.clear()); await page.reload({ waitUntil: 'networkidle' }); await page.screenshot({ path: `${OUT}requests-${lang}-${w}.png`, fullPage: true, animations: 'disabled' }); }
     /* empty list */
@@ -1340,6 +1354,73 @@ for (const lang of ['en', 'ar']) for (const f of [`img/instafind-${lang}.webp`, 
     await page.goto(BASE + '/games/requests/', { waitUntil: 'networkidle' });
     ok(errs.filter(e => !/ERR_FAILED/.test(e)).length === 0, `requests: the real data file loads without errors (${errs})`);
     await ctx.close(); }
+}
+
+/* ---------- 15b. the rating page (games/rate/, ar/games/rate/), opened by Arrabha Library with ?id=<catalog id>&v=<version>: one POST to the same
+   Google Form (mocked), game-name field `@rate|id|version|stars|reason`, no note, no free text; a bad or unknown link shows no form ---------- */
+{
+  const { default: axeDefault, AxeBuilder: axeNamed } = await import('@axe-core/playwright');
+  const AxeBuilder = axeNamed || axeDefault;
+  const FORM = 'https://docs.google.com/forms/d/e/1FAIpQLScE6PPBrCk_42sjPmX9vYK7bpqQAbBB9jLr2uaHspzhzkwnYg/formResponse';
+  const G = CATALOG[0], V = '1.0.2';
+  for (const [lang, url] of [['en', '/games/rate/'], ['ar', '/ar/games/rate/']]) for (const w of [1366, 390]) {
+    const tag = `rate ${lang}@${w}`, T = lang === 'en'
+      ? { thanks: /Thank you! Your rating arrived/, need: /choose the stars and a reason/, anon: /anonymous and approximate/ }
+      : { thanks: /شكراً! وصل تقييمك/, need: /اختر عدد النجوم والسبب/, anon: /التقييمات مجهولة وتقريبية/ };
+    const ctx = await browser.newContext({ viewport: { width: w, height: 900 }, reducedMotion: 'reduce' });
+    await offline(ctx);
+    const gReq = [], off = [];
+    await ctx.route(FORM, r => { gReq.push(r.request()); r.fulfill({ status: 200, contentType: 'text/html', body: '' }); });
+    const page = await ctx.newPage(), errs = [];
+    page.on('pageerror', e => errs.push(e.message));
+    page.on('request', r => { if (!r.url().startsWith(BASE) && !r.url().startsWith('https://api.github.com/')) off.push(r.url()); });
+    const state = () => page.evaluate(() => ({ form: !document.getElementById('rt-form').hidden, bad: !document.getElementById('rt-bad').hidden,
+      name: document.getElementById('rt-name').textContent, ver: document.getElementById('rt-ver').textContent, robots: document.querySelector('meta[name=robots]')?.content,
+      lang: document.querySelector('header.nav a.lang').getAttribute('href'), priv: document.querySelector('.rt-form .rq-privacy').textContent,
+      text: document.querySelectorAll('#rt-form textarea, #rt-form input[type=text]:not([name=website])').length,
+      stars: [...document.querySelectorAll('input[name=stars]')].map(i => i.value).join(''), reasons: [...document.querySelectorAll('input[name=reason]')].map(i => i.value).join(','),
+      reasonText: [...document.querySelectorAll('.rt-reasons label')].map(l => l.textContent.trim()), scroll: document.documentElement.scrollWidth <= innerWidth }));
+    for (const bad of ['', '?id=' + G.id, '?v=1', '?id=no-such-game&v=1', '?id=%3Cscript%3E&v=1', `?id=${G.id}&v=${'9'.repeat(40)}`, `?id=${G.id}&v=1|5|great`]) {
+      await page.goto(BASE + url + bad, { waitUntil: 'networkidle' });
+      const S = await state();
+      ok(S.bad && !S.form && S.robots === 'noindex', `${tag}: "${bad}" shows the open-it-from-the-app note and no form (noindex page)`);
+    }
+    await page.goto(BASE + url + `?id=${G.id}&v=${V}`, { waitUntil: 'networkidle' });
+    const S = await state();
+    ok(S.form && !S.bad && S.name === (lang === 'ar' ? G.name_ar : G.name_en) && S.ver === V, `${tag}: the game and version from the catalog are shown (${S.name} ${S.ver})`);
+    ok(S.lang.endsWith(`?id=${G.id}&v=${V}`), `${tag}: the language switch keeps the game and version (${S.lang})`);
+    ok(S.text === 0 && S.stars === '12345' && S.reasons === 'great,errors,font,clipped,english,update', `${tag}: five stars, the six fixed reasons, no text box`);
+    if (lang === 'ar') ok(JSON.stringify(S.reasonText) === JSON.stringify(['ممتازة', 'أخطاء في الترجمة', 'الخط غير واضح', 'نص مقطوع أو خارج مكانه', 'كلمات بقيت بالإنجليزية', 'لا تعمل بعد تحديث اللعبة']), `${tag}: the reasons in the owner's words ${JSON.stringify(S.reasonText)}`);
+    ok(T.anon.test(S.priv) && S.scroll, `${tag}: says ratings are anonymous and approximate; no sideways scroll`);
+    ok(off.length === 0 && gReq.length === 0, `${tag}: nothing third-party while the page loads (${off})`);
+    if (w === 1366) {
+      const r = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa']).analyze();
+      const v = r.violations.map(x => `${x.id} (${x.impact}): ${x.nodes.slice(0, 3).map(n => n.target.join(' ')).join(' | ')}`);
+      ok(!v.length, `${tag}: axe-core WCAG 2.2 AA on the form, zero violations ${JSON.stringify(v)}`);
+    }
+    await page.click('#rt-form button[type=submit]');
+    ok(gReq.length === 0 && T.need.test(await page.textContent('#rt-msg')), `${tag}: nothing is sent before stars and a reason are chosen`);
+    await page.check('input[name=stars][value="4"]');
+    await page.click('#rt-form button[type=submit]');
+    ok(gReq.length === 0, `${tag}: stars without a reason are not sent`);
+    await page.evaluate(() => { document.querySelector('input[name=website]').value = 'x'; });
+    await page.check('input[name=reason][value=font]'); await page.click('#rt-form button[type=submit]');
+    ok(gReq.length === 0 && T.thanks.test(await page.textContent('#rt-msg')), `${tag}: a filled honeypot sends nothing`);
+    await page.evaluate(() => localStorage.clear()); await page.reload({ waitUntil: 'networkidle' });
+    await page.check('input[name=stars][value="4"]'); await page.check('input[name=reason][value=font]');
+    await page.click('#rt-form button[type=submit]'); await page.waitForTimeout(300);
+    const q = gReq[0], body = q ? new URLSearchParams(q.postData() || '') : null;
+    ok(gReq.length === 1 && q.method() === 'POST' && body.get('entry.1768988093') === `@rate|${G.id}|${V}|4|font` && [...body.keys()].length === 1, `${tag}: exactly one POST with only the machine value @rate|id|version|stars|reason (${body && [...body.entries()]})`);
+    ok(T.thanks.test(await page.textContent('#rt-msg')) && await page.evaluate(() => document.querySelector('#rt-form button').disabled), `${tag}: thank-you note and the button locked`);
+    await page.evaluate(() => { document.querySelector('input[name=stars][value="5"]').checked = true; document.querySelector('input[name=reason][value=great]').checked = true; document.getElementById('rt-form').requestSubmit(); }); await page.waitForTimeout(200);
+    ok(gReq.length === 1, `${tag}: a second send within 60 seconds is blocked`);
+    ok(errs.length === 0, `${tag}: no script errors (${errs})`);
+    if (SHOTS) { await page.evaluate(() => localStorage.clear()); await page.reload({ waitUntil: 'networkidle' }); await page.screenshot({ path: `${OUT}rate-${lang}-${w}.png`, fullPage: true, animations: 'disabled' }); }
+    await ctx.close();
+  }
+  ok(!fs.readFileSync(path.join(ROOT, 'sitemap.xml'), 'utf8').includes('/games/rate/'), 'sitemap: the rating page is not listed');
+  const rdata = JSON.parse(fs.readFileSync(path.join(ROOT, 'data', 'ratings.json'), 'utf8'));
+  ok(rdata && typeof rdata.games === 'object' && Array.isArray(rdata.reasons) && 'updated' in rdata && rdata.min_count === 3 && Object.keys(rdata.games).every(id => CATALOG_IDS.has(id)), 'ratings: data/ratings.json has {updated, min_count: 3, reasons[], games{}} with catalog ids only');
 }
 
 await browser.close();

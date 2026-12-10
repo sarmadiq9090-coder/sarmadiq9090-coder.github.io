@@ -1,7 +1,9 @@
 // Writes the translators pages (game-localizations/translators/ and ar/game-localizations/translators/) from data/arabic-games.json:
 // every published localization, grouped by the catalog's optional `translator` field (entries without it go in a last group).
 // Run after editing the catalog: node tools/translators-page.mjs
-// tests/arabic-games-data.test.mjs fails while a page differs from what this script would write.
+// tests/arabic-games-data.test.mjs fails while a page differs from what this script would write. A catalog-only pull request
+// (Arrabha's «انشر») needs no hand step: site-qa.yml runs this script before the tests, and catalog-pages.yml commits the result
+// to main after the merge. A game whose page is not in this repo yet is listed without a link.
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -59,15 +61,19 @@ const T = {
 };
 const TAPES = ['lime', 'pink', 'blue'], TILT = ['-1deg', '0.8deg', '-0.6deg'];
 
+/** True when the game's page (in that language) is in this repo. */
+export const hasPage = (g, lang) => { try { return fs.existsSync(path.join(ROOT, gamePath(g, lang).slice(1), 'index.html')); } catch { return false; } };
+
 /** The whole HTML of the translators page in one language. */
-export function render(catalog, lang) {
+export function render(catalog, lang, linked = hasPage) {
   const t = T[lang], up = t.up, pre = lang === 'ar' ? 'ar/' : '';
   const self = PAGE_PATHS[lang], other = PAGE_PATHS[lang === 'ar' ? 'en' : 'ar'];
   const cards = groups(catalog).map((gr, i) => {
     const name = gr.name ? `<bdi>${esc(gr.name)}</bdi>` : t.unnamed;
     const items = gr.games.map(g => {
       const n = lang === 'ar' ? g.name_ar : g.name_en, lt = lang === 'ar' && LATIN.test(n) ? ' lang="en"' : '';
-      return `<li><a href="${up}${gamePath(g, lang).slice(1)}" data-game="${esc(g.id)}"${lt}><bdi>${esc(n)}</bdi></a></li>`;
+      return linked(g, lang) ? `<li><a href="${up}${gamePath(g, lang).slice(1)}" data-game="${esc(g.id)}"${lt}><bdi>${esc(n)}</bdi></a></li>`
+        : `<li><span data-game="${esc(g.id)}"${lt}><bdi>${esc(n)}</bdi></span></li>`;
     }).join('');
     return `<div class="group" data-translator="${esc(gr.name)}" style="--r:${TILT[i % 3]}"><span class="tape ${TAPES[i % 3]}"></span><h3>${name}</h3><p class="hand">${t.count(gr.games.length)}</p><ul class="ticks">${items}</ul></div>`;
   }).join('');

@@ -51,7 +51,7 @@
   <main id="main">
     <a class="back" href="../">← Game localization</a>
     <div class="page-head"><span class="sticker cut" style="background:var(--sun)"><svg aria-hidden="true" focusable="false"><use href="#pad"/></svg></span><div><h1>Game requests</h1><p class="hand-line">→ Tell us which game to write in Arabic next</p></div></div>
-    <p class="lead">Is there a game you’d love to play in Arabic? Write its name here. Requests show up in the list below, and the most wanted games come first.</p>
+    <p class="lead">Is there a game you’d love to play in Arabic? Write its name here. A game shows up in the list below once at least two people ask for it, and the most wanted games come first.</p>
     <section class="rq-form" aria-labelledby="rq-title">
       <span class="tape lime"></span>
       <h2 id="rq-title">Suggest a game</h2>
@@ -59,8 +59,9 @@
         <label for="rq-name">Game name</label>
         <input type="text" id="rq-name" name="name" maxlength="80" required aria-required="true" aria-describedby="rq-msg">
         <label for="rq-note">Note <span class="opt">(optional)</span></label>
-        <textarea id="rq-note" name="note" maxlength="300" aria-describedby="rq-note-hint"></textarea>
+        <textarea id="rq-note" name="note" maxlength="300" aria-describedby="rq-note-hint rq-note-priv"></textarea>
         <p class="rq-hint" id="rq-note-hint">Where you play it (Steam, console…), or anything that helps. Up to 300 characters.</p>
+        <p class="rq-hint rq-nopersonal" id="rq-note-priv">Don’t write your e-mail or any personal information. Links, e-mail addresses, handles and phone numbers are removed before sending.</p>
         <div class="rq-hp" aria-hidden="true"><input type="text" name="website" tabindex="-1" autocomplete="off" aria-label="Leave this field empty"></div>
         <button class="get dark" type="submit">Send request</button>
         <p class="rq-msg" id="rq-msg" role="status" aria-live="polite"></p>

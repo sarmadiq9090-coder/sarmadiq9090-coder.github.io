@@ -51,7 +51,7 @@
   <main id="main">
     <a class="back" href="../">→ تعريب الألعاب</a>
     <div class="page-head"><span class="sticker cut" style="background:var(--sun)"><svg aria-hidden="true" focusable="false"><use href="#pad"/></svg></span><div><h1>طلبات التعريب</h1><p class="hand-line">← قل لنا أي لعبة نكتبها بالعربي بعدها</p></div></div>
-    <p class="lead">هل هناك لعبة تتمنى لعبها بالعربية؟ اكتب اسمها هنا. تظهر الطلبات في القائمة أدناه، وتأتي الألعاب الأكثر طلباً أولاً.</p>
+    <p class="lead">هل هناك لعبة تتمنى لعبها بالعربية؟ اكتب اسمها هنا. تظهر اللعبة في القائمة أدناه حين يطلبها شخصان على الأقل، وتأتي الألعاب الأكثر طلباً أولاً.</p>
     <section class="rq-form" aria-labelledby="rq-title">
       <span class="tape lime"></span>
       <h2 id="rq-title">اقترح لعبة</h2>
@@ -59,8 +59,9 @@
         <label for="rq-name">اسم اللعبة</label>
         <input type="text" id="rq-name" name="name" maxlength="80" required aria-required="true" aria-describedby="rq-msg">
         <label for="rq-note">ملاحظة <span class="opt">(اختيارية)</span></label>
-        <textarea id="rq-note" name="note" maxlength="300" aria-describedby="rq-note-hint"></textarea>
+        <textarea id="rq-note" name="note" maxlength="300" aria-describedby="rq-note-hint rq-note-priv"></textarea>
         <p class="rq-hint" id="rq-note-hint">أين تلعبها (Steam أو منصة أخرى)، أو أي تفصيل يفيد. حتى 300 حرف.</p>
+        <p class="rq-hint rq-nopersonal" id="rq-note-priv">لا تكتب بريدك أو أي معلومات شخصية. نحذف الروابط والبريد والحسابات وأرقام الهواتف قبل الإرسال.</p>
         <div class="rq-hp" aria-hidden="true"><input type="text" name="website" tabindex="-1" autocomplete="off" aria-label="اترك هذا الحقل فارغاً"></div>
         <button class="get dark" type="submit">أرسل الطلب</button>
         <p class="rq-msg" id="rq-msg" role="status" aria-live="polite"></p>

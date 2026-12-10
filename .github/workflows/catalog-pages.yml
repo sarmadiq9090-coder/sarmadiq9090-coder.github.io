@@ -1,0 +1,51 @@
+# After data/arabic-games.json changes on main (an Arrabha «انشر» pull request, or a hand edit), rewrite the pages that are
+# generated from it (the translators pages, tools/translators-page.mjs) and commit them straight to main if they changed:
+# a data-only bot commit, no secrets. site-qa.yml runs the same script before its tests, so a catalog-only pull request is
+# green without anyone running it by hand.
+name: Catalog pages
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - data/arabic-games.json
+      - game-localizations/**
+      - ar/game-localizations/**
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: catalog-pages
+  cancel-in-progress: false
+
+jobs:
+  pages:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write                 # only to commit the regenerated pages to main
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 22
+
+      - name: Rewrite the translators pages from the catalog
+        run: node tools/translators-page.mjs
+
+      - name: Commit and push if they changed
+        run: |
+          git add game-localizations/translators/index.html ar/game-localizations/translators/index.html
+          if git diff --cached --quiet; then echo "Nothing changed."; exit 0; fi
+          git diff --cached --stat
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit -m "Translators pages from the catalog" -m "Automatic: tools/translators-page.mjs after data/arabic-games.json or a game page changed."
+          git pull --rebase origin main
+          git push origin HEAD:main

@@ -6,6 +6,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { validate } from './lib/json-schema.mjs';
+import { catalogProblems, entryProblems, baseProblems, baseCatalog, pageFile, SITE_REPO, LIMITS } from './lib/catalog-rules.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const rd = f => fs.readFileSync(path.join(ROOT, f), 'utf8');
@@ -15,11 +16,6 @@ const games = data.games;
 const ARABIC = /[؀-ۿ]/;
 const HOSTS = ['github.com', 'fastkiwi.app'];
 const SHA = /^[0-9a-f]{64}$/;
-
-// The SHA-256 constants tests/qa.mjs checks against each game's page and file.
-const QA = rd('tests/qa.mjs');
-const qaSha = name => { const m = new RegExp(`const ${name} = '([0-9a-f]{64})'`).exec(QA); assert.ok(m, `${name} found in tests/qa.mjs`); return m[1]; };
-const QA_SHA = { 'click-the-button': qaSha('CTB_SHA'), 'prison-architect': qaSha('PA_SHA'), 'cat-mail-co': qaSha('CM_SHA'), 'one-million-coins': qaSha('OMC_SHA') };
 
 function allowedUrl(u, where) {
   const url = new URL(u);
@@ -50,56 +46,85 @@ test('top level: report URL, date, optional library block', () => {
   }
 });
 
-test('ids are unique, names are in the right script, every game has a page on fastkiwi.app that exists', () => {
-  const ids = new Set();
-  for (const g of games) {
-    assert.ok(!ids.has(g.id), `${g.id}: id is unique`); ids.add(g.id);
-    assert.match(g.name_en, /\S/); assert.match(g.name_ar, /\S/);
-    assert.match(g.note_ar, ARABIC, `${g.id}: note_ar is Arabic`);
-    if (g.quality_ar) assert.match(g.quality_ar, ARABIC, `${g.id}: quality_ar is Arabic`);
-    for (const f of ['note_ar', 'quality_ar']) if (g[f]) assert.equal(g[f], g[f].trim(), `${g.id}.${f}: no leading/trailing spaces`);
-    allowedUrl(g.page, `${g.id}.page`);
-    assert.equal(new URL(g.page).hostname, 'fastkiwi.app', `${g.id}: page is on fastkiwi.app`);
-    const dir = path.join(ROOT, decodeURIComponent(new URL(g.page).pathname), 'index.html');
-    assert.ok(fs.existsSync(dir), `${g.id}: ${g.page} exists in this repo`);
-    for (const s of g.shots || []) { allowedUrl(s.before, `${g.id}.shots`); allowedUrl(s.after, `${g.id}.shots`); }
-  }
+/* Every entry, whatever game it is: tests/lib/catalog-rules.mjs (the app's own limits; a page is optional; an existing entry's file
+   changes only with a new version, compared with origin/main or $CATALOG_BASE_REF when git has it). A pull request that only adds or
+   updates an entry (Arrabha's «انشر») passes these when the entry is valid, with no test to edit. */
+const BASE = baseCatalog(ROOT);
+test('every entry passes the catalog rules (ids, names, version, build, zip on this site\'s releases, sha256, size, removal, page)', () => {
+  assert.deepEqual(catalogProblems(data, { root: ROOT, base: BASE, schema }), []);
+  if (!BASE) console.log('  NOTE no base catalog (origin/main) here: the version-bump rule was not compared');
 });
 
-test('copy entries carry zip_url, sha256, size, removal and detect; every entry has detect and a well-formed removal', () => {
-  for (const g of games) {
-    assert.ok(g.detect.length >= 1 && g.detect.length <= 2, `${g.id}: 1-2 detect paths`);
-    for (const p of g.detect) safeRel(p, `${g.id}.detect`);
-    for (const k of ['delete', 'dirs', 'restore']) for (const p of g.removal[k]) safeRel(p, `${g.id}.removal.${k}`);
-    if (g.install === 'copy') {
-      for (const f of ['zip_url', 'sha256', 'size']) assert.ok(g[f] !== undefined, `${g.id}: copy entry has ${f}`);
-      assert.ok(g.removal.delete.length + g.removal.dirs.length > 0, `${g.id}: copy entry says what to remove`);
-      assert.ok(Number.isInteger(g.size) && g.size > 0, `${g.id}: size is a positive integer of bytes`);
-    }
-    if (g.zip_url) allowedUrl(g.zip_url, `${g.id}.zip_url`);
-    if (g.sha256) assert.match(g.sha256, SHA);
-    if (g.dest) assert.equal(g.install, 'copy', `${g.id}: dest only on copy entries`);
-  }
+/* What «انشر» writes (arrabha/publish.py build_entry): the smallest new entry, for a game with no page yet. */
+const NEW = () => ({ id: 'brand-new-game', name_ar: 'لعبة جديدة', name_en: 'Brand New Game', store: 'steam', appid: '1234567', build_id: '7654321', version: '1',
+  install: 'copy', tested_builds: ['7654321'], zip_url: `https://github.com/${SITE_REPO}/releases/download/brand-new-game-ar-1/Brand-New-Game-Arabic.zip`,
+  sha256: 'ab'.repeat(32), size: 123456, page: 'https://fastkiwi.app/game-localizations/brand-new-game/', note_ar: 'تعريب غير رسمي.', quality_ar: 'نسبة المراجعة 97%',
+  toggle_hint: false, detect: ['Brand New Game.exe', 'Brand New Game_Data/'], removal: { delete: ['Brand New Game_Data/StreamingAssets/ar.txt'], dirs: [], restore: ['Brand New Game_Data/sharedassets0.assets'] } });
+const withEntry = (e, f) => { const d = structuredClone(data); if (f) f(d); if (e) d.games.push(e); d.games.sort((a, b) => (a.id < b.id ? -1 : 1)); return d; };
+
+test('a data-only pull request that adds one valid entry (no page yet) passes', () => {
+  assert.deepEqual(catalogProblems(withEntry(NEW()), { root: ROOT, base: data, schema }), []);
+  assert.equal(fs.existsSync(pageFile(ROOT, NEW().page)), false, 'its page is not in this repo: allowed');
 });
 
-test('each sha256 equals the constant in tests/qa.mjs, and the zip kept in this repo matches its size and hash', async () => {
+test('a new version of an existing entry (new file and a version bump) passes; a new file without a bump fails', () => {
+  const g0 = data.games.find(g => g.install === 'copy');
+  const bump = withEntry(null, d => Object.assign(d.games.find(g => g.id === g0.id), { version: g0.version + '.1', sha256: 'cd'.repeat(32), size: 999,
+    zip_url: `https://github.com/${SITE_REPO}/releases/download/${g0.id}-ar-9/x.zip` }));
+  assert.deepEqual(catalogProblems(bump, { root: ROOT, base: data, schema }), []);
+  const sneaky = withEntry(null, d => { d.games.find(g => g.id === g0.id).sha256 = 'ef'.repeat(32); });
+  assert.match(baseProblems(sneaky, data).join(), new RegExp(`${g0.id}: sha256 changed without a new version`));
+});
+
+test('invalid new entries fail, each for its own reason', () => {
+  const cases = {
+    'zip on another host': e => { e.zip_url = 'https://evil.example/x.zip'; },
+    'zip on another GitHub repo': e => { e.zip_url = 'https://github.com/someone/else/releases/download/t/x.zip'; },
+    'zip over http': e => { e.zip_url = e.zip_url.replace('https:', 'http:'); },
+    'sha256 not 64 hex': e => { e.sha256 = 'XYZ'; },
+    'size 0': e => { e.size = 0; },
+    'quality_ar over 80': e => { e.quality_ar = 'ج'.repeat(LIMITS.quality_ar + 1); },
+    'note_ar not Arabic': e => { e.note_ar = 'English only'; },
+    'version with a pipe': e => { e.version = '1|5'; },
+    'version too long': e => { e.version = '1'.repeat(17); },
+    'build_id not digits': e => { e.build_id = 'abc'; },
+    'bad id': e => { e.id = 'Bad_Id'; },
+    'removal with ..': e => { e.removal.delete.push('../../Windows/x.dll'); },
+    'absolute detect': e => { e.detect = ['C:/Games/x.exe']; },
+    'three detect paths': e => { e.detect = ['a.exe', 'b/', 'c/']; },
+    'nothing to remove': e => { e.removal = { delete: [], dirs: [], restore: [] }; },
+    'page off the site': e => { e.page = 'https://evil.example/game/'; },
+    'translator with contact': e => { e.translator = 'Ali @ali'; },
+    'no build for a copy entry': e => { delete e.build_id; e.tested_builds = undefined; delete e.tested_builds; },
+    'not steam': e => { e.store = 'epic'; },
+  };
+  for (const [why, f] of Object.entries(cases)) {
+    const e = NEW(); f(e);
+    assert.ok(entryProblems(e, ROOT).length > 0, `${why}: rejected by the entry rules (not only the schema)`);
+    assert.ok(catalogProblems(withEntry(e), { root: ROOT, base: data, schema }).length > 0, `${why}: the catalog fails`);
+  }
+  assert.match(catalogProblems(withEntry(NEW(), d => d.games.push(NEW())), { root: ROOT }).join(), /brand-new-game: id is used twice/);
+});
+
+test('a game page in this repo that shows the current file must show its version and build', () => {
+  for (const g of data.games) {
+    const f = pageFile(ROOT, g.page);
+    if (!f || !fs.existsSync(f)) continue;
+    const html = fs.readFileSync(f, 'utf8');
+    if (html.includes(g.sha256)) assert.ok(html.includes(g.version) && html.includes(g.build_id), `${g.id}: ${g.page} states version ${g.version} and build ${g.build_id}`);
+  }
+  const g = structuredClone(data.games.find(x => { const f = pageFile(ROOT, x.page); return f && fs.existsSync(f) && fs.readFileSync(f, 'utf8').includes(x.sha256); }));
+  assert.ok(g, 'at least one page states its file');
+  g.build_id = '999999999';
+  assert.match(entryProblems(g, ROOT).join(), /shows this file's sha256 but not version/);
+});
+
+test('a zip kept in this repo matches its size and hash', async () => {
   const { createHash } = await import('node:crypto');
-  for (const g of games) {
-    assert.ok(QA_SHA[g.id], `${g.id}: tests/qa.mjs has a SHA constant for this game`);
-    assert.equal(g.sha256, QA_SHA[g.id], `${g.id}: sha256 equals the one in tests/qa.mjs`);
+  for (const g of data.games) {
     const u = g.zip_url && new URL(g.zip_url);
     const local = u && u.hostname === 'fastkiwi.app' ? path.join(ROOT, decodeURIComponent(u.pathname)) : null;
     if (local) { const b = fs.readFileSync(local); assert.equal(createHash('sha256').update(b).digest('hex'), g.sha256, `${g.id}: file hash`); assert.equal(b.length, g.size, `${g.id}: file size`); }
-  }
-});
-
-test('version and build id match what each game page and qa.mjs state', () => {
-  const want = { 'one-million-coins': ['1', '26508511'], 'cat-mail-co': ['1.01.03', '26537018'], 'prison-architect': ['1.02', '10630057'], 'click-the-button': ['1.2', '24996315'] };
-  for (const g of games) {
-    const html = rd(new URL(g.page).pathname.slice(1) + 'index.html');
-    assert.ok(html.includes(g.build_id) && html.includes(g.version), `${g.id}: its page states version ${g.version} and build ${g.build_id}`);
-    assert.deepEqual([g.version, g.build_id], want[g.id]);
-    assert.ok(html.includes(g.sha256), `${g.id}: its page states the sha256`);
   }
 });
 
@@ -139,13 +164,15 @@ test('arrabha:// links: only arrabha://game/<catalog id>, only on that game\'s p
 });
 
 test('the translators pages are what tools/translators-page.mjs writes from this catalog', async () => {
-  const { render, groups, PAGE_PATHS } = await import('../tools/translators-page.mjs');
+  const { render, groups, PAGE_PATHS } = await import('../tools/translators-page.mjs');   // CI regenerates them first (site-qa.yml)
   for (const lang of ['en', 'ar']) assert.equal(rd(PAGE_PATHS[lang].slice(1) + 'index.html'), render(data, lang), `${PAGE_PATHS[lang]} is up to date: run node tools/translators-page.mjs`);
   /* grouping: named translators A→Z, the entries without one last, catalog order inside a group; names are escaped */
   const d = structuredClone(data);
   d.games[0].translator = 'Zed'; d.games[2].translator = 'Ali <b>'; d.games[3].translator = 'Zed';
   const G = groups(d);
   assert.deepEqual(G.map(x => [x.name, x.games.map(g => g.id)]), [['Ali <b>', [d.games[2].id]], ['Zed', [d.games[0].id, d.games[3].id]], ['', [d.games[1].id]]]);
+  const nw = withEntry(NEW()), en = render(nw, 'en');
+  assert.ok(en.includes('<span data-game="brand-new-game"><bdi>Brand New Game</bdi></span>') && !en.includes('game-localizations/brand-new-game/'), 'a game with no page yet is listed without a link');
   const html = render(d, 'ar');
   assert.ok(html.includes('Ali &lt;b&gt;') && !html.includes('Ali <b>'), 'translator names are escaped');
   assert.ok(html.includes('لم يُذكر اسم المعرّب') && render(d, 'en').includes('Translator not named'), 'the unnamed group heading in both languages');

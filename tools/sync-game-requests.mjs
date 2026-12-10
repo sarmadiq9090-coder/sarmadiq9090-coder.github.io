@@ -1,17 +1,32 @@
 #!/usr/bin/env node
 // Turns the public CSV of the game-localization requests (a Google Form owned by FastKiwi, answers published as CSV)
-// into data/game-requests.json, which games/requests/ and ar/games/requests/ render. Node >= 22, no dependencies.
+// into data/game-requests.json, which games/requests/ and ar/games/requests/ render, and the star ratings sent from
+// games/rate/ (rows whose game name is the machine value `@rate|<id>|<version>|<stars>|<reason>`) into data/ratings.json,
+// which Arrabha Library shows. Rating rows never appear in the requests list. Node >= 22, no dependencies.
 // Usage: node tools/sync-game-requests.mjs [--root <site dir>] [--file <responses.csv>] [--url <csv url>]
 //   --file reads a local CSV instead of fetching (tests, offline use). GAME_REQUESTS_CSV_URL overrides the default URL.
 // Nothing is written when the fetch fails, and the file is only rewritten when its content changes (the output has no
 // "now" timestamp: `updated` is the date of the newest request, so identical input gives byte-identical output).
-// Requests are public: URLs, e-mail addresses and control characters are stripped, lengths are capped.
+// Requests are public: URLs, e-mail addresses, @handles, phone-like numbers and control characters are stripped, lengths are
+// capped. Without a server the counts can't be made unspoofable; they are damped instead: a burst of identical rows counts
+// once, one name counts at most DAY_CAP times per UTC day, a name is shown only from MIN_SHOWN requests, and names with
+// links, contact details or a word of tools/request-denylist.txt are dropped. Ratings get the same damping.
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 export const CSV_URL = 'https://docs.google.com/spreadsheets/d/e/2PACX-1vStIvpzSsT1eM_XmjHX3x8kuOlU8V1LLD0bT3YDIohEZt8tXBsS8yUFO_SRrMlSoy_WsAng5dA1Z3lR/pub?gid=119119638&single=true&output=csv';
 export const MAX_NAME = 80, MAX_NOTE = 300, MAX_NOTES = 5, MAX_GAMES = 300;
+export const BURST_MS = 10 * 60 * 1000;   // identical rows closer than this to the previous identical one count once
+export const DAY_CAP = 3;                 // one game name counts at most this many times per UTC day
+export const MIN_SHOWN = 2;               // a name is listed from this many (damped) requests
+export const RATE_PREFIX = '@rate|';
+export const REASONS = ['great', 'errors', 'font', 'clipped', 'english', 'update']; // games/rate/: the only reasons, no free text
+export const RATE_DAY_CAP = 5;            // ratings of one game id counted per UTC day
+export const RATE_MIN_SHOWN = 3;          // a game's numbers are published from this many ratings
+export const MAX_VERSIONS = 10;           // per-version breakdown: the newest versions only
+export const RATE_ID_RE = /^[a-z0-9][a-z0-9-]{0,63}$/;
+export const RATE_VERSION_RE = /^[0-9A-Za-z][0-9A-Za-z.-]{0,15}$/;
 
 /** RFC 4180 CSV: quoted fields, "" escapes, newlines inside quotes, CRLF or LF, BOM. Returns an array of rows (arrays of strings). */
 export function parseCsv(text) {
@@ -40,13 +55,26 @@ const DOMAIN_RE = /\b[a-z0-9-]+(?:\.[a-z0-9-]+)*\.(?:com|net|org|io|gg|tv|me|ly|
 // control characters and invisible/bidi formatting characters (kept out of public text)
 const INVISIBLE_RE = /[\p{Cc}\p{Cf}\u2028\u2029]/gu;
 
+const HANDLE_RE = /(^|[^\p{L}\p{N}_])@[\p{L}\p{N}_.]{2,}/gu;
+// 7+ digits in one run, allowing spaces, dots, dashes, slashes and brackets between them, an optional leading + (phone numbers)
+const PHONE_RE = /\+?[0-9٠-٩۰-۹](?:[\s().\/-]*[0-9٠-٩۰-۹]){6,}/g;
+
 /** Removes links, e-mail addresses and bare domains. */
 export function stripUrls(s) { return String(s ?? '').replace(URL_RE, ' ').replace(EMAIL_RE, ' ').replace(DOMAIN_RE, ' '); }
 
-/** Plain public text: no URLs, no control or invisible characters, one-line spaces, trimmed, capped at `max` characters (not UTF-16 units). */
+/** Removes what could identify or reach a person: links, e-mail, @handles, phone-like digit runs (the same rules as game-requests.js). */
+export function stripPersonal(s) { return stripUrls(s).replace(HANDLE_RE, '$1 ').replace(PHONE_RE, ' '); }
+
+/** True when a name carries a link, an e-mail, an @handle or a phone-like number: such a row is dropped, not cleaned. */
+export function hasContact(s) {
+  const t = String(s ?? '');
+  return [URL_RE, EMAIL_RE, DOMAIN_RE, HANDLE_RE, PHONE_RE].some(re => { re.lastIndex = 0; const hit = re.test(t); re.lastIndex = 0; return hit; });
+}
+
+/** Plain public text: no URLs or contact details, no control or invisible characters, one-line spaces, trimmed, capped at `max` characters (not UTF-16 units). */
 export function cleanText(s, max) {
   let t = String(s ?? '').replace(/[\r\n\t\u2028\u2029]+/g, ' ');
-  t = stripUrls(t).replace(INVISIBLE_RE, '').replace(/\s+/g, ' ').trim();
+  t = stripPersonal(t).replace(INVISIBLE_RE, '').replace(/\s+/g, ' ').trim();
   const chars = [...t];
   return (chars.length > max ? chars.slice(0, max).join('').trim() : t);
 }
@@ -74,13 +102,36 @@ export function parseTimestamp(s) {
   return Number.isNaN(t) || new Date(t).getUTCMonth() !== mo - 1 ? null : t;
 }
 
-/** CSV text -> clean rows [{ts, name, note}]. The header row, rows without a readable timestamp and rows without a real game name are dropped. */
-export function toRequests(csvText) {
+/** tools/request-denylist.txt: one word or phrase per line (# comments). A name containing one as a whole word (after
+    normaliseName's folding, per word) is dropped. Kept small on purpose: spam and adult words, not opinions. */
+export function loadDenylist(file = path.join(path.dirname(fileURLToPath(import.meta.url)), 'request-denylist.txt')) {
+  try {
+    return fs.readFileSync(file, 'utf8').split(/\r?\n/).map(l => l.replace(/#.*/, '').trim()).filter(Boolean)
+      .map(l => l.split(/\s+/).map(normaliseName).filter(Boolean)).filter(w => w.length);
+  } catch { return []; }
+}
+const words = s => String(s ?? '').normalize('NFKC').split(/[^\p{L}\p{N}]+/u).map(normaliseName).filter(Boolean);
+/** True when the name contains a deny-listed word or phrase (whole words only: "Assassin's Creed" never matches "ass"). */
+export function denied(name, deny) {
+  const w = words(name);
+  return deny.some(phrase => w.some((_, i) => phrase.every((p, j) => w[i + j] === p)));
+}
+
+/** True for a game-name cell that is a rating row (it never counts as a request, even when malformed). */
+export const isRatingCell = cell => String(cell ?? '').trim().startsWith(RATE_PREFIX);
+
+/** CSV text -> clean request rows [{ts, name, note}]. Dropped: the header, rows without a readable timestamp, rating rows,
+    names with no real letters, names with a link / e-mail / @handle / phone number, and names with a deny-listed word. */
+export function toRequests(csvText, deny = loadDenylist()) {
   const out = [];
   for (const r of parseCsv(csvText)) {
     const ts = parseTimestamp(r[0]); if (ts === null) continue;
-    const name = cleanText(r[1], MAX_NAME);
+    if (isRatingCell(r[1])) continue;
+    const raw = String(r[1] ?? '');
+    if (hasContact(raw)) continue;
+    const name = cleanText(raw, MAX_NAME);
     if ([...name].length < 2 || !/\p{L}/u.test(name)) continue; // empty, one character, or no letters at all (punctuation, digits only)
+    if (denied(name, deny)) continue;
     out.push({ ts, name, note: cleanText(r[2], MAX_NOTE) });
   }
   return out;
@@ -88,16 +139,35 @@ export function toRequests(csvText) {
 
 const isoDay = ts => new Date(ts).toISOString().slice(0, 10);
 
-/** Groups rows by normaliseName; sorted by count, then newest, then key. Display name = the most used spelling (newest wins a tie). */
-export function groupRequests(rows) {
+/** The damping shared by requests and ratings, on rows sorted by time: a row identical (same `same(row)`) to the previous
+    identical row less than BURST_MS before it counts once (the window slides, so a steady flood counts once), and at most
+    `cap` rows per `group(row)` per UTC day count. Returns the rows that count, in time order. */
+export function damp(rows, { same, group, cap }) {
+  const lastSeen = new Map(), perDay = new Map(), out = [];
+  for (const r of [...rows].sort((a, b) => a.ts - b.ts)) {
+    const k = same(r), prev = lastSeen.get(k);
+    lastSeen.set(k, r.ts);
+    if (prev !== undefined && r.ts - prev < BURST_MS) continue;
+    const d = group(r) + '\u0000' + isoDay(r.ts), n = perDay.get(d) || 0;
+    if (n >= cap) continue;
+    perDay.set(d, n + 1); out.push(r);
+  }
+  return out;
+}
+
+/** Groups rows by normaliseName after damping; only names with at least `minCount` counted requests; sorted by count, then
+    newest, then key. Display name = the most used spelling (newest wins a tie). */
+export function groupRequests(rows, { minCount = MIN_SHOWN } = {}) {
+  const counted = damp(rows, { same: r => normaliseName(r.name) + '\u0000' + normaliseName(r.note), group: r => normaliseName(r.name), cap: DAY_CAP });
   const groups = new Map();
-  for (const r of rows) {
+  for (const r of counted) {
     const key = normaliseName(r.name); if (!key) continue;
     if (!groups.has(key)) groups.set(key, { key, items: [] });
     groups.get(key).items.push(r);
   }
   const list = [];
   for (const g of groups.values()) {
+    if (g.items.length < minCount) continue;
     const spell = new Map();
     for (const it of g.items) { const e = spell.get(it.name) || { n: 0, ts: 0 }; e.n++; e.ts = Math.max(e.ts, it.ts); spell.set(it.name, e); }
     const name = [...spell.entries()].sort((a, b) => b[1].n - a[1].n || b[1].ts - a[1].ts || (a[0] < b[0] ? -1 : 1))[0][0];
@@ -114,10 +184,75 @@ export function groupRequests(rows) {
 }
 
 /** The whole file as text (2-space JSON + trailing newline), identical for identical input. */
-export function buildJson(csvText) {
-  const rows = toRequests(csvText);
+export function buildJson(csvText, opts = {}) {
+  const rows = toRequests(csvText, opts.deny);
   const updated = rows.length ? isoDay(Math.max(...rows.map(r => r.ts))) : null;
-  return JSON.stringify({ updated, requests: groupRequests(rows) }, null, 2) + '\n';
+  return JSON.stringify({ updated, requests: groupRequests(rows, opts) }, null, 2) + '\n';
+}
+
+/* ---------- star ratings (games/rate/): `@rate|<id>|<version>|<stars>|<reason>` in the game-name cell, an empty note ---------- */
+
+/** One game-name cell -> {id, version, stars, reason} or null. Strict: the id must be in the catalog, stars 1-5, reason in REASONS. */
+export function parseRating(cell, ids) {
+  const t = String(cell ?? '').trim();
+  if (!t.startsWith(RATE_PREFIX) || t.length > 120) return null;
+  const p = t.slice(RATE_PREFIX.length).split('|');
+  if (p.length !== 4) return null;
+  const [id, version, stars, reason] = p;
+  if (!RATE_ID_RE.test(id) || !ids.has(id) || !RATE_VERSION_RE.test(version) || !/^[1-5]$/.test(stars) || !REASONS.includes(reason)) return null;
+  return { id, version, stars: +stars, reason };
+}
+
+/** CSV text -> valid rating rows [{ts, id, version, stars, reason}]. */
+export function toRatings(csvText, ids) {
+  const out = [];
+  for (const r of parseCsv(csvText)) {
+    const ts = parseTimestamp(r[0]); if (ts === null) continue;
+    const x = parseRating(r[1], ids); if (x) out.push({ ts, ...x });
+  }
+  return out;
+}
+
+const avg1 = (sum, n) => Math.round((sum / n) * 10) / 10;
+
+/** Ratings after damping -> { updated, min_count, reasons, games: { <id>: { count, average, reasons: {code: n}, versions: { <v>: {count, average} } } } }.
+    A game is listed only from RATE_MIN_SHOWN counted ratings; per-version numbers for its MAX_VERSIONS most recently rated versions. */
+export function aggregateRatings(rows, { minCount = RATE_MIN_SHOWN } = {}) {
+  const counted = damp(rows, { same: r => [r.id, r.version, r.stars, r.reason].join('|'), group: r => r.id, cap: RATE_DAY_CAP });
+  const by = new Map();
+  for (const r of counted) { if (!by.has(r.id)) by.set(r.id, []); by.get(r.id).push(r); }
+  const games = {};
+  for (const id of [...by.keys()].sort()) {
+    const list = by.get(id);
+    if (list.length < minCount) continue;
+    const reasons = Object.fromEntries(REASONS.map(c => [c, list.filter(r => r.reason === c).length]));
+    const vers = new Map();
+    for (const r of list) { const v = vers.get(r.version) || { n: 0, sum: 0, ts: 0 }; v.n++; v.sum += r.stars; v.ts = Math.max(v.ts, r.ts); vers.set(r.version, v); }
+    const versions = Object.fromEntries([...vers.entries()].sort((a, b) => b[1].ts - a[1].ts || (a[0] < b[0] ? -1 : 1)).slice(0, MAX_VERSIONS)
+      .map(([v, x]) => [v, { count: x.n, average: avg1(x.sum, x.n) }]));
+    games[id] = { count: list.length, average: avg1(list.reduce((a, r) => a + r.stars, 0), list.length), reasons, versions };
+  }
+  const updated = counted.length ? isoDay(Math.max(...counted.map(r => r.ts))) : null;
+  return { updated, min_count: minCount, reasons: REASONS, games };
+}
+
+/** data/ratings.json as text (2-space JSON + trailing newline), identical for identical input. */
+export function buildRatingsJson(csvText, ids, opts = {}) {
+  return JSON.stringify(aggregateRatings(toRatings(csvText, ids), opts), null, 2) + '\n';
+}
+
+/** The ids of data/arabic-games.json under `root` (a rating for any other id is dropped). */
+export function catalogIds(root) {
+  try { return new Set((JSON.parse(fs.readFileSync(path.join(root, 'data', 'arabic-games.json'), 'utf8')).games || []).map(g => g && g.id).filter(x => typeof x === 'string')); }
+  catch { return new Set(); }
+}
+
+function writeIfChanged(file, out) {
+  const old = fs.existsSync(file) ? fs.readFileSync(file, 'utf8').replace(/\r\n/g, '\n') : null;
+  if (old === out) return false;
+  fs.mkdirSync(path.dirname(file), { recursive: true });
+  fs.writeFileSync(file, out);
+  return true;
 }
 
 async function main() {
@@ -132,12 +267,13 @@ async function main() {
     csv = await res.text();
   }
   if (/^\s*<(!doctype|html)/i.test(csv)) { console.error('sync-game-requests: got a web page instead of CSV (is the sheet still published?); nothing written'); process.exit(1); }
-  const out = buildJson(csv), file = path.join(root, 'data', 'game-requests.json');
-  const old = fs.existsSync(file) ? fs.readFileSync(file, 'utf8').replace(/\r\n/g, '\n') : null;
-  if (old === out) { console.log('sync-game-requests: nothing changed'); return; }
-  fs.mkdirSync(path.dirname(file), { recursive: true });
-  fs.writeFileSync(file, out);
-  console.log(`sync-game-requests: updated data/game-requests.json (${JSON.parse(out).requests.length} games)`);
+  const ids = catalogIds(root);
+  if (!ids.size) { console.error('sync-game-requests: data/arabic-games.json has no ids; nothing written'); process.exit(1); }
+  const out = buildJson(csv), rout = buildRatingsJson(csv, ids);
+  const a = writeIfChanged(path.join(root, 'data', 'game-requests.json'), out);
+  const b = writeIfChanged(path.join(root, 'data', 'ratings.json'), rout);
+  console.log(a ? `sync-game-requests: updated data/game-requests.json (${JSON.parse(out).requests.length} games)` : 'sync-game-requests: requests unchanged');
+  console.log(b ? `sync-game-requests: updated data/ratings.json (${Object.keys(JSON.parse(rout).games).length} games)` : 'sync-game-requests: ratings unchanged');
 }
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) await main();

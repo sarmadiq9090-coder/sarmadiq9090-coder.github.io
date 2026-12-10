@@ -1,6 +1,7 @@
-# Every 6 hours: read the public CSV of the game-localization requests (answers of a Google Form owned by FastKiwi) and, if the list
-# changed, commit data/game-requests.json straight to main (a data-only commit by the bot; no secrets, nothing else is touched).
-# games/requests/ and ar/games/requests/ render that file. The CSV is read-only; requests are written by visitors directly to the form.
+# Every 6 hours: read the public CSV of the game-localization requests (answers of a Google Form owned by FastKiwi) and, if anything
+# changed, commit data/game-requests.json and data/ratings.json straight to main (a data-only commit by the bot; no secrets, nothing
+# else is touched). games/requests/ and ar/games/requests/ render the requests; the star ratings sent from games/rate/ (rows named
+# `@rate|...`, never listed as requests) go to data/ratings.json, which Arrabha Library reads. The CSV is read-only; requests are written by visitors directly to the form.
 name: Sync game requests
 
 on:
@@ -28,16 +29,16 @@ jobs:
         with:
           node-version: 22
 
-      - name: Fetch the requests and rebuild data/game-requests.json
+      - name: Fetch the answers and rebuild data/game-requests.json and data/ratings.json
         run: node tools/sync-game-requests.mjs
 
-      - name: Commit and push if the list changed
+      - name: Commit and push if the data changed
         run: |
-          git add data/game-requests.json
+          git add data/game-requests.json data/ratings.json
           if git diff --cached --quiet; then echo "Nothing changed."; exit 0; fi
           git diff --cached --stat
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git commit -m "Update game localization requests" -m "Automatic: data/game-requests.json rebuilt from the published responses sheet (tools/sync-game-requests.mjs)."
+          git commit -m "Update game localization requests and ratings" -m "Automatic: data/game-requests.json and data/ratings.json rebuilt from the published responses sheet (tools/sync-game-requests.mjs)."
           git pull --rebase origin main
           git push origin HEAD:main
