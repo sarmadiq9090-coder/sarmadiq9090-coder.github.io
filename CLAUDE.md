@@ -78,26 +78,36 @@ No lint script.
 - `site-qa.yml` (every push and PR): `npm run test:tools` + `node tests/qa.mjs`.
 - `live-check.yml` (Mondays 04:17 UTC, manual): checks https://fastkiwi.app; on failure opens or
   updates the issue "Live site check failed", and closes it when a later run passes.
+- main is protected (ruleset: pull request + required check `qa`; a PR opened by a workflow's token gets no checks). No workflow
+  pushes main or opens a PR (`tests/workflows.test.mjs`): generated data goes to its own branch, generated pages land through a
+  PR that a session opens from a `claude/*` branch with its own commit.
 - `sync.yml` (daily 03:43 UTC, manual, and on main pushes touching `tools/**`): rebuilds
-  `instawords/` from tafket's default branch, refreshes the InstaWords download link and the
-  release feeds (`tools/sync-releases.mjs`), runs the QA and, if anything changed, pushes a `sync/<date>-<run>` branch and **opens a PR**
-  (never a direct push to main; at most one open sync PR).
+  `instawords/` from tafket's default branch, refreshes the InstaWords download link, the
+  release feeds (`tools/sync-releases.mjs`) and the translators pages, runs the QA and, if anything changed, force-pushes one
+  commit on top of main to `sync/pending` (deleted once main has it all). To land it: `git fetch origin main sync/pending`, a
+  `claude/sync-<date>` branch from `origin/main`, `git diff --binary origin/main...origin/sync/pending | git apply --index`,
+  commit as yourself, PR, merge when green. Never push the bot's commit itself as the PR head.
+- `store-listings.yml` (daily, manual): checks the store listings in `data/listings.json` and FAILS naming the ones that changed
+  state (read-only). Land it: set `live` in `data/listings.json`, `node tools/sync-listings.mjs --offline`, PR.
 - `catalog-check.yml` (PRs and pushes touching `data/arabic-games.json`, manual): the app's
   `tools/check_catalog.py --download` (arrabha-library main, checked out into `./app`); notice + pass while it is missing.
-- `catalog-pages.yml` (main pushes touching `data/arabic-games.json` or a game page, manual): rewrites the translators pages with
-  `tools/translators-page.mjs` and bot-commits them to main if they changed. `site-qa.yml` runs the same script before its tests, and
+- `catalog-pages.yml` (main pushes touching `data/arabic-games.json` or a game page, manual): read-only; warns when the translators
+  pages on main lag behind the catalog. `site-qa.yml` runs `tools/translators-page.mjs` before its tests on the light path only
+  (a catalog-only PR); a full-path PR fails while the pages are stale (run the script, commit both pages). `translators.js`
+  draws the list from the same-origin catalog meanwhile. `tests/lib/catalog-rules.mjs`
   `tests/lib/catalog-rules.mjs` checks every entry by rules (no per-game constants; a game page is optional; an existing entry's file
   changes only with a new version, compared with the base branch), so a catalog-only PR from Arrabha's «انشر» is green with no hand step.
   The same rules verify publisher signatures (`signatures`, `tools/catalog-signatures.mjs`) against `data/publisher-keys.json` when it exists
   (skipped while it does not) and accept «انشر»'s `changes_ar` and `patches`; no workflow may rewrite catalog entries (a bot edit breaks their signature).
 - `catalog-sign.yml` (main pushes touching `data/arabic-games.json`, manual): signs it with the secret
-  `CATALOG_SIGNING_KEY` (the app's `tools/catalog_key.py`) and bot-commits `data/arabic-games.json.sig` to main if it changed;
-  notice + pass while the secret or the tool is missing.
+  `CATALOG_SIGNING_KEY` (the app's `tools/catalog_key.py`) and force-pushes the PAIR (that main commit's catalog blob + its `.sig`,
+  one parentless commit) to the branch `catalog-signed` if it changed; readers take both files from that branch, never the `.sig`
+  with fastkiwi.app's catalog. Notice + pass while the secret or the tool is missing.
 
 ## Release
 
 There are no versions or tags: every push to `main` is live. The site publishes when green (D-046), so merge site PRs once CI passes.
-`sync.yml` opens the one automatic PR; it reflects what the app repos already published
+`sync.yml` prepares the one automatic change (`sync/pending`, landed by a session's PR); it reflects what the app repos already published
 (and tafket's default branch), so the app repos must follow the train for it to stay on schedule.
 
 ## Do not move or rename
@@ -116,4 +126,5 @@ There are no versions or tags: every push to `main` is live. The site publishes 
 ## Pending for the owner
 
 - From tafket's docs/ROADMAP.md: turn on "Enforce HTTPS" (Settings → Pages).
-- Add the secret `CATALOG_SIGNING_KEY` (Settings → Secrets and variables → Actions) so `catalog-sign.yml` signs the game catalog.
+- Add the secret `CATALOG_SIGNING_KEY` (Settings → Secrets and variables → Actions) so `catalog-sign.yml` signs the game catalog
+  (Arrabha Library must read the catalog and its `.sig` from the `catalog-signed` branch before a public key is embedded in it).
