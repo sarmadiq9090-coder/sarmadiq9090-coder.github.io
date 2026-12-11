@@ -1,7 +1,9 @@
-# After data/arabic-games.json changes on main (an Arrabha «انشر» pull request, or a hand edit), rewrite the pages that are
-# generated from it (the translators pages, tools/translators-page.mjs) and commit them straight to main if they changed:
-# a data-only bot commit, no secrets. site-qa.yml runs the same script before its tests, so a catalog-only pull request is
-# green without anyone running it by hand.
+# After data/arabic-games.json or a game page changes on main: says whether the translators pages (tools/translators-page.mjs)
+# still match. READ-ONLY: main is protected (pull request + required check "qa"), so no workflow can commit them there, and a
+# bot-opened pull request would never get its checks. The pages land with the next pull request that runs the generator (Site QA's
+# full path fails while they are stale); until then translators.js on the page draws the list from the same-origin catalog.
+# A catalog-only pull request (Arrabha's «انشر» / «أعلن أنها قادمة») is Site QA's light path, which writes the pages for its own
+# tests only. To land them: on a claude/* branch from main, run `node tools/translators-page.mjs`, commit both pages, open a PR.
 name: Catalog pages
 
 on:
@@ -25,27 +27,25 @@ jobs:
   pages:
     runs-on: ubuntu-latest
     timeout-minutes: 10
-    permissions:
-      contents: write                 # only to commit the regenerated pages to main
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: main
+          persist-credentials: false
 
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: 22
 
-      - name: Rewrite the translators pages from the catalog
+      - name: Rewrite the translators pages from the catalog (in this checkout only)
         run: node tools/translators-page.mjs
 
-      - name: Commit and push if they changed
+      - name: Report whether main's pages are up to date (nothing is pushed)
         run: |
-          git add game-localizations/translators/index.html ar/game-localizations/translators/index.html
-          if git diff --cached --quiet; then echo "Nothing changed."; exit 0; fi
-          git diff --cached --stat
-          git config user.name 'github-actions[bot]'
-          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git commit -m "Translators pages from the catalog" -m "Automatic: tools/translators-page.mjs after data/arabic-games.json or a game page changed."
-          git pull --rebase origin main
-          git push origin HEAD:main
+          if git diff --quiet -- game-localizations/translators/index.html ar/game-localizations/translators/index.html; then
+            echo "The translators pages on main match the catalog."; exit 0
+          fi
+          git diff --stat -- game-localizations/translators/index.html ar/game-localizations/translators/index.html
+          msg="The translators pages on main are older than data/arabic-games.json. The page shows the current list with translators.js meanwhile. To land them: on a claude/* branch from main run node tools/translators-page.mjs, commit both pages and open a pull request."
+          echo "::warning title=Translators pages out of date::$msg"
+          { echo "### Translators pages out of date"; echo; echo "$msg"; } >> "$GITHUB_STEP_SUMMARY"

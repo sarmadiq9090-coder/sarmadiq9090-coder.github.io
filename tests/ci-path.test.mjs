@@ -41,10 +41,12 @@ test('site-qa.yml: one always-run job named qa decides the path from git, the lo
     const at = y.indexOf(`- name: ${step}`); assert.ok(at > 0, step);
     assert.match(y.slice(at, at + 300), /if: .*steps\.path\.outputs\.path == 'full'/, `${step} runs only on the full path`);
   }
-  for (const step of ['Catalog rules', 'Catalog zips']) {
+  for (const step of ['Pages written from the catalog', 'Catalog rules', 'Catalog zips']) {
     const at = y.indexOf(`- name: ${step}`); assert.ok(at > 0, step);
     assert.match(y.slice(at, at + 300), /if: steps\.path\.outputs\.path == 'light'/, `${step} on the light path`);
   }
+  /* the translators pages are written in CI only for a catalog-only change; on the full path a stale page fails the tests */
+  assert.equal(y.match(/node tools\/translators-page\.mjs/g).length, 1, 'the generator runs in one step only (the light one)');
 });
 
 test('changedEntries: new entries and entries whose file changed; page entries and unchanged ones are skipped', () => {

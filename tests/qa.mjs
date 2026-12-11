@@ -384,6 +384,21 @@ for (const w of WIDTHS) {
       ok(D.every(d => d.t ? d.h === d.t : d.h === (lang === 'ar' ? 'لم يُذكر اسم المعرّب' : 'Translator not named')), `translators ${lang}: group headings ${JSON.stringify(D.map(d => d.h))}`);
       ok(D.flatMap(d => d.games).every(([, p]) => p === null || exists(p)), `translators ${lang}: every game link exists`);
     }
+    /* translators.js: a catalog newer than the page (a «انشر» merge; the page is rewritten only by the next full pull request) is drawn
+       from the same-origin copy, a new game without a link, hostile names as text */
+    const NEWID = 'zz-qa-new-game', cat2 = structuredClone(catalog);
+    cat2.games.push({ ...cat2.games[0], id: NEWID, name_en: 'QA <img src=x onerror="window.__pwned=1">', name_ar: 'لعبة <b>جديدة</b>', translator: 'QA <script>window.__pwned=1</script>' });
+    await page.route('**/data/arabic-games.json', r => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(cat2) }));
+    for (const lang of ['en', 'ar']) {
+      const url = `${lang === 'ar' ? '/ar' : ''}/game-localizations/translators/`;
+      await page.goto(BASE + url, { waitUntil: 'networkidle' });
+      const D = await page.evaluate(() => ({ groups: [...document.querySelectorAll('[data-translator]')].map(c => ({ t: c.dataset.translator, games: [...c.querySelectorAll('[data-game]')].map(a => [a.dataset.game, a.href ? new URL(a.href).pathname : null]) })),
+        injected: document.querySelectorAll('main img, main script, main b, main [onerror]').length, pwned: window.__pwned }));
+      const want = groups(cat2).map(gr => ({ t: gr.name, games: gr.games.map(x => [x.id, x.id !== NEWID && exists(gamePath(x, lang)) ? gamePath(x, lang) : null]) }));
+      ok(JSON.stringify(D.groups) === JSON.stringify(want), `translators ${lang}: a newer catalog is drawn from the same-origin copy ${JSON.stringify(D.groups)}`);
+      ok(D.injected === 0 && D.pwned === undefined, `translators ${lang}: catalog names render as text only (${D.injected}, ${D.pwned})`);
+    }
+    await page.unroute('**/data/arabic-games.json');
     for (const url of ['/game-localizations/', '/ar/game-localizations/']) {
       await page.goto(BASE + url, { waitUntil: 'networkidle' });
       ok(await page.evaluate(u => [...document.querySelectorAll('main a')].some(a => new URL(a.href).pathname === u), url + 'translators/'), `${url}: links to the translators page in its language`);
