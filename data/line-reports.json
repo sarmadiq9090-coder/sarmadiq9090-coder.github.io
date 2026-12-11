@@ -1,5 +1,5 @@
 {
-  "updated": null,
+  "updated": "2026-12-11",
   "reasons": [
     "wrong",
     "english",
@@ -9,5 +9,16 @@
     "spelling"
   ],
   "max_lines": 200,
-  "games": {}
+  "games": {
+    "cat-mail-co": {
+      "1.01.03": {
+        "000000000000": {
+          "count": 1,
+          "reasons": {
+            "wrong": 1
+          }
+        }
+      }
+    }
+  }
 }
