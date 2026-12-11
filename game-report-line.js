@@ -28,14 +28,16 @@
     wait: 'يمكنك الإرسال مرة أخرى بعد قليل.', fail: 'تعذّر الإرسال. تحقق من الاتصال وحاول مرة أخرى.', none: 'لم تختر',
     sg: { empty: 'اكتب تصحيحك للسطر، أو ألغِ اختيار «أرسل تصحيحي المقترح مع البلاغ».', long: 'اقتراحك أطول من 300 حرف. اختصره.',
       arabic: 'اكتب التصحيح بالعربية.', markup: 'التصحيح نص عادي فقط: احذف الرموز < > { } [ ] \\ التي ليست في السطر.',
-      contact: 'لا تكتب روابط أو بريداً أو حسابات أو أرقام هواتف: الاقتراح يُنشر للعموم.' }
+      contact: 'لا تكتب روابط أو بريداً أو حسابات أو أرقام هواتف: الاقتراح يُنشر للعموم.',
+      number: 'لا نستطيع نشر رقم من سبع خانات أو أكثر لأنه قد يكون رقم هاتف، حتى لو كان في السطر. ألغِ اختيار «أرسل تصحيحي المقترح مع البلاغ» ليُرسل البلاغ وحده.' }
   } : {
     need: 'Please choose what is wrong first.', thanks: 'Thank you! Your report arrived. The localization’s maker sees it within a few hours and checks the line.',
     thanksSg: 'Thank you! Your report and your suggestion arrived. The localization’s maker sees them within a few hours; the suggestion appears on the site within about six hours.',
     wait: 'You can send again in a moment.', fail: 'Could not send. Check your connection and try again.', none: 'Not chosen',
     sg: { empty: 'Write your correction of the line, or untick “Send my suggested correction with the report”.', long: 'Your suggestion is longer than 300 characters. Please shorten it.',
       arabic: 'Please write the correction in Arabic.', markup: 'Plain text only: remove the < > { } [ ] \\ characters that are not in the line.',
-      contact: 'No links, e-mail addresses, accounts or phone numbers: the suggestion is public.' }
+      contact: 'No links, e-mail addresses, accounts or phone numbers: the suggestion is public.',
+      number: 'A number of seven or more digits cannot be published, as it may be a phone number, even when the line has it. Untick “Send my suggested correction with the report” to send the report alone.' }
   };
   var box = doc.querySelector('.rl-form'), form = doc.getElementById('rl-form'), bad = doc.getElementById('rl-bad');
   if (!box || !form || !bad) return;

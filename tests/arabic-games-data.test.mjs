@@ -354,6 +354,8 @@ test('the shipped catalog: upcoming is a list (empty is fine and hides «قري�
 test('a catalog-only pull request that adds or removes «قريباً» items passes; ci-path takes the light path for it', async () => {
   const { choosePath } = await import('../tools/ci-path.mjs');
   assert.equal(choosePath(['data/arabic-games.json']), 'light', 'an upcoming-only change is checked by the catalog rules alone');
+  const { changedEntries } = await import('../tools/check-catalog-zips.mjs');
+  assert.deepEqual(changedEntries(withSoon([SOON()], d => { d.line_suggestions = 1; }), data), [], 'the light path\'s zip check has nothing to fetch for it');
   const minimal = { id: 'gog-game', name_ar: 'لعبة', name_en: 'A Game', store: 'gog' };
   for (const items of [[SOON()], [SOON(), minimal, SOON('epic-game', { store: 'epic', appid: '', epic_app: 'Fennec', gog_id: '', expected: '2027-03-15', note_ar: '' })], []])
     assert.deepEqual(catalogProblems(withSoon(items), { root: ROOT, base: data, schema }), [], JSON.stringify(items));
@@ -375,6 +377,7 @@ test('invalid «قريباً» items fail, each as the library would skip it (ru
     'id too long': u => { u.id = 'a'.repeat(65); },
     'no name_ar': u => { delete u.name_ar; },
     'blank name_en': u => { u.name_en = '   '; },
+    'name_en only of what Python strips': u => { u.name_en = '\u001c\u0085'; },
     'name over 200': u => { u.name_ar = 'ج'.repeat(201); },
     'unknown store': u => { u.store = 'itch'; },
     'steam without appid': u => { delete u.appid; },

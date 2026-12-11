@@ -303,8 +303,12 @@ test('suggestion rules: problems() (length, Arabic, markup outside tokens, conta
   assert.ok(SG.problems('😀'.repeat(150) + 'ج'.repeat(150)).length === 0, '300 code points, not UTF-16 units');
   assert.ok(SG.problems('Open the door').includes('arabic'));
   for (const m of ['مرحبا < أقل', 'مرحبا {', 'مرحبا ] [', 'مرحبا \\ ']) assert.ok(SG.problems(m).includes('markup'), m);
-  for (const c of ['زر www.spam.com', 'زر spam.ru الآن', 'راسلني a@b.co', 'تابع @handle_1', 'اتصل 0790 123 4567', 'اتصل +9647901234567', 'زر https://x.y'])
+  for (const c of ['زر www.spam.com', 'زر spam.ru الآن', 'راسلني a@b.co', 'تابع @handle_1', 'زر https://x.y'])
     assert.ok(SG.problems(c).includes('contact'), c);
+  /* 7+ digits in a run may be a phone number: refused with its own code (even a score the line has; the site cannot see the line) */
+  for (const c of ['اتصل 0790 123 4567', 'اتصل +9647901234567', 'اربح 1000000 قطعة', 'التاريخ 10/20/30/40'])
+    assert.deepEqual(SG.problems(c), ['number'], c);
+  assert.deepEqual(SG.problems('اربح 1,000,000 قطعة و 123456 نقطة'), [], 'grouped digits and runs of up to 6 pass');
   /* markup-shaped tokens pass the context-free rules (the library checks them against the line): the site only ever shows text */
   assert.deepEqual(SG.problems('مرحبا <script>alert(1)</script>'), []);
 });
@@ -376,6 +380,16 @@ test('the blocklist (hashes only, folded) and the deny-list remove a suggestion 
   assert.ok(shipped.split(/\r?\n/).map(l => l.replace(/#.*/, '').trim()).filter(Boolean).every(l => /^[0-9a-f]{64}$/i.test(l)), 'the shipped blocklist holds keys only, never a text');
   const out = execFileSync(process.execPath, ['tools/sync-game-requests.mjs', '--block-hash', TXT], { cwd: fileURLToPath(new URL('..', import.meta.url)), encoding: 'utf8' });
   assert.equal(out.trim(), blockKey(TXT));
+  /* --block picks a published suggestion by game, version, line and position: no shell quoting of a text with $ or backticks */
+  const root2 = fs.mkdtempSync(path.join(os.tmpdir(), 'site-blk-')), tricky = 'اربح $GOLD$ و ${x} الآن';
+  try {
+    fs.mkdirSync(path.join(root2, 'data'));
+    fs.writeFileSync(path.join(root2, 'data', 'line-suggestions.json'), JSON.stringify({ format: 1, updated: '2026-12-11', games: { 'cat-mail-co': { '1.01.03': { [L1]: [{ ar: TXT, base: B1, why: '', count: 2 }, { ar: tricky, base: B1, why: '', count: 1 }] } } } }));
+    const run = (...a) => execFileSync(process.execPath, ['tools/sync-game-requests.mjs', '--root', root2, '--block', ...a], { cwd: fileURLToPath(new URL('..', import.meta.url)), encoding: 'utf8' });
+    assert.match(run('cat-mail-co', '1.01.03', L1, '2'), new RegExp('^' + blockKey(tricky) + '  # \\d{4}-\\d\\d-\\d\\d cat-mail-co 1\\.01\\.03 ' + L1 + '\\n$'));
+    assert.throws(() => run('cat-mail-co', '1.01.03', L1, '3'), 'no such suggestion: exit 1');
+    assert.deepEqual([...loadSuggestionBlocklist(path.join(root2, 'none'))], []);
+  } finally { fs.rmSync(root2, { recursive: true, force: true }); }
 });
 
 test('line suggestions: identical texts merged, at most 3 per line by count, the most given why; damping like the reports', () => {

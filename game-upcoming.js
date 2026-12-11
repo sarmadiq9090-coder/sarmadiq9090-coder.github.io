@@ -14,7 +14,7 @@
   var len = function (s) { return Array.from(s).length; };
   function ok(u) {
     if (!u || typeof u !== 'object' || Array.isArray(u) || typeof u.id !== 'string' || !ID_RE.test(u.id)) return false;
-    if (!['name_ar', 'name_en'].every(function (k) { return typeof u[k] === 'string' && u[k].trim() && len(u[k]) <= 200; })) return false;
+    if (!['name_ar', 'name_en'].every(function (k) { return typeof u[k] === 'string' && u[k].replace(/[\s\x1c-\x1f\x85]+/g, '') && len(u[k]) <= 200; })) return false;
     if (!Object.prototype.hasOwnProperty.call(STORES, u.store)) return false;
     var appid = u.appid == null ? '' : String(u.appid);
     if ((u.store === 'steam' || appid) && !/^[0-9]{1,10}$/.test(appid)) return false;

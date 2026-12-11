@@ -63,6 +63,11 @@
       <h2>What does it do?</h2>
       <div class="groups"><div class="group" style="--r:-1deg"><span class="tape lime"></span><h3>Find and install</h3><ul class="ticks"><li>Browse the published localizations and search for your game by name</li><li>Install a localization in one click and remove it in one click, with a backup before any change and a full restore of the game</li><li>A manual download from each game’s page if you would rather install it yourself</li></ul></div><div class="group" style="--r:0.8deg"><span class="tape pink"></span><h3>Keep it working</h3><ul class="ticks"><li>Choose the folder yourself for games that are not from Steam</li><li>“Verify &amp; repair” checks that the files are intact and the localization is still installed properly, and fixes what changed</li><li>A notice when an installed game’s localization, or the library itself, has an update</li><li>A “Report an error” button that opens the reports page on GitHub so you can tell us what you saw</li></ul></div></div>
     </section>
+    <section class="soon" id="soon" aria-labelledby="soon-h" data-src="../data/arabic-games.json" hidden>
+      <h2 id="soon-h">Coming soon</h2>
+      <p>Localizations being made now. Nothing to download yet: in the library, press <span lang="ar" dir="rtl">«أخبرني حين تجهز»</span> (tell me when it’s ready) and it tells you when it is out.</p>
+      <ul class="soon-list" id="soon-list"></ul>
+    </section>
     <section class="dt" id="safety">
       <h2>Safety</h2>
       <div class="groups"><div class="group" style="--r:-0.6deg"><span class="tape blue"></span><h3>What it downloads</h3><ul class="ticks"><li>Files are downloaded only from github.com and fastkiwi.app</li><li>Every file’s SHA-256 is checked before a single byte is written into the game’s folder, and a file that does not match is refused</li><li>The library never runs a program it downloaded: a localization that comes as an .exe installer opens its page so you run it yourself</li></ul></div><div class="group" style="--r:0.8deg"><span class="tape lime"></span><h3>What it changes</h3><ul class="ticks"><li>A backup is kept before installing, and removing deletes only what the localization added</li><li>The list of games is public in <code>data/arabic-games.json</code> on this site: no account, no tracking</li></ul></div></div>
@@ -83,5 +88,6 @@
   </div>
 </div>
 <script src="../fk.js" defer></script>
+<script src="../game-upcoming.js" defer></script>
 </body>
 </html>

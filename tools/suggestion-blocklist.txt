@@ -1,5 +1,7 @@
-# Suggested corrections removed for good from data/line-suggestions.json (tools/sync-game-requests.mjs applies this list on every sync).
-# One line per removed text: the 64-hex key printed by
-#   node tools/sync-game-requests.mjs --block-hash "<the suggested text, copied from data/line-suggestions.json>"
+# Suggested corrections removed for good from data/line-suggestions.json (tools/sync-game-requests.mjs applies this list on every sync,
+# and a push of this file to main runs the sync at once). One line per removed text: the 64-hex key printed by
+#   node tools/sync-game-requests.mjs --block <game id> <version> <line id> <n>
+# (n = the suggestion's position under that line in data/line-suggestions.json, from 1), or from the text itself with
+#   node tools/sync-game-requests.mjs --block-hash '<text>'        (single quotes: $ and backticks expand inside "...")
 # The key is a hash of the text with spaces, punctuation, tashkeel and letter forms folded, so a respaced or re-vowelled copy
 # stays removed too. Never paste the text itself here: this repository is public. A comment after # is fine (e.g. the date).

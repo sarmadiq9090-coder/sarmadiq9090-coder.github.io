@@ -13,7 +13,7 @@
      (Arabic needs them); Arabic-Indic and Persian digits -> 0-9; runs of spaces -> one; each line and the whole trimmed.
      problems(): at most 300 characters (code points), some Arabic, no `< > { } [ ] \` outside the game's own tokens (the
      library's TOKEN_RE: rich-text / BBCode tags, {0}, {name}, %s, %1$s, ${x}, $X$, \n, RPG Maker \N[1], Ren'Py [name]),
-     no link, e-mail, @handle or phone-like number. The site never sees the line's current Arabic, so the checks that need
+     no link, e-mail, @handle or phone-like number (7+ digits in a run: refused here even when the line has it). The site never sees the line's current Arabic, so the checks that need
      it (base matches the line, tokens and numbers kept, line-break count, "not unchanged", length vs the line) are the
      library's before sending and the translator's (Arrabha) before applying anything.
    Text is only ever shown with textContent, never as HTML. */
@@ -51,7 +51,9 @@
   /** The text with the game's tokens replaced by a space (markup and contact details are judged outside them). */
   function plain(text) { return String(text).replace(TOKEN_RE, ' '); }
 
-  /** Problem codes of an already cleaned text ([] = it can be sent): empty, long, arabic, markup, contact. */
+  /** Problem codes of an already cleaned text ([] = it can be sent): empty, long, arabic, markup, contact (link, e-mail, @handle),
+      number (a run of 7 or more digits, which may be a phone number: refused even when the line itself has it, since the site
+      cannot see the line and the text is public; the player can still send the report alone). */
   function problems(text) {
     var t = String(text == null ? '' : text), out = [];
     if (!t.trim()) return ['empty'];
@@ -59,7 +61,8 @@
     if (!AR_RE.test(t)) out.push('arabic');
     var p = plain(t);
     if (MARKUP_RE.test(p)) out.push('markup');
-    if (LINK_RE.test(p) || HANDLE_RE.test(p) || PHONE_RE.test(p)) out.push('contact');
+    if (LINK_RE.test(p) || HANDLE_RE.test(p)) out.push('contact');
+    if (PHONE_RE.test(p)) out.push('number');
     return out;
   }
 

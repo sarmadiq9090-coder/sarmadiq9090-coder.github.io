@@ -133,12 +133,13 @@ export function entryProblems(g, root) {
 }
 
 const cp = s => [...s].length;   // Python's len(): code points
+const pyBlank = s => !s.replace(/[\s\x1c-\x1f\x85]+/g, '');   // Python's str.strip() also strips U+001C-U+001F and U+0085
 
 /** The problems of one «قريباً» item, as catalog.py validate_upcoming judges it ('' when the app keeps it). */
 export function upcomingItemProblem(u) {
   if (!u || typeof u !== 'object' || Array.isArray(u)) return 'not an object';
   if (typeof u.id !== 'string' || !ID_RE.test(u.id)) return 'bad id (lowercase letters, digits and dashes, at most 64)';
-  for (const k of ['name_ar', 'name_en']) if (typeof u[k] !== 'string' || !u[k].trim() || cp(u[k]) > LIMITS.name) return `bad ${k} (1-${LIMITS.name} characters)`;
+  for (const k of ['name_ar', 'name_en']) if (typeof u[k] !== 'string' || pyBlank(u[k]) || cp(u[k]) > LIMITS.name) return `bad ${k} (1-${LIMITS.name} characters)`;
   if (!UPCOMING.stores.includes(u.store)) return 'store must be one of ' + UPCOMING.stores.join('/');
   const appid = u.appid === undefined || u.appid === null ? '' : String(u.appid);
   if ((u.store === 'steam' || appid) && !/^[0-9]{1,10}$/.test(appid)) return 'bad appid (digits, at most 10; required for steam)';

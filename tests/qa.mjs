@@ -1574,8 +1574,14 @@ for (const lang of ['en', 'ar']) for (const f of [`img/instafind-${lang}.webp`, 
     { id: 'Bad Id', name_ar: 'سيئ', name_en: 'Bad', store: 'steam', appid: '1' },
     { id: 'no-appid', name_ar: 'بلا رقم', name_en: 'No appid', store: 'steam' },
   ];
-  for (const [lang, url] of [['en', '/games/'], ['ar', '/ar/games/']]) for (const w of [1366, 390]) {
-    const tag = `coming soon ${lang}@${w}`;
+  for (const [lang, url] of [['en', '/games/'], ['ar', '/ar/games/'], ['en', '/arrabha-library/'], ['ar', '/arrabha-library/ar/']]) for (const w of [1366, 390]) {
+    const tag = `coming soon ${url}@${w}`;
+    if (w === 1366) {   /* the shipped catalog (no upcoming item): the section stays hidden */
+      const c0 = await browser.newContext(); await offline(c0); const p0 = await c0.newPage();
+      await p0.goto(BASE + url, { waitUntil: 'networkidle' });
+      ok(await p0.evaluate(() => { const s = document.getElementById('soon'); return !!s && s.hidden && !document.querySelector('#soon-list li'); }), `${tag}: hidden with the shipped catalog`);
+      await c0.close();
+    }
     const ctx = await browser.newContext({ viewport: { width: w, height: 900 }, reducedMotion: 'reduce' });
     await offline(ctx);
     await ctx.route(BASE + '/data/arabic-games.json', r => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(full) }));
@@ -1598,7 +1604,7 @@ for (const lang of ['en', 'ar']) for (const f of [`img/instafind-${lang}.webp`, 
       const v = r.violations.map(x => `${x.id} (${x.impact}): ${x.nodes.slice(0, 3).map(n => n.target.join(' ')).join(' | ')}`);
       ok(!v.length, `${tag}: axe-core WCAG 2.2 AA on the section, zero violations ${JSON.stringify(v)}`);
     }
-    if (SHOTS) { await page.locator('#soon').scrollIntoViewIfNeeded(); await page.screenshot({ path: `${OUT}coming-soon-${lang}-${w}.png`, fullPage: true, animations: 'disabled' }); }
+    if (SHOTS) { await page.locator('#soon').scrollIntoViewIfNeeded(); await page.screenshot({ path: `${OUT}coming-soon-${url.replace(/\//g, '_')}-${w}.png`, fullPage: true, animations: 'disabled' }); }
     await ctx.close();
   }
 }
