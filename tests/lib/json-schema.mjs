@@ -1,9 +1,10 @@
 // A small JSON Schema (draft 2020-12) validator for the site's own data schemas (no dependencies).
-// Supports: $ref (local "#/..." only), type, const, enum, pattern, minLength, properties, required,
-// additionalProperties, propertyNames, minProperties, maxProperties, items, minItems, maxItems, uniqueItems.
+// Supports: $ref (local "#/..." only), type (a name or a list of names), const, enum, pattern, minLength, maxLength (both in
+// code points), minimum, maximum, properties, required, additionalProperties, propertyNames, minProperties, maxProperties,
+// items, minItems, maxItems, uniqueItems.
 // Any other keyword throws, so a schema never silently passes a rule this validator does not check.
 // validate(schema, data) -> array of "path: message" strings (empty when valid).
-const KNOWN = new Set(['$schema', '$id', '$defs', '$ref', 'title', 'description', 'type', 'const', 'enum', 'pattern', 'minLength',
+const KNOWN = new Set(['$schema', '$id', '$defs', '$ref', 'title', 'description', 'type', 'const', 'enum', 'pattern', 'minLength', 'maxLength', 'minimum', 'maximum',
   'properties', 'required', 'additionalProperties', 'propertyNames', 'minProperties', 'maxProperties', 'items', 'minItems', 'maxItems', 'uniqueItems']);
 
 const typeOf = v => v === null ? 'null' : Array.isArray(v) ? 'array' : Number.isInteger(v) ? 'integer' : typeof v;
@@ -20,12 +21,17 @@ export function validate(root, data) {
     const err = msg => errors.push(`${at || '/'}: ${msg}`);
     if (s.$ref) walk(resolve(s.$ref), v, at);
     const t = typeOf(v);
-    if (s.type && !(s.type === t || (s.type === 'number' && t === 'integer'))) return err(`expected ${s.type}, got ${t}`);
+    if (s.type && ![].concat(s.type).some(x => x === t || (x === 'number' && t === 'integer'))) return err(`expected ${s.type}, got ${t}`);
     if ('const' in s && !same(s.const, v)) err(`expected ${JSON.stringify(s.const)}`);
     if (s.enum && !s.enum.some(e => same(e, v))) err(`${JSON.stringify(v)} not in ${JSON.stringify(s.enum)}`);
     if (t === 'string') {
       if (s.pattern && !new RegExp(s.pattern, 'u').test(v)) err(`${JSON.stringify(v)} does not match ${s.pattern}`);
       if (s.minLength !== undefined && [...v].length < s.minLength) err(`shorter than ${s.minLength}`);
+      if (s.maxLength !== undefined && [...v].length > s.maxLength) err(`longer than ${s.maxLength}`);
+    }
+    if (t === 'integer' || t === 'number') {
+      if (s.minimum !== undefined && v < s.minimum) err(`less than ${s.minimum}`);
+      if (s.maximum !== undefined && v > s.maximum) err(`more than ${s.maximum}`);
     }
     if (t === 'object') {
       const keys = Object.keys(v);

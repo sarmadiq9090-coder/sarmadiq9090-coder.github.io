@@ -1,5 +1,5 @@
 // Unit tests for tools/sync-game-requests.mjs (CSV parser, name normaliser, grouping, URL and contact stripping, damping, the deny-list,
-// the star ratings, the line reports), with fixture CSV text; no network.
+// the star ratings, the line reports, the line suggestions), with fixture CSV text; no network.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -7,7 +7,11 @@ import { fileURLToPath } from 'node:url';
 import { parseCsv, normaliseName, stripUrls, cleanText, parseTimestamp, toRequests, groupRequests, buildJson, MAX_NAME, MAX_NOTE,
   stripPersonal, hasContact, loadDenylist, denied, damp, parseRating, toRatings, aggregateRatings, buildRatingsJson, catalogIds,
   BURST_MS, DAY_CAP, MIN_SHOWN, REASONS, RATE_DAY_CAP, RATE_MIN_SHOWN, MAX_VERSIONS, parseLineReport, toLineReports, aggregateLineReports,
-  buildLineReportsJson, LINE_REASONS, LINE_DAY_CAP, LINE_SAME_DAY_CAP, MAX_LINES_PER_GAME, isRatingCell } from '../tools/sync-game-requests.mjs';
+  buildLineReportsJson, LINE_REASONS, LINE_DAY_CAP, LINE_SAME_DAY_CAP, MAX_LINES_PER_GAME, isRatingCell, parseSuggestion, aggregateLineSuggestions,
+  buildLineSuggestionsJson, blockKey, loadSuggestionBlocklist, catalogVersions, compareVersions, SG_VERSION_RE } from '../tools/sync-game-requests.mjs';
+import path from 'node:path';
+import os from 'node:os';
+import { execFileSync } from 'node:child_process';
 
 const FIXTURE = fs.readFileSync(fileURLToPath(new URL('./fixtures/game-requests.csv', import.meta.url)), 'utf8');
 
@@ -267,4 +271,201 @@ test('buildLineReportsJson from hostile CSV: only valid rows, deterministic; the
     for (const [v, lines] of Object.entries(g)) for (const [l, x] of Object.entries(lines))
       assert.ok(/^[0-9a-f]{12}$/.test(l) && Number.isInteger(x.count) && Object.keys(x.reasons).every(c => LINE_REASONS.includes(c)), `${id} ${v} ${l}`);
   }
+});
+
+/* ---------- line suggestions (Arrabha Library 1.3.0): the note cell `@sg|1|<line id>|<base>|<why>|<text>` of a valid `@line` row,
+   checked with the report page's own rules (game-line-suggest.js) and turned into the PUBLIC data/line-suggestions.json ---------- */
+const SG = globalThis.FKSuggest;   // loaded by tools/sync-game-requests.mjs
+const VERS = new Map([['cat-mail-co', '1.01.03'], ['prison-architect', '1.02']]);
+const B1 = 'a1b2c3d4', TXT = 'أرسل الرسالة إلى {0} الآن';
+const cell = (line = L1, reason = 'wrong', v = '1.01.03', id = 'cat-mail-co') => `@line|${id}|${v}|${line}|${reason}`;
+const note = (text = TXT, base = B1, why = 'meaning', line = L1) => `@sg|1|${line}|${base}|${why}|${text}`;
+const csvQ = s => '"' + String(s).replace(/"/g, '""') + '"';
+const rowsCsv = rows => ['Timestamp,Game,Note', ...rows.map(([ts, n, t]) => [ts, csvQ(n), csvQ(t ?? '')].join(','))].join('\n');
+
+test('suggestion rules (game-line-suggest.js): clean() strips control and bidi characters, keeps ZWNJ/ZWJ/LRM/RLM/ALM, folds digits', () => {
+  assert.equal(SG.clean('  افتح\t\tالباب  '), 'افتح الباب');
+  assert.equal(SG.clean('سطر\r\nثانٍ\rثالث'), 'سطر\nثانٍ\nثالث', 'line breaks kept, CRLF and CR become LF');
+  const bidi = ['\u202a', '\u202b', '\u202c', '\u202d', '\u202e', '\u2066', '\u2067', '\u2068', '\u2069', '\u0000', '\u0007', '\u001b', '\u007f', '\u00ad', '\ufeff', '\u2028', '\u2029', '\u200b'];
+  assert.equal(SG.clean('اف' + bidi.join('') + 'تح'), 'افتح', 'overrides, isolates, controls, soft hyphen, BOM, zero-width space, separators removed');
+  assert.equal(SG.clean('لا\u200cبأس\u200d\u200e\u200f\u061c'), 'لا\u200cبأس\u200d\u200e\u200f\u061c', 'ZWNJ, ZWJ, LRM, RLM, ALM kept');
+  assert.equal(SG.clean('اربح \u0661\u0662\u0663 و\u06f4\u06f5'), 'اربح 123 و45');
+  assert.equal(SG.clean('e\u0301'), '\u00e9', 'NFC');
+});
+
+test('suggestion rules: problems() (length, Arabic, markup outside tokens, contact details); game tokens are allowed', () => {
+  assert.deepEqual(SG.problems(TXT), []);
+  assert.deepEqual(SG.problems('<b>مرحبا</b> %s %1$s ${x} $GOLD$ \\n \\N[1] [name] {i} {player}'), [], 'rich text, placeholders and engine codes');
+  assert.deepEqual(SG.problems('سطر|مع|فواصل'), [], 'a | is plain text (it is the last field of the note)');
+  assert.deepEqual(SG.problems(''), ['empty']);
+  assert.deepEqual(SG.problems('ج'.repeat(SG.MAX_CHARS)), []);
+  assert.ok(SG.problems('ج'.repeat(SG.MAX_CHARS + 1)).includes('long'));
+  assert.ok(SG.problems('😀'.repeat(150) + 'ج'.repeat(150)).length === 0, '300 code points, not UTF-16 units');
+  assert.ok(SG.problems('Open the door').includes('arabic'));
+  for (const m of ['مرحبا < أقل', 'مرحبا {', 'مرحبا ] [', 'مرحبا \\ ']) assert.ok(SG.problems(m).includes('markup'), m);
+  for (const c of ['زر www.spam.com', 'زر spam.ru الآن', 'راسلني a@b.co', 'تابع @handle_1', 'زر https://x.y'])
+    assert.ok(SG.problems(c).includes('contact'), c);
+  /* 7+ digits in a run may be a phone number: refused with its own code (even a score the line has; the site cannot see the line) */
+  for (const c of ['اتصل 0790 123 4567', 'اتصل +9647901234567', 'اربح 1000000 قطعة', 'التاريخ 10/20/30/40'])
+    assert.deepEqual(SG.problems(c), ['number'], c);
+  assert.deepEqual(SG.problems('اربح 1,000,000 قطعة و 123456 نقطة'), [], 'grouped digits and runs of up to 6 pass');
+  /* markup-shaped tokens pass the context-free rules (the library checks them against the line): the site only ever shows text */
+  assert.deepEqual(SG.problems('مرحبا <script>alert(1)</script>'), []);
+});
+
+test('suggestion rules: the fragment is read strictly', () => {
+  const enc = encodeURIComponent;
+  assert.deepEqual(SG.parseFragment(`#sv=1&b=${B1}&w=grammar&s=${enc(TXT)}`), { base: B1, why: 'grammar', text: TXT });
+  assert.deepEqual(SG.parseFragment(`#sv=1&b=${B1}&s=${enc('  سطر\u202e  ')}`), { base: B1, why: '', text: 'سطر' }, 'no w; the text is cleaned');
+  for (const bad of ['', '#', `#sv=2&b=${B1}&s=x`, `#sv=1&b=${B1.toUpperCase()}&s=x`, `#sv=1&b=a1b2c3d&s=x`, `#sv=1&b=${B1}&w=evil&s=x`, `#sv=1&b=${B1}`,
+    `#sv=1&b=${B1}&s=x&s=y`, `#sv=1&b=${B1}&s=x&extra=1`, `#sv=1&b=${B1}&s=%E0%A4%A`, `#sv=1&b=${B1}&s`, `#sv=1&b=${B1}&s=` + 'x'.repeat(2000), `#sv=1&b=${B1}&s=${'ج'.repeat(1201)}`])
+    assert.equal(SG.parseFragment(bad), null, bad.slice(0, 60));
+});
+
+test('suggestion rules: the note cell round trip; the text is everything after the fifth |', () => {
+  const t = 'خيار أ \\| خيار ب|ج';
+  assert.deepEqual(SG.parseNote(SG.noteCell(L1, B1, '', t)), { line: L1, base: B1, why: '', text: t });
+  for (const bad of [`@sg|2|${L1}|${B1}||${TXT}`, `@sg|1|${L1.toUpperCase()}|${B1}||${TXT}`, `@sg|1|${L1}|${B1}|evil|${TXT}`, `@sg|1|${L1}|zzzzzzzz||${TXT}`, `@sg|1|${L1}|${B1}|`,
+    `@sg|1|${L1}|${B1}||  ${TXT}`, `@sg|1|${L1}|${B1}||${TXT}\u202e`, `@sg|1|${L1}|${B1}||<img src=x onerror=alert(1)`, `sg|1|${L1}|${B1}||${TXT}`, ''])
+    assert.equal(SG.parseNote(bad), null, bad);
+});
+
+test('parseSuggestion from hostile cells: only a clean suggestion on a valid report of the same line is kept', () => {
+  assert.deepEqual(parseSuggestion(cell(), note(), VERS), { id: 'cat-mail-co', version: '1.01.03', line: L1, reason: 'wrong', base: B1, why: 'meaning', ar: TXT });
+  assert.deepEqual(parseSuggestion(cell(L1, 'wrong', '1'), note('سطر أول\r\nسطر ثانٍ'), VERS).ar, 'سطر أول\nسطر ثانٍ', 'an older version; CRLF from the sheet');
+  const cases = {
+    'overlong': [cell(), note('ج'.repeat(301))],
+    'flood of text in the cell': [cell(), note('ج'.repeat(5000))],
+    'markup': [cell(), note('مرحبا <img src=x onerror=alert(1)')],
+    'stray brace': [cell(), note('مرحبا {')],
+    'bidi override': [cell(), note('مرحبا\u202eابحث')],
+    'control character': [cell(), note('مرحبا\u0007')],
+    'not cleaned (outer spaces)': [cell(), note(' مرحبا ')],
+    'no Arabic': [cell(), note('hello there')],
+    'a link': [cell(), note('زوروا spam.ru')],
+    'a phone number': [cell(), note('اتصل 07901234567')],
+    'an @handle': [cell(), note('تابع @spammer')],
+    'wrong base (7 hex)': [cell(), note(TXT, 'a1b2c3d')],
+    'wrong base (upper case)': [cell(), note(TXT, 'A1B2C3D4')],
+    'wrong base (not hex)': [cell(), note(TXT, 'ghijklmn')],
+    'unknown why': [cell(), note(TXT, B1, 'spam')],
+    'another line than the report': [cell(), note(TXT, B1, 'meaning', L2)],
+    'unknown game': [cell(L1, 'wrong', '1', 'evil-game'), note()],
+    'version newer than the catalog': [cell(L1, 'wrong', '9.9'), note()],
+    'version not a catalog version': [cell(L1, 'wrong', 'beta-1'), note()],
+    'unknown reason in the report': [cell(L1, 'great'), note()],
+    'separator injected into the report': [cell() + '|x', note()],
+    'format 2': [cell(), note().replace('@sg|1|', '@sg|2|')],
+    'missing fields': [cell(), `@sg|1|${L1}|${B1}`],
+    'empty text': [cell(), note('')],
+    'no report cell (a request row)': ['Hades II', note()],
+  };
+  for (const [why, [n, t]] of Object.entries(cases)) assert.equal(parseSuggestion(n, t, VERS), null, why);
+});
+
+test('the blocklist (hashes only, folded) and the deny-list remove a suggestion for good; --block-hash prints the key', () => {
+  const block = new Set([blockKey(TXT)]);
+  assert.equal(parseSuggestion(cell(), note(TXT), VERS, { block }), null);
+  assert.equal(parseSuggestion(cell(), note('أَرسل  الرسالة الى {0}، الآن!'), VERS, { block }), null, 'a respaced, re-vowelled, re-punctuated copy is the same key');
+  assert.ok(parseSuggestion(cell(), note('أرسل الرسالة إلى {0} غداً'), VERS, { block }), 'another text stays');
+  assert.equal(parseSuggestion(cell(), note('هذا casino رائع'), VERS, { deny: [['casino']] }), null, 'a deny-listed word');
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'site-block-'));
+  try {
+    const f = path.join(tmp, 'b.txt');
+    fs.writeFileSync(f, `# removed 2026-12-11\n${blockKey(TXT).toUpperCase()}  # abusive\nnot a hash\n\n${'0'.repeat(63)}\n`);
+    assert.deepEqual([...loadSuggestionBlocklist(f)], [blockKey(TXT)]);
+    assert.equal(loadSuggestionBlocklist(path.join(tmp, 'missing.txt')).size, 0);
+  } finally { fs.rmSync(tmp, { recursive: true, force: true }); }
+  const shipped = fs.readFileSync(new URL('../tools/suggestion-blocklist.txt', import.meta.url), 'utf8');
+  assert.ok(shipped.split(/\r?\n/).map(l => l.replace(/#.*/, '').trim()).filter(Boolean).every(l => /^[0-9a-f]{64}$/i.test(l)), 'the shipped blocklist holds keys only, never a text');
+  const out = execFileSync(process.execPath, ['tools/sync-game-requests.mjs', '--block-hash', TXT], { cwd: fileURLToPath(new URL('..', import.meta.url)), encoding: 'utf8' });
+  assert.equal(out.trim(), blockKey(TXT));
+  /* --block picks a published suggestion by game, version, line and position: no shell quoting of a text with $ or backticks */
+  const root2 = fs.mkdtempSync(path.join(os.tmpdir(), 'site-blk-')), tricky = 'اربح $GOLD$ و ${x} الآن';
+  try {
+    fs.mkdirSync(path.join(root2, 'data'));
+    fs.writeFileSync(path.join(root2, 'data', 'line-suggestions.json'), JSON.stringify({ format: 1, updated: '2026-12-11', games: { 'cat-mail-co': { '1.01.03': { [L1]: [{ ar: TXT, base: B1, why: '', count: 2 }, { ar: tricky, base: B1, why: '', count: 1 }] } } } }));
+    const run = (...a) => execFileSync(process.execPath, ['tools/sync-game-requests.mjs', '--root', root2, '--block', ...a], { cwd: fileURLToPath(new URL('..', import.meta.url)), encoding: 'utf8' });
+    assert.match(run('cat-mail-co', '1.01.03', L1, '2'), new RegExp('^' + blockKey(tricky) + '  # \\d{4}-\\d\\d-\\d\\d cat-mail-co 1\\.01\\.03 ' + L1 + '\\n$'));
+    assert.throws(() => run('cat-mail-co', '1.01.03', L1, '3'), 'no such suggestion: exit 1');
+    assert.deepEqual([...loadSuggestionBlocklist(path.join(root2, 'none'))], []);
+  } finally { fs.rmSync(root2, { recursive: true, force: true }); }
+});
+
+test('line suggestions: identical texts merged, at most 3 per line by count, the most given why; damping like the reports', () => {
+  const t = Date.UTC(2026, 10, 1, 8), H = 3600000;
+  const r = (h, ar, why = 'meaning', line = L1, version = '1.01.03', base = B1) => ({ ts: t + h * H, id: 'cat-mail-co', version, line, reason: 'wrong', base, why, ar });
+  const rows = [r(0, 'نص أ', 'grammar'), r(1, 'نص أ'), r(2, 'نص أ'), r(24, 'نص ب'), r(25, 'نص ب'), r(26, 'نص ج'), r(48, 'نص د'), r(49, 'نص د', ''), r(50, 'نص د', 'other'), r(51, 'نص هـ')];
+  const a = aggregateLineSuggestions(rows, VERS);
+  assert.deepEqual(a.games['cat-mail-co']['1.01.03'][L1], [{ ar: 'نص د', base: B1, why: 'meaning', count: 3 }, { ar: 'نص أ', base: B1, why: 'meaning', count: 3 }, { ar: 'نص ب', base: B1, why: 'meaning', count: 2 }]);
+  assert.deepEqual([a.format, a.updated], [1, '2026-11-03']);
+  const flood = Array.from({ length: 500 }, (_, i) => r(i / 3600, 'نص أ'));          // one per second for 500 s: a burst
+  assert.equal(aggregateLineSuggestions(flood, VERS).games['cat-mail-co']['1.01.03'][L1][0].count, 1);
+  const spread = Array.from({ length: 50 }, (_, i) => r(i, 'نص أ'));                    // one an hour for 50 h (08:00 day 1 to 09:00 day 3): 3 a day
+  assert.equal(aggregateLineSuggestions(spread, VERS).games['cat-mail-co']['1.01.03'][L1][0].count, 3 * 3);
+  const lines = Array.from({ length: 100 }, (_, i) => r(i / 60, 'نص', 'meaning', i.toString(16).padStart(12, 'a')));
+  assert.equal(Object.keys(aggregateLineSuggestions(lines, VERS).games['cat-mail-co']['1.01.03']).length, LINE_DAY_CAP, 'per game per day');
+  const many = Array.from({ length: 300 }, (_, i) => r(i * 24, 'نص', 'meaning', i.toString(16).padStart(12, '0')));
+  assert.equal(Object.keys(aggregateLineSuggestions(many, VERS).games['cat-mail-co']['1.01.03']).length, MAX_LINES_PER_GAME, '200 lines per game');
+  /* made-up old versions cannot push the catalog's current one out */
+  const fake = [r(0, 'نص', 'meaning', L1, '1.01.03'), ...Array.from({ length: 15 }, (_, i) => r(24 * (i + 1), 'نص', 'meaning', L1, '0.' + i))];
+  const vs = Object.keys(aggregateLineSuggestions(fake, VERS).games['cat-mail-co']);
+  assert.equal(vs.length, MAX_VERSIONS); assert.ok(vs.includes('1.01.03'), 'the current version stays');
+  assert.deepEqual(vs.filter(v => v !== '1.01.03').sort((a, b) => compareVersions(a, b)), Array.from({ length: 9 }, (_, i) => '0.' + (i + 6)), 'then the newest by number');
+});
+
+test('suggestion versions: every version a published entry can have (catalog pattern, library length 16); exact order', () => {
+  for (const v of ['1', '1.02', '1.01.03', '1.2.3.4.5.6.7.8', '1234567', '20261211.1', '9999999999999999']) assert.ok(SG_VERSION_RE.test(v), v);
+  for (const v of ['', '1.', '.1', '1..2', 'v1', '1.0-beta', '1.2.3.4.5.6.7.8.9', '12345678901234567', '١']) assert.ok(!SG_VERSION_RE.test(v), v);
+  assert.deepEqual(['1.10', '1.9', '1.02', '1.2.0', '9007199254740993', '9007199254740992'].sort(compareVersions),
+    ['1.02', '1.2.0', '1.9', '1.10', '9007199254740992', '9007199254740993']);
+  assert.equal(compareVersions('1.2', '1.2.0'), 0);
+  const big = new Map([['cat-mail-co', '1.2.3.4.5.6.7.8']]), cell = '@line|cat-mail-co|1.2.3.4.5.6.7.8|' + L1 + '|wrong';
+  assert.ok(parseSuggestion(cell, SG.noteCell(L1, B1, '', 'نص مقترح'), big), 'a long published version is accepted');
+});
+
+test('buildLineSuggestionsJson from a hostile CSV: valid rows only, deterministic, schema-valid; the shipped file is valid and every text passes the rules', async () => {
+  const { validate } = await import('./lib/json-schema.mjs');
+  const schema = JSON.parse(fs.readFileSync(new URL('../data/line-suggestions.schema.json', import.meta.url), 'utf8'));
+  const csv = rowsCsv([
+    ['11/20/2026 10:00:00', cell(), note()],
+    ['11/20/2026 11:00:00', cell(L1, 'spelling'), note(TXT, B1, 'grammar')],
+    ['11/20/2026 12:00:00', cell(), note('<script>alert(1)</script>{')],
+    ['11/20/2026 12:30:00', cell(), note('مرحبا\u202eابحث')],
+    ['11/20/2026 13:00:00', cell(L1, 'wrong', '1', 'evil'), note()],
+    ['11/20/2026 14:00:00', cell(), note(TXT, B1, 'meaning', L2)],
+    ['11/20/2026 15:00:00', 'Hades II', note()],
+    ['not a date', cell(), note()],
+    ['11/20/2026 16:00:00', cell(L2, 'english', '1.02', 'prison-architect'), note('سطر أول\nسطر ثانٍ', 'ffffffff', '', L2)],
+  ]);
+  const text = buildLineSuggestionsJson(csv, VERS), j = JSON.parse(text);
+  assert.deepEqual(j, { format: 1, updated: '2026-11-20', games: {
+    'cat-mail-co': { '1.01.03': { [L1]: [{ ar: TXT, base: B1, why: 'meaning', count: 2 }] } },
+    'prison-architect': { '1.02': { [L2]: [{ ar: 'سطر أول\nسطر ثانٍ', base: 'ffffffff', why: '', count: 1 }] } } } });
+  assert.equal(text, buildLineSuggestionsJson(csv, VERS));
+  assert.deepEqual(validate(schema, j), []);
+  /* over the size cap (the library refuses a file over 4 MiB) the least-suggested line goes first */
+  const small = buildLineSuggestionsJson(csv, VERS, { maxBytes: Buffer.byteLength(text) - 1 });
+  assert.ok(Buffer.byteLength(small) < Buffer.byteLength(text));
+  assert.deepEqual(JSON.parse(small).games, { 'cat-mail-co': j.games['cat-mail-co'] }, 'the line with 1 suggestion is dropped, the one with 2 kept');
+  assert.deepEqual(JSON.parse(buildLineSuggestionsJson(csv, VERS, { maxBytes: 60 })).games, {}, 'never over the cap');
+  assert.equal(JSON.parse(buildJson(csv, { deny: [], minCount: 1 })).requests.find(x => x.name === 'Hades II').notes.length, 0, 'a suggestion cell is never a request note');
+  for (const bad of [d => { d.format = 2; }, d => { d.games['cat-mail-co']['1.01.03'][L1][0].ar = 'ج'.repeat(301); }, d => { d.games['cat-mail-co']['1.01.03'][L1][0].base = 'XYZ'; },
+    d => { d.games['cat-mail-co']['1.01.03'][L1][0].why = 'spam'; }, d => { d.games['cat-mail-co']['1.01.03'][L1][0].count = 0; }, d => { d.games['cat-mail-co']['1.01.03'][L1][0].html = '<b>'; },
+    d => { d.games['cat-mail-co']['1.01.03'][L1] = Array(4).fill(d.games['cat-mail-co']['1.01.03'][L1][0]); }, d => { d.games['Evil Game'] = {}; }, d => { d.games['cat-mail-co']['beta'] = d.games['cat-mail-co']['1.01.03']; },
+    d => { d.games['cat-mail-co']['1.01.03']['../etc/passwd'] = []; }, d => { d.updated = 5; }])
+    { const d = structuredClone(j); bad(d); assert.ok(validate(schema, d).length > 0, String(bad)); }
+  /* the shipped file: what the sync writes for no suggestions, or rows that pass the same rules */
+  const root = fileURLToPath(new URL('..', import.meta.url));
+  const shipped = JSON.parse(fs.readFileSync(path.join(root, 'data', 'line-suggestions.json'), 'utf8'));
+  assert.deepEqual(validate(schema, shipped), []);
+  assert.deepEqual(Object.keys(shipped), ['format', 'updated', 'games']);
+  const vers = catalogVersions(root);
+  for (const [id, g] of Object.entries(shipped.games)) {
+    assert.ok(vers.has(id), `${id} is in the catalog`);
+    let n = 0;
+    for (const lines of Object.values(g)) for (const list of Object.values(lines)) { n++; for (const s of list) assert.ok(SG.valid(s.ar), `${id}: ${s.ar}`); }
+    assert.ok(n <= MAX_LINES_PER_GAME, `${id}: at most ${MAX_LINES_PER_GAME} lines`);
+  }
+  if (!Object.keys(shipped.games).length) assert.equal(fs.readFileSync(path.join(root, 'data', 'line-suggestions.json'), 'utf8').replace(/\r\n/g, '\n'), buildLineSuggestionsJson('Timestamp,Game,Note\n', vers));
 });

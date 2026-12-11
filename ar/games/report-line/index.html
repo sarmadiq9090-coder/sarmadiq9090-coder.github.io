@@ -68,11 +68,49 @@
           <label><input type="radio" name="reason" value="names"> اسم أو مصطلح غير موحّد</label>
           <label><input type="radio" name="reason" value="spelling"> خطأ إملائي</label>
         </fieldset>
+        <p class="rq-hint rl-sg-bad" id="rl-sg-bad" hidden>حمل هذا الرابط اقتراح تصحيح تعذّرت قراءته، فسيُرسل البلاغ وحده. يمكنك أن تقترحه من جديد من مكتبة عرّبها.</p>
+        <template id="rl-sg-tpl">
+          <div class="rl-sg" role="group" aria-labelledby="rl-sg-title">
+            <h3 id="rl-sg-title">تصحيحك المقترح</h3>
+            <label class="rl-sg-on"><input type="checkbox" id="rl-sg-on" checked> أرسل تصحيحي المقترح مع البلاغ</label>
+            <div class="rl-sg-body" id="rl-sg-body">
+              <label for="rl-sg-text">السطر كما تراه صحيحاً <span class="opt">(ما زال بإمكانك تعديله)</span></label>
+              <textarea id="rl-sg-text" dir="auto" lang="ar" maxlength="400" rows="3" spellcheck="false" aria-describedby="rl-sg-count rl-sg-err rl-sg-public"></textarea>
+              <p class="rq-hint" id="rl-sg-count"><span data-n></span> من 300 حرف، نص عادي فقط</p>
+              <label for="rl-sg-why">سبب الاقتراح <span class="opt">(اختياري)</span></label>
+              <select id="rl-sg-why">
+                <option value="">لم تختر</option>
+                <option value="meaning">خطأ في المعنى</option>
+                <option value="grammar">إملاء أو نحو</option>
+                <option value="gender">مذكر/مؤنث</option>
+                <option value="english">كلمة بقيت بالإنجليزية</option>
+                <option value="context">لا يناسب المكان</option>
+                <option value="other">غير ذلك</option>
+              </select>
+              <p class="rt-bad" id="rl-sg-err" hidden></p>
+              <p class="rl-sg-public" id="rl-sg-public"><strong>نص اقتراحك يُنشر للعموم.</strong> يظهر على fastkiwi.app مع اسم اللعبة ورقم السطر ليراه صانع التعريب واللاعبون. لا شيء فيه يدل على من أرسله: لا تكتب اسمك ولا أي وسيلة للتواصل معك.</p>
+            </div>
+            <div class="rl-sends">
+              <h3>هذا بالضبط ما يُرسل</h3>
+              <ul>
+                <li><span class="k">اللعبة</span> <bdi dir="ltr" data-v="id"></bdi></li>
+                <li><span class="k">نسخة التعريب</span> <bdi dir="ltr" data-v="ver"></bdi></li>
+                <li><span class="k">رقم السطر</span> <bdi dir="ltr" data-v="line"></bdi></li>
+                <li><span class="k">المشكلة</span> <bdi data-v="reason"></bdi></li>
+                <li data-sg><span class="k">سبب الاقتراح</span> <bdi data-v="why"></bdi></li>
+                <li data-sg><span class="k">بصمة قصيرة للسطر كما رأيته</span> <bdi dir="ltr" data-v="base"></bdi> <span class="opt">(لا نصه)</span></li>
+                <li data-sg><span class="k">تصحيحك</span> <span class="rl-sg-text" dir="auto" lang="ar" data-v="text"></span></li>
+              </ul>
+              <details><summary>القيمتان كما تُرسلان</summary><code dir="ltr" data-v="cell"></code><code dir="ltr" data-v="note"></code></details>
+            </div>
+          </div>
+        </template>
         <div class="rq-hp" aria-hidden="true"><input type="text" name="website" tabindex="-1" autocomplete="off" aria-label="اترك هذا الحقل فارغاً"></div>
         <button class="get dark" type="submit">أرسل البلاغ</button>
         <p class="rq-msg" id="rl-msg" role="status" aria-live="polite"></p>
       </form>
-      <p class="rq-privacy">البلاغ مجهول: لا يُرسل إلا اسم اللعبة ونسخة التعريب ورقم السطر والسبب. نص السطر يبقى على جهازك ولا يُرسل، ولا يوجد مربع للكتابة ولا شيء عنك أو عن جهازك. عند الضغط على «أرسل البلاغ» يذهب بلاغك إلى Google Forms، ولا يُحمَّل شيء من Google قبل ذلك.</p>
+      <p class="rq-privacy" id="rl-priv">البلاغ مجهول: لا يُرسل إلا اسم اللعبة ونسخة التعريب ورقم السطر والسبب. نص السطر يبقى على جهازك ولا يُرسل، ولا يوجد مربع للكتابة ولا شيء عنك أو عن جهازك. عند الضغط على «أرسل البلاغ» يذهب بلاغك إلى Google Forms، ولا يُحمَّل شيء من Google قبل ذلك.</p>
+      <p class="rq-privacy" id="rl-priv-sg" hidden>البلاغ مجهول: لا يُرسل إلا اسم اللعبة ونسخة التعريب ورقم السطر والسبب، ومعها تصحيحك المقترح وبصمة قصيرة للسطر إن أبقيته. نص السطر يبقى على جهازك ولا يُرسل، ولا يُرسل شيء عنك أو عن جهازك. تصحيحك يُنشر على هذا الموقع، ولا شيء فيه يدل عليك. عند الضغط على «أرسل البلاغ» يذهب بلاغك إلى Google Forms، ولا يُحمَّل شيء من Google قبل ذلك.</p>
     </section>
   </main>
     <footer>
@@ -81,6 +119,7 @@
     </footer>
   </div>
 </div>
+<script src="../../../game-line-suggest.js" defer></script>
 <script src="../../../game-report-line.js" defer></script>
 </body>
 </html>

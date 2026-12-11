@@ -48,7 +48,7 @@
 <p class="kicker">Privacy policy</p>
 <h1>Privacy</h1>
 <p class="lead">FastKiwi apps have no accounts, ads, analytics or telemetry. Your data stays on your PC. This page lists every network connection each app makes, what it sends and when.</p>
-<p class="pv-date">Effective date: <time datetime="2026-11-28">November 28, 2026</time></p>
+<p class="pv-date">Effective date: <time datetime="2026-12-11">December 11, 2026</time></p>
 
 <p>This policy covers the Windows apps InstaFind, Remember Me, Lemon, InstaWords and DeskBuddy, the InstaWords web app and the fastkiwi.app website, all published by FastKiwi. Each app works offline; the sections below say exactly what, if anything, leaves your PC.</p>
 
@@ -60,7 +60,7 @@
     <tr role="row"><th scope="row" role="rowheader"><a href="#lemon">Lemon</a></th><td role="cell" data-label="Network use">huggingface.co for model downloads and github.com for the engine download and the update check (on by default, every 6 hours; can be turned off), only when you ask or when it checks for updates. Chats stay on your PC with the built-in engine.</td><td role="cell" data-label="Data that leaves your device">None with the built-in engine. If you use Ollama (optional) and point Lemon at a server on another computer, your chats go to that server. In Online mode, what you type goes to that site.</td></tr>
     <tr role="row"><th scope="row" role="rowheader"><a href="#instawords">InstaWords</a></th><td role="cell" data-label="Network use">Update check on GitHub (on by default, at most daily; can be turned off). The web app asks GitHub for the latest version.</td><td role="cell" data-label="Data that leaves your device">None. Amounts and history stay on your PC or in your browser.</td></tr>
     <tr role="row"><th scope="row" role="rowheader"><a href="#desk-buddy">DeskBuddy</a></th><td role="cell" data-label="Network use">None. No update check, no telemetry: it works fully offline.</td><td role="cell" data-label="Data that leaves your device">None. To pick a comment it reads the name and title of the window in front, only on your PC.</td></tr>
-    <tr role="row"><th scope="row" role="rowheader"><a href="#site">fastkiwi.app</a></th><td role="cell" data-label="Network use">Hosted on GitHub Pages. Some pages ask the GitHub API for the latest versions.</td><td role="cell" data-label="Data that leaves your device">Standard web requests (IP address, browser) to GitHub. No cookies, no analytics, no trackers.</td></tr>
+    <tr role="row"><th scope="row" role="rowheader"><a href="#site">fastkiwi.app</a></th><td role="cell" data-label="Network use">Hosted on GitHub Pages. Some pages ask the GitHub API for the latest versions.</td><td role="cell" data-label="Data that leaves your device">Standard web requests (IP address, browser) to GitHub. No cookies, no analytics, no trackers. A game form goes to Google Forms only when you press Send; a suggested correction of a line is published on this site.</td></tr>
   </tbody></table>
 </div>
 <p class="note">Problem reports and suggestions are never sent automatically: each app opens a pre-filled GitHub issue in your browser, and nothing is sent unless you submit it there yourself.</p>
@@ -187,6 +187,7 @@
 <li><strong>Hosting:</strong> the site is hosted on GitHub Pages. Like any web server, GitHub receives your IP address and browser details with each request and may log them, under GitHub’s privacy statement. FastKiwi does not get these logs.</li>
 <li><strong>Version numbers:</strong> pages with download buttons or release notes (the home page, What’s new, Lemon and InstaWords) ask the public GitHub API (<code>api.github.com</code>) for the latest versions, directly from your browser. The answer is kept in your browser’s local storage for an hour, so the page doesn’t ask again on every visit. Nothing about you is stored there.</li>
 <li><strong>Downloads</strong> come straight from each app’s release on GitHub. Links that take you to GitHub are labelled “GitHub”.</li>
+<li><strong>Game forms</strong> (suggest a game, rate a localization, report a wrong line): only when you press Send, your browser posts what the form shows to FastKiwi’s Google Form, under Google’s privacy policy; nothing is loaded from Google before that. Nothing that identifies you is asked for. Suggested games, ratings and line reports are published as counts in <code>data/</code> on this site. A <strong>suggested correction</strong> of a line, sent from Arrabha Library, is published as you wrote it in <code>data/line-suggestions.json</code> (the game, the line’s number and your text, without anything that says who sent it), so do not write your name or contact details in it.</li>
 </ul>
 </section>
 

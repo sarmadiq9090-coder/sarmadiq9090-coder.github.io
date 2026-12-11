@@ -63,6 +63,11 @@
       <h2>ماذا تفعل المكتبة؟</h2>
       <div class="groups"><div class="group" style="--r:-1deg"><span class="tape lime"></span><h3>تجد وتثبّت</h3><ul class="ticks"><li>تتصفّح التعريبات المنشورة وتبحث عن لعبتك بالاسم</li><li>تثبّت التعريب بنقرة واحدة وتزيله بنقرة، مع نسخة احتياطية قبل أي تغيير واستعادة كاملة لحالة اللعبة</li><li>تنزيل يدوي من صفحة كل لعبة إن فضّلت أن تثبّت بنفسك</li></ul></div><div class="group" style="--r:0.8deg"><span class="tape pink"></span><h3>تبقيها سليمة</h3><ul class="ticks"><li>تختار المجلد بنفسك للألعاب التي ليست من Steam</li><li>«تحقّق وأصلح» يتأكد أن الملفات سليمة وأن التعريب ما زال مثبّتاً كما يجب، ويصلح ما تغيّر</li><li>إشعار حين يصدر تحديث لتعريب لعبة مثبّتة أو للمكتبة نفسها</li><li>زر «أبلغ عن خطأ» يفتح صفحة البلاغات على GitHub ليكتب لنا ما رأيت</li></ul></div></div>
     </section>
+    <section class="soon" id="soon" aria-labelledby="soon-h" data-src="../../data/arabic-games.json" hidden>
+      <h2 id="soon-h">قريباً</h2>
+      <p>تعريبات نعمل عليها الآن، ولا شيء للتنزيل بعد: في المكتبة اضغط «أخبرني حين تجهز» فتخبرك حين يصدر التعريب.</p>
+      <ul class="soon-list" id="soon-list"></ul>
+    </section>
     <section class="dt" id="safety">
       <h2>الأمان</h2>
       <div class="groups"><div class="group" style="--r:-0.6deg"><span class="tape blue"></span><h3>ما تنزّله</h3><ul class="ticks"><li>لا تُنزَّل الملفات إلا من github.com ومن fastkiwi.app</li><li>يُفحص SHA-256 لكل ملف قبل أن تُكتب منه أي بايت في مجلد اللعبة، وإن لم يطابق يُرفض</li><li>المكتبة لا تشغّل أي برنامج نزّلته: التعريب الذي يأتي كمثبّت exe تفتح المكتبة صفحته لتشغّله أنت</li></ul></div><div class="group" style="--r:0.8deg"><span class="tape lime"></span><h3>ما تغيّره</h3><ul class="ticks"><li>تُحفظ النسخة الاحتياطية قبل التثبيت، والإزالة تحذف ما أضافه التعريب فقط</li><li>قائمة الألعاب علنية في <code>data/arabic-games.json</code> على هذا الموقع، لا حساب ولا تتبّع</li></ul></div></div>
@@ -83,5 +88,6 @@
   </div>
 </div>
 <script src="../../fk.js" defer></script>
+<script src="../../game-upcoming.js" defer></script>
 </body>
 </html>

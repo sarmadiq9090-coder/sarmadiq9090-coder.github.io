@@ -6,7 +6,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { validate } from './lib/json-schema.mjs';
-import { catalogProblems, entryProblems, baseProblems, baseCatalog, pageFile, SITE_REPO, LIMITS } from './lib/catalog-rules.mjs';
+import { catalogProblems, entryProblems, baseProblems, baseCatalog, pageFile, SITE_REPO, LIMITS, upcomingProblems, upcomingItemProblem, UPCOMING } from './lib/catalog-rules.mjs';
 import crypto from 'node:crypto';
 import os from 'node:os';
 import { execFileSync } from 'node:child_process';
@@ -335,4 +335,70 @@ test('tools/catalog-signatures.mjs (the CI check): skipped without a key file, e
     assert.equal(code, 1, out); assert.match(out, /FAIL brand-new-game: its signature does not verify/);
     if (!fs.existsSync(path.join(ROOT, KEYS_FILE))) assert.match(execFileSync(process.execPath, ['tools/catalog-signatures.mjs'], { cwd: ROOT, encoding: 'utf8' }), /nothing to verify \(skipped\)/);
   } finally { fs.rmSync(tmp, { recursive: true, force: true }); }
+});
+
+/* ---------- «قريباً» (top-level upcoming) and the line-suggestions switch (Arrabha Library 1.3.0, 2026-12-11) ---------- */
+
+/** An announcement as Arrabha's translator app writes it: the fields of the library's catalog.py validate_upcoming. */
+const SOON = (id = 'next-game', extra = {}) => ({ id, name_ar: 'اللعبة القادمة', name_en: 'The Next Game', store: 'steam', appid: '7654321', note_ar: 'نعرّب القوائم والحوار الآن.', expected: '2027-02', ...extra });
+const withSoon = (items, f) => { const d = structuredClone(data); d.upcoming = items; if (f) f(d); return d; };
+
+test('the shipped catalog: upcoming is a list (empty is fine and hides «قريباً») and line_suggestions is 1', () => {
+  assert.ok(Array.isArray(data.upcoming), 'upcoming: a list');
+  assert.deepEqual(upcomingProblems(data), []);
+  assert.equal(data.line_suggestions, 1, 'the report page and the sync take suggestions of format 1');
+  const old = structuredClone(data); delete old.upcoming; delete old.line_suggestions;
+  assert.deepEqual(catalogProblems(old, { root: ROOT, base: data, schema }), [], 'both keys stay optional (a catalog without them is still valid)');
+});
+
+test('a catalog-only pull request that adds or removes «قريباً» items passes; ci-path takes the light path for it', async () => {
+  const { choosePath } = await import('../tools/ci-path.mjs');
+  assert.equal(choosePath(['data/arabic-games.json']), 'light', 'an upcoming-only change is checked by the catalog rules alone');
+  const { changedEntries } = await import('../tools/check-catalog-zips.mjs');
+  assert.deepEqual(changedEntries(withSoon([SOON()], d => { d.line_suggestions = 1; }), data), [], 'the light path\'s zip check has nothing to fetch for it');
+  const minimal = { id: 'gog-game', name_ar: 'لعبة', name_en: 'A Game', store: 'gog' };
+  for (const items of [[SOON()], [SOON(), minimal, SOON('epic-game', { store: 'epic', appid: '', epic_app: 'Fennec', gog_id: '', expected: '2027-03-15', note_ar: '' })], []])
+    assert.deepEqual(catalogProblems(withSoon(items), { root: ROOT, base: data, schema }), [], JSON.stringify(items));
+  assert.deepEqual(catalogProblems(withSoon(Array.from({ length: UPCOMING.max }, (_, i) => SOON('soon-' + i))), { root: ROOT, base: data, schema }), [], '200 items');
+});
+
+test('publishing a game that was «قريباً»: the same change must take it off upcoming', () => {
+  const both = withSoon([SOON('brand-new-game')], d => { d.games.push(NEW()); d.games.sort((a, b) => (a.id < b.id ? -1 : 1)); });
+  assert.match(catalogProblems(both, { root: ROOT, base: data, schema }).join(), /upcoming\[0\] brand-new-game: already published in games/);
+  const moved = withSoon([], d => { d.games.push(NEW()); d.games.sort((a, b) => (a.id < b.id ? -1 : 1)); });
+  assert.deepEqual(catalogProblems(moved, { root: ROOT, base: data, schema }), [], 'published and taken off: passes');
+  assert.match(upcomingProblems(withSoon([SOON(games[0].id)])).join(), /already published/, 'an id of a listed game');
+});
+
+test('invalid «قريباً» items fail, each as the library would skip it (rules) and the schema', () => {
+  const cases = {
+    'not an object': () => 'next-game',
+    'bad id': u => { u.id = 'Next_Game'; },
+    'id too long': u => { u.id = 'a'.repeat(65); },
+    'no name_ar': u => { delete u.name_ar; },
+    'blank name_en': u => { u.name_en = '   '; },
+    'name_en only of what Python strips': u => { u.name_en = '\u001c\u0085'; },
+    'name over 200': u => { u.name_ar = 'ج'.repeat(201); },
+    'unknown store': u => { u.store = 'itch'; },
+    'steam without appid': u => { delete u.appid; },
+    'appid not digits': u => { u.appid = '12a'; },
+    'appid of 11 digits': u => { u.appid = '12345678901'; },
+    'appid in Arabic-Indic digits': u => { u.appid = '١٢٣'; },
+    'note over 1000': u => { u.note_ar = 'ج'.repeat(1001); },
+    'note not text': u => { u.note_ar = 5; },
+    'expected a day only': u => { u.expected = 'next spring'; },
+    'expected with time': u => { u.expected = '2027-02-01T00:00'; },
+    'bad epic_app': u => { u.epic_app = 'a b'; },
+    'gog_id not digits': u => { u.store = 'gog'; u.appid = ''; u.gog_id = 'x1'; },
+  };
+  for (const [why, f] of Object.entries(cases)) {
+    let u = SOON(); const r = f(u); if (r !== undefined) u = r;
+    assert.ok(upcomingItemProblem(u), `${why}: the rules reject it`);
+    assert.ok(catalogProblems(withSoon([u]), { root: ROOT, base: data, schema }).length > 0, `${why}: the catalog fails`);
+  }
+  assert.match(upcomingProblems(withSoon([SOON(), SOON()])).join(), /id is used twice/);
+  assert.match(upcomingProblems(withSoon(Array.from({ length: UPCOMING.max + 1 }, (_, i) => SOON('soon-' + i)))).join(), /at most 200/);
+  assert.match(upcomingProblems(withSoon({ id: 'x' })).join(), /must be a list/);
+  assert.ok(validate(schema, withSoon([SOON('next-game', { zip_url: 'https://github.com/x/y/releases/download/t/a.zip' })])).length > 0, 'an announcement never carries a download (extra keys refused)');
+  for (const v of [0, 2, true, '1']) assert.ok(catalogProblems({ ...structuredClone(data), line_suggestions: v }, { root: ROOT, base: data, schema }).length > 0, `line_suggestions ${JSON.stringify(v)} fails`);
 });

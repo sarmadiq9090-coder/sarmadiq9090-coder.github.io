@@ -1,0 +1,49 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://fastkiwi.app/data/line-suggestions.schema.json",
+  "title": "FastKiwi: players' suggested corrections of localized game lines (format 1)",
+  "description": "data/line-suggestions.json, rebuilt every 6 hours by tools/sync-game-requests.mjs from the line reports that carry a suggestion (Arrabha Library 1.3.0, games/report-line/ with a #sv=1 fragment). PUBLIC, UNTRUSTED text: a translator reviews a suggestion against the line and applies it by hand, never automatically. games -> catalog id -> translation version -> 12-hex line id -> at most 3 suggestions, most suggested first. ar: the suggested Arabic (plain text, the rules of game-line-suggest.js); base: 8 hex of sha256 over the line's Arabic the player saw (which wording it replaces); why: the player's reason code or empty; count: how many (damped) players sent this text. Rules the schema cannot express (each text passes game-line-suggest.js unchanged, at most 200 lines per game) are checked by tests/game-requests.test.mjs.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["format", "updated", "games"],
+  "properties": {
+    "$schema": { "type": "string" },
+    "format": { "const": 1 },
+    "updated": { "type": ["string", "null"], "pattern": "^\\d{4}-\\d\\d-\\d\\d$", "description": "UTC date of the newest counted suggestion, or null when there is none." },
+    "games": {
+      "type": "object",
+      "propertyNames": { "pattern": "^[a-z0-9][a-z0-9-]{0,63}$" },
+      "additionalProperties": {
+        "type": "object",
+        "minProperties": 1,
+        "maxProperties": 10,
+        "propertyNames": { "pattern": "^(?=.{1,16}$)[0-9]+(\\.[0-9]+)*$" },
+        "additionalProperties": {
+          "type": "object",
+          "minProperties": 1,
+          "maxProperties": 200,
+          "propertyNames": { "pattern": "^[0-9a-f]{12}$" },
+          "additionalProperties": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 3,
+            "items": { "$ref": "#/$defs/suggestion" }
+          }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "suggestion": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["ar", "base", "why", "count"],
+      "properties": {
+        "ar": { "type": "string", "minLength": 1, "maxLength": 300 },
+        "base": { "type": "string", "pattern": "^[0-9a-f]{8}$" },
+        "why": { "enum": ["", "meaning", "grammar", "gender", "english", "context", "other"] },
+        "count": { "type": "integer", "minimum": 1 }
+      }
+    }
+  }
+}

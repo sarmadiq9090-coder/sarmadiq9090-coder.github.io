@@ -6,7 +6,10 @@
 //   schema data/arabic-games.schema.json (structure)
 //   keys   publisher public keys (raw), null = none; default: data/publisher-keys.json under root when it exists (tools/catalog-signatures.mjs)
 // The limits mirror the app's own parser (arrabha-library arrabha_library/catalog.py validate_entry): an entry the app would skip
-// silently must fail here instead.
+// silently must fail here instead. The same goes for the optional top-level `upcoming` list («قريباً», Arrabha Library 1.3.0,
+// catalog.py validate_upcoming / parse_upcoming): an item the app would skip fails, and so do two rules the app only tolerates
+// (more than 200 items: it reads the first 200; an id that is already a published entry: it hides the item), so a translator's
+// pull request that publishes a game must take it off `upcoming` in the same change.
 import fs from 'node:fs';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
@@ -19,6 +22,9 @@ export const ID_RE = /^[a-z0-9][a-z0-9-]{0,63}$/;
 export const VERSION_RE = /^[0-9A-Za-z][0-9A-Za-z.-]{0,15}$/;   // ≤ 40 in the app; ≤ 16 here so the rating page (games/rate/) accepts it
 export const DIGITS_RE = /^[0-9]{1,20}$/;
 export const SHA_RE = /^[0-9a-f]{64}$/;
+export const UPCOMING = { max: 200, note_ar: 1000, stores: ['steam', 'gog', 'epic', 'other'] };
+export const EXPECTED_RE = /^[0-9]{4}-[0-9]{2}(-[0-9]{2})?$/;   // YYYY-MM or YYYY-MM-DD
+export const EPIC_RE = /^[A-Za-z0-9._-]{1,100}$/;
 export const LIMITS = { name: 200, note_ar: 2000, quality_ar: 80, translator: 80, enable_ar: 1000, issue: 300, issues: 20, detect: 2, shots: 10, mirrors: 5, patches: 5, zip: 4 * 2 ** 30 };
 const ARABIC = /[؀-ۿ]/;
 const HOSTS = ['github.com', 'fastkiwi.app'];
@@ -126,6 +132,41 @@ export function entryProblems(g, root) {
   return out;
 }
 
+const cp = s => [...s].length;   // Python's len(): code points
+const pyBlank = s => !s.replace(/[\s\x1c-\x1f\x85]+/g, '');   // Python's str.strip() also strips U+001C-U+001F and U+0085
+
+/** The problems of one «قريباً» item, as catalog.py validate_upcoming judges it ('' when the app keeps it). */
+export function upcomingItemProblem(u) {
+  if (!u || typeof u !== 'object' || Array.isArray(u)) return 'not an object';
+  if (typeof u.id !== 'string' || !ID_RE.test(u.id)) return 'bad id (lowercase letters, digits and dashes, at most 64)';
+  for (const k of ['name_ar', 'name_en']) if (typeof u[k] !== 'string' || pyBlank(u[k]) || cp(u[k]) > LIMITS.name) return `bad ${k} (1-${LIMITS.name} characters)`;
+  if (!UPCOMING.stores.includes(u.store)) return 'store must be one of ' + UPCOMING.stores.join('/');
+  const appid = u.appid === undefined || u.appid === null ? '' : String(u.appid);
+  if ((u.store === 'steam' || appid) && !/^[0-9]{1,10}$/.test(appid)) return 'bad appid (digits, at most 10; required for steam)';
+  if (u.note_ar !== undefined && (typeof u.note_ar !== 'string' || cp(u.note_ar) > UPCOMING.note_ar)) return `bad note_ar (at most ${UPCOMING.note_ar} characters)`;
+  if (u.expected !== undefined && u.expected !== '' && (typeof u.expected !== 'string' || !EXPECTED_RE.test(u.expected))) return 'expected must be YYYY-MM or YYYY-MM-DD';
+  if (u.epic_app !== undefined && u.epic_app !== '' && (typeof u.epic_app !== 'string' || !EPIC_RE.test(u.epic_app))) return 'bad epic_app';
+  if (u.gog_id !== undefined && u.gog_id !== '' && !/^[0-9]{1,20}$/.test(String(u.gog_id))) return 'bad gog_id';
+  return '';
+}
+
+/** The top-level «قريباً» list: [] when absent; every item valid, unique ids, at most 200, none already published in `games`. */
+export function upcomingProblems(data) {
+  if (!data || typeof data !== 'object' || !('upcoming' in data)) return [];
+  const list = data.upcoming, out = [];
+  if (!Array.isArray(list)) return ['upcoming: must be a list (the app then shows no «قريباً» at all)'];
+  if (list.length > UPCOMING.max) out.push(`upcoming: ${list.length} items, at most ${UPCOMING.max} (the app reads only the first ${UPCOMING.max})`);
+  const games = new Set((Array.isArray(data.games) ? data.games : []).filter(g => g && typeof g.id === 'string').map(g => g.id)), seen = new Set();
+  list.forEach((u, i) => {
+    const id = u && typeof u.id === 'string' ? u.id : '?', w = upcomingItemProblem(u);
+    if (w) out.push(`upcoming[${i}] ${id}: ${w} (the app would skip it)`);
+    if (seen.has(id)) out.push(`upcoming[${i}] ${id}: id is used twice`);
+    seen.add(id);
+    if (games.has(id)) out.push(`upcoming[${i}] ${id}: already published in games (take it off upcoming in the same change)`);
+  });
+  return out;
+}
+
 /** An existing entry's file (zip_url, sha256, size) may change only together with its version. */
 export function baseProblems(data, base) {
   if (!base || !Array.isArray(base.games)) return [];
@@ -148,7 +189,8 @@ export function catalogProblems(data, { root, base = null, schema = null, keys }
     if (g) ids.add(g.id);
     out.push(...entryProblems(g, root));
   }
-  return out.concat(baseProblems(data, base));
+  if (data && 'line_suggestions' in data && data.line_suggestions !== 1) out.push('line_suggestions: 1 (the report page takes suggestions of format 1) or absent');
+  return out.concat(upcomingProblems(data), baseProblems(data, base));
 }
 
 /** The catalog at a git ref (default origin/main, or $CATALOG_BASE_REF), or null when git or the ref is not there. */
