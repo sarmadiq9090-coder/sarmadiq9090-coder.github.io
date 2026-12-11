@@ -1,9 +1,12 @@
 // Writes the translators pages (game-localizations/translators/ and ar/game-localizations/translators/) from data/arabic-games.json:
 // every published localization, grouped by the catalog's optional `translator` field (entries without it go in a last group).
 // Run after editing the catalog: node tools/translators-page.mjs
-// tests/arabic-games-data.test.mjs fails while a page differs from what this script would write. A catalog-only pull request
-// (Arrabha's «انشر») needs no hand step: site-qa.yml runs this script before the tests, and catalog-pages.yml commits the result
-// to main after the merge. A game whose page is not in this repo yet is listed without a link.
+// tests/arabic-games-data.test.mjs fails while a page differs from what this script would write. main is protected (pull request +
+// required check), so no workflow can commit these pages after a merge: the pull request that changes the catalog carries them.
+// The one exception is a catalog-only pull request (Arrabha's «انشر» / «أعلن أنها قادمة», Site QA's light path): site-qa.yml runs
+// this script before that path's tests, so it is green without a hand step, and the pages on main lag behind the catalog until the
+// next pull request, whose full path fails until whoever opens it runs this script. Meanwhile translators.js on the page draws the
+// list from the same-origin catalog when it differs. A game whose page is not in this repo yet is listed without a link.
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -125,7 +128,7 @@ export function render(catalog, lang, linked = hasPage) {
     <p class="lead">${t.lead}</p>
     <section class="dt" id="translators">
       <h2>${t.h2}</h2>
-      <div class="groups">${cards}</div>
+      <div class="groups" data-src="${up}data/arabic-games.json">${cards}</div>
     </section>
     <section class="dt">
       <p>${t.note}</p>
@@ -139,6 +142,7 @@ export function render(catalog, lang, linked = hasPage) {
   </div>
 </div>
 <script src="${up}fk.js" defer></script>
+<script src="${up}translators.js" defer></script>
 </body>
 </html>
 `;

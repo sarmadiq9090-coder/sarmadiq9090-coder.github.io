@@ -56,10 +56,14 @@ jobs:
           # tests/arabic-games-data.test.mjs: an existing entry's file may change only with a new version, compared with this
           if [ -n "$base" ]; then echo "CATALOG_BASE_REF=$base" >> "$GITHUB_ENV"; else echo "no base catalog: the version-bump rule is skipped"; fi
 
-      - name: Pages written from the catalog (a catalog-only pull request needs no hand step; catalog-pages.yml commits them on main)
+      # ---------- light path: catalog only ----------
+      # A catalog-only change (Arrabha's «انشر» / «أعلن أنها قادمة») does not carry the translators pages: they are written here
+      # for its tests only. Nothing commits them afterwards (main is protected); the next full-path change must carry them, and
+      # translators.js shows the current list meanwhile. The full path does NOT rewrite them, so a stale page fails it.
+      - name: Pages written from the catalog (light path only)
+        if: steps.path.outputs.path == 'light'
         run: node tools/translators-page.mjs
 
-      # ---------- light path: catalog only ----------
       - name: Catalog rules (schema, every entry, hosts, version bumps, generated pages)
         if: steps.path.outputs.path == 'light'
         run: node --test tests/arabic-games-data.test.mjs tests/ci-path.test.mjs

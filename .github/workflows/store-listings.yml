@@ -1,7 +1,10 @@
-# Daily: check the app-store listings in data/listings.json (Uptodown, APKPure, F-Droid, IzzyOnDroid) and show each one's
-# button beside the direct APK download only while its page is live and names our package. Commits straight to main only when
-# a listing changed state (data/listings.json and the hidden attribute on the matching buttons; nothing else is touched).
-name: Sync store listings
+# Daily: check the app-store listings in data/listings.json (Uptodown, APKPure, F-Droid, IzzyOnDroid). A store's button beside the
+# direct APK download is shown only while its page is live and names our package. READ-ONLY: main is protected (pull request +
+# required check "qa"), so this workflow can no longer commit the change. When a listing changed state the run FAILS and says which
+# one; it lands by hand: on a claude/* branch from main set that listing's "live" in data/listings.json, run
+# `node tools/sync-listings.mjs --offline` (re-applies the file to the pages, no network) and open a pull request. The buttons stay
+# static HTML: visitors' browsers contact no store and no other site to show or hide them.
+name: Check store listings
 
 on:
   schedule:
@@ -9,35 +12,40 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: write
+  contents: read
 
 concurrency:
   group: store-listings
   cancel-in-progress: false
 
 jobs:
-  sync:
+  check:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: main
+          persist-credentials: false
 
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: 22
 
-      - name: Check the listings and update the buttons
+      - name: Check the listings (in this checkout only)
         run: node tools/sync-listings.mjs
 
-      - name: Commit and push if a listing changed
+      - name: Fail with the listings that changed state (nothing is pushed)
         run: |
-          git add -A data/listings.json '*.html'
-          if git diff --cached --quiet; then echo "Nothing changed."; exit 0; fi
-          git diff --cached --stat
-          git config user.name 'github-actions[bot]'
-          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git commit -m "Update app-store listing buttons" -m "Automatic: tools/sync-listings.mjs found a listing that went live or was removed."
-          git pull --rebase origin main
-          git push origin HEAD:main
+          if git diff --quiet -- data/listings.json '*.html'; then echo "No listing changed state."; exit 0; fi
+          git diff --stat -- data/listings.json '*.html'
+          changed="$(node -e '
+            const fs = require("fs"), cp = require("child_process");
+            const now = JSON.parse(fs.readFileSync("data/listings.json", "utf8")).listings;
+            const was = JSON.parse(cp.execFileSync("git", ["show", "HEAD:data/listings.json"], { encoding: "utf8" })).listings;
+            console.log(now.filter(l => { const w = was.find(x => x.id === l.id); return !w || w.live !== l.live; }).map(l => `${l.id}: live ${l.live}`).join(", "));
+          ')"
+          msg="Store listings changed state: ${changed}. To land it: on a claude/* branch from main set live in data/listings.json as listed, run node tools/sync-listings.mjs --offline, and open a pull request."
+          echo "::error title=Store listing changed::$msg"
+          { echo "### Store listing changed"; echo; echo "$msg"; } >> "$GITHUB_STEP_SUMMARY"
+          exit 1

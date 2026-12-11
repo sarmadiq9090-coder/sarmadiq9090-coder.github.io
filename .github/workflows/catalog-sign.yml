@@ -1,9 +1,16 @@
 # On every main push that changes data/arabic-games.json: sign the exact bytes with the Ed25519 key in the secret
-# CATALOG_SIGNING_KEY (the app's tools/catalog_key.py, from sarmadiq9090-coder/arrabha-library main) and, if the
-# signature changed, commit data/arabic-games.json.sig straight to main (a data-only bot commit, like game-requests.yml).
-# Skips with a notice until the owner adds the secret, and until tools/catalog_key.py is on the app's main.
-# No loop: the bot commit touches only the .sig, which the path filter below does not match (and a push made with
-# GITHUB_TOKEN starts no workflow anyway).
+# CATALOG_SIGNING_KEY (the app's tools/catalog_key.py, from sarmadiq9090-coder/arrabha-library main) and publish the PAIR,
+# data/arabic-games.json and data/arabic-games.json.sig, on the branch catalog-signed (NOT main: main is protected, pull
+# request + required check, and this workflow never writes it).
+# The pair is one parentless commit, force-pushed (no history), holding ONLY those two files and a README: the catalog is the
+# blob of the main commit this run checked out, and the .sig signs exactly those bytes (checked before anything is pushed), so a
+# reader that takes both files from
+#   https://raw.githubusercontent.com/<this repository>/catalog-signed/data/<file>
+# never gets a signature of another catalog. Never mix this .sig with the catalog served by fastkiwi.app (main), which can be
+# newer. A branch of its own (not game-data): another workflow, trigger and concurrency group, so neither publish can drop the
+# other's files or race its lease. No change, no push; a missing branch is created.
+# Skips with a notice until the owner adds the secret, and until tools/catalog_key.py is on the app's main. The key stays in
+# the signing step's environment only; it is never printed, written to a file or moved.
 name: Sign the game catalog
 
 on:
@@ -14,8 +21,7 @@ on:
       - data/arabic-games.json
   workflow_dispatch:
 
-permissions:
-  contents: write
+permissions: {}
 
 concurrency:
   group: catalog-sign
@@ -25,6 +31,10 @@ jobs:
   sign:
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    permissions:
+      contents: write # push the catalog-signed branch only (this job never pushes main)
+    env:
+      SIG_BRANCH: catalog-signed
     steps:
       - name: Is the signing key configured?
         id: key
@@ -75,19 +85,43 @@ jobs:
           PYTHONDONTWRITEBYTECODE: '1'
         run: python app/tools/catalog_key.py sign data/arabic-games.json
 
-      - name: Commit and push if the signature changed
+      - name: Publish the catalog and its signature on the catalog-signed branch, if they changed
         if: steps.tool.outputs.present == 'true'
         run: |
-          git add data/arabic-games.json.sig
-          if git diff --cached --quiet; then echo "Nothing changed."; exit 0; fi
-          git diff --cached --stat
-          signed="$(git hash-object data/arabic-games.json)"
-          git config user.name 'github-actions[bot]'
-          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git commit -m "Sign the game catalog" -m "Automatic: data/arabic-games.json.sig = Ed25519 signature of data/arabic-games.json (catalog-sign.yml)."
-          git pull --rebase origin main
-          if [ "$(git hash-object data/arabic-games.json)" != "$signed" ]; then
-            echo "::notice title=Catalog not signed::data/arabic-games.json changed on main meanwhile; the run for that push signs it."
-            exit 0
+          CATALOG=data/arabic-games.json
+          SIG=data/arabic-games.json.sig
+          # the signed bytes ARE the catalog of the main commit checked out: the pair always comes from one commit
+          blob="$(git rev-parse "HEAD:$CATALOG")"
+          if [ "$(git hash-object --no-filters -- "$CATALOG")" != "$blob" ]; then
+            echo "::error::$CATALOG in the work tree is not the committed catalog; nothing published."; exit 1
           fi
-          git push origin HEAD:main
+          if [ ! -s "$SIG" ]; then echo "::error::no $SIG was written; nothing published."; exit 1; fi
+          # the branch as it is now (empty on the first run: the push below creates it)
+          old=""
+          if git ls-remote --exit-code --heads origin "refs/heads/$SIG_BRANCH" >/dev/null; then
+            git fetch --no-tags --depth=1 origin "refs/heads/$SIG_BRANCH"
+            old="$(git rev-parse FETCH_HEAD)"
+          else
+            rc=$?; if [ "$rc" -ne 2 ]; then echo "::error::Could not read the $SIG_BRANCH branch (git ls-remote exit $rc)."; exit 1; fi
+          fi
+          # the new tree: README.md + the pair, nothing else (a separate index: main's checkout is not touched)
+          export GIT_INDEX_FILE="$RUNNER_TEMP/catalog-signed.index"
+          rm -f "$GIT_INDEX_FILE"
+          readme="$RUNNER_TEMP/catalog-signed-README.md"
+          printf '%s\n' '# catalog-signed (generated)' '' \
+            'Written by .github/workflows/catalog-sign.yml on main: data/arabic-games.json is the catalog of one main commit and' \
+            'data/arabic-games.json.sig its Ed25519 signature (tools/catalog_key.py of Arrabha Library). Read BOTH files from this' \
+            'branch; never check this signature against another copy of the catalog. Do not edit or open pull requests here.' > "$readme"
+          git update-index --add --cacheinfo "100644,$(git hash-object -w -- "$readme"),README.md"
+          git update-index --add --cacheinfo "100644,$blob,$CATALOG"
+          git update-index --add --cacheinfo "100644,$(git hash-object -w --no-filters -- "$SIG"),$SIG"
+          tree="$(git write-tree)"
+          if [ -n "$old" ] && [ "$(git rev-parse "$old^{tree}")" = "$tree" ]; then
+            echo "Nothing changed."; exit 0
+          fi
+          export GIT_AUTHOR_NAME='github-actions[bot]' GIT_AUTHOR_EMAIL='41898282+github-actions[bot]@users.noreply.github.com'
+          export GIT_COMMITTER_NAME="$GIT_AUTHOR_NAME" GIT_COMMITTER_EMAIL="$GIT_AUTHOR_EMAIL"
+          commit="$(git commit-tree "$tree" -m "Signed game catalog" \
+            -m "Automatic: $CATALOG of main $(git rev-parse HEAD) and its Ed25519 signature (catalog-sign.yml). One parentless commit: this branch keeps no history.")"
+          git diff --stat "${old:-4b825dc642cb6eb9a060e54bf8d69288fbee4904}" "$commit" || true
+          git push --force-with-lease="refs/heads/$SIG_BRANCH:$old" origin "$commit:refs/heads/$SIG_BRANCH"

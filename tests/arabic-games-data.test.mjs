@@ -168,7 +168,7 @@ test('arrabha:// links: only arrabha://game/<catalog id>, only on that game\'s p
 });
 
 test('the translators pages are what tools/translators-page.mjs writes from this catalog', async () => {
-  const { render, groups, PAGE_PATHS } = await import('../tools/translators-page.mjs');   // CI regenerates them first (site-qa.yml)
+  const { render, groups, PAGE_PATHS } = await import('../tools/translators-page.mjs');   // regenerated first on Site QA's light path only (site-qa.yml)
   for (const lang of ['en', 'ar']) assert.equal(rd(PAGE_PATHS[lang].slice(1) + 'index.html'), render(data, lang), `${PAGE_PATHS[lang]} is up to date: run node tools/translators-page.mjs`);
   /* grouping: named translators A→Z, the entries without one last, catalog order inside a group; names are escaped */
   const d = structuredClone(data);
@@ -180,6 +180,92 @@ test('the translators pages are what tools/translators-page.mjs writes from this
   const html = render(d, 'ar');
   assert.ok(html.includes('Ali &lt;b&gt;') && !html.includes('Ali <b>'), 'translator names are escaped');
   assert.ok(html.includes('لم يُذكر اسم المعرّب') && render(d, 'en').includes('Translator not named'), 'the unnamed group heading in both languages');
+});
+
+/* translators.js: the page's list drawn again from the same-origin catalog when it differs, exactly like the generator */
+const unesc = s => s.replace(/&quot;/g, '"').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&');
+/** The groups of a translators page's HTML: [{t, h, count, games: [{id, href, lang, name}]}]. */
+function htmlGroups(html) {
+  return [...html.matchAll(/<div class="group" data-translator="([^"]*)" style="--r:[^"]*"><span class="tape [a-z]+"><\/span><h3>(.*?)<\/h3><p class="hand">(.*?)<\/p><ul class="ticks">(.*?)<\/ul><\/div>/g)].map(m => ({
+    t: unesc(m[1]), h: unesc(m[2].replace(/<\/?bdi>/g, '')), count: m[3],
+    games: [...m[4].matchAll(/<li><(a|span)(?: href="([^"]*)")? data-game="([^"]*)"( lang="en")?><bdi>(.*?)<\/bdi><\/\1><\/li>/g)].map(x => ({ id: unesc(x[3]), href: x[2] ? unesc(x[2]) : null, lang: x[4] ? 'en' : null, name: unesc(x[5]) }))
+  }));
+}
+function fakeEl(tag) {
+  const e = { tag, attrs: {}, children: [], className: '', style: { props: {}, setProperty(k, v) { this.props[k] = v; } },
+    setAttribute(k, v) { this.attrs[k] = String(v); }, getAttribute(k) { return k in this.attrs ? this.attrs[k] : null; },
+    appendChild(c) { this.children.push(c); return c; },
+    querySelectorAll(sel) {
+      const want = { '[data-translator]': c => 'data-translator' in c.attrs, '[data-game]': c => 'data-game' in c.attrs, 'a[data-game]': c => c.tag === 'a' && 'data-game' in c.attrs }[sel];
+      if (!want) throw new Error('selector ' + sel);
+      const out = [], walk = n => n.children.forEach(c => { if (want(c)) out.push(c); walk(c); }); walk(this); return out;
+    } };
+  Object.defineProperty(e, 'textContent', { get() { return e._t !== undefined ? e._t : e.children.map(c => c.textContent).join(''); }, set(v) { e.children = []; e._t = v === '' ? undefined : String(v); } });
+  return e;
+}
+/** A fake .groups box holding these groups, as the static page has them. */
+function fakeBox(gs) {
+  const box = fakeEl('div'); box.attrs['data-src'] = '../../data/arabic-games.json';
+  for (const g of gs) {
+    const card = box.appendChild(fakeEl('div')); card.attrs['data-translator'] = g.t;
+    card.appendChild(fakeEl('h3')).textContent = g.h; card.appendChild(fakeEl('p')).textContent = g.count;
+    const ul = card.appendChild(fakeEl('ul'));
+    for (const x of g.games) {
+      const it = ul.appendChild(fakeEl('li')).appendChild(fakeEl(x.href ? 'a' : 'span'));
+      if (x.href) it.attrs.href = x.href; it.attrs['data-game'] = x.id; if (x.lang) it.attrs.lang = x.lang;
+      it.appendChild(fakeEl('bdi')).textContent = x.name;
+    }
+  }
+  return box;
+}
+const boxGroups = box => box.children.map(c => {
+  const [h, p, ul] = c.children.filter(x => x.tag !== 'span');
+  return { t: c.attrs['data-translator'], h: h.textContent, count: p.textContent, games: ul.children.map(li => { const it = li.children[0];
+    return { id: it.attrs['data-game'], href: it.tag === 'a' ? it.attrs.href : null, lang: it.attrs.lang || null, name: it.textContent }; }) };
+});
+async function runTranslatorsJs(lang, box, answer) {
+  const vm = await import('node:vm');
+  const src = fs.readFileSync(path.join(ROOT, 'translators.js'), 'utf8'), calls = [];
+  const fetch = (url, opts) => { calls.push([url, opts]); if (!answer) return Promise.reject(new TypeError('Failed to fetch'));
+    return Promise.resolve({ ok: answer.status === 200, status: answer.status, json: () => Promise.resolve().then(() => JSON.parse(answer.body)) }); };
+  const document = { documentElement: { lang }, createElement: fakeEl, querySelector: sel => sel === '.groups[data-src]' ? box : null };
+  vm.runInNewContext(src, { document, fetch, JSON, Array, Object });
+  for (let i = 0; i < 20; i++) await new Promise(r => setImmediate(r));
+  return calls;
+}
+
+test('translators.js: redraws the list from the same-origin catalog only when it differs, like the generator; known links kept; text only', async () => {
+  const { render } = await import('../tools/translators-page.mjs');
+  const js = fs.readFileSync(path.join(ROOT, 'translators.js'), 'utf8');
+  assert.doesNotMatch(js, /innerHTML|outerHTML|insertAdjacentHTML|document\.write|https?:\/\//, 'text only, nothing off-site');
+  for (const lang of ['en', 'ar']) {
+    const page = htmlGroups(render(data, lang));
+    assert.ok(page.length && page.flatMap(g => g.games).length === data.games.length, `${lang}: the parser reads every game of the page`);
+    /* the same catalog: nothing is redrawn */
+    let box = fakeBox(page); const before = box.children.slice();
+    const calls = await runTranslatorsJs(lang, box, { status: 200, body: JSON.stringify(data) });
+    assert.deepEqual(calls.map(c => c[0]), ['../../data/arabic-games.json'], 'one request: the data-src path (same origin)');
+    assert.equal(calls[0][1].credentials, 'same-origin');
+    assert.ok(box.children.length === before.length && box.children.every((c, i) => c === before[i]), `${lang}: an up-to-date page is left alone`);
+    /* a newer catalog (a «انشر» merge): new translators, a new game, a hostile name; drawn exactly as the generator would write it */
+    const d = withEntry({ ...NEW(), translator: 'Ali <b>"x"</b>', name_en: 'New <img src=x onerror=1>' }, x => { x.games[0].translator = 'Zed'; x.games[2].translator = 'Zed'; });
+    box = fakeBox(page);
+    await runTranslatorsJs(lang, box, { status: 200, body: JSON.stringify(d) });
+    assert.deepEqual(boxGroups(box), htmlGroups(render(d, lang)), `${lang}: the redrawn list is the generator's list for the new catalog`);
+    assert.ok(boxGroups(box).flatMap(g => g.games).some(g => g.id === 'brand-new-game' && g.href === null), `${lang}: a game the page did not list is shown without a link`);
+    /* offline, 404, not JSON, wrong shape, an empty list: the static list stays */
+    for (const [why, a] of [['offline', null], ['404', { status: 404, body: 'Not Found' }], ['not JSON', { status: 200, body: '<html>' }],
+      ['wrong shape', { status: 200, body: '{"games":{}}' }], ['null', { status: 200, body: 'null' }], ['no games', { status: 200, body: '{"games":[]}' }]]) {
+      box = fakeBox(page); const kept = box.children.slice();
+      await runTranslatorsJs(lang, box, a);
+      assert.ok(box.children.length === kept.length && box.children.every((c, i) => c === kept[i]), `${lang} ${why}: the static list stays`);
+    }
+  }
+  for (const p of ['game-localizations/translators/index.html', 'ar/game-localizations/translators/index.html']) {
+    const h = rd(p);
+    assert.match(h, /<div class="groups" data-src="(\.\.\/)+data\/arabic-games\.json">/, `${p}: data-src is the same-origin catalog`);
+    assert.match(h, /<script src="(\.\.\/)+translators\.js" defer><\/script>/, `${p}: loads translators.js`);
+  }
 });
 
 /* ---------- what «انشر» adds for a new version (2026-12-11): changes_ar, patches (library patch format 1), publisher signatures ---------- */
