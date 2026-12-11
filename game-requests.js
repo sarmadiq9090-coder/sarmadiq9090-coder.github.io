@@ -1,6 +1,8 @@
 /* FastKiwi game localization requests (games/requests/ and ar/games/requests/).
-   - The list: same-origin fetch of data/game-requests.json (rebuilt every 6 hours by .github/workflows/game-requests.yml); every value is set with
-     textContent, so a request can never inject markup or a link.
+   - The list: data/game-requests.json as published on the site repository's game-data branch (rebuilt every 6 hours by
+     .github/workflows/game-requests.yml; raw.githubusercontent.com, CORS *, cached there for about 5 minutes; no cookies, no referrer),
+     and the same-origin copy (frozen on main: the fallback) when that fails, is not JSON or is not {requests: [...]}. Both are untrusted:
+     every value is set with textContent, so a request can never inject markup or a link.
    - The form: on submit only, one POST (no-cors, urlencoded) to the FastKiwi Google Form. Nothing is loaded from Google when the page opens.
    - ?name= / ?note= in the page address fill the form in (the app's «اطلب تعريب لعبة»); nothing is sent until the visitor presses the button.
    - Privacy (the form's answers sheet is public): before sending, the note loses links, e-mail addresses, @handles and phone-like
@@ -67,8 +69,19 @@
       li.appendChild(body); list.appendChild(li);
     });
   }
+  var LIVE = 'https://raw.githubusercontent.com/sarmadiq9090-coder/sarmadiq9090-coder.github.io/game-data/data/game-requests.json';
+  function getList(url, opts) {
+    var ctl = typeof AbortController === 'function' ? new AbortController() : null, t = ctl ? setTimeout(function () { ctl.abort(); }, 8000) : 0;
+    opts.cache = 'no-cache'; if (ctl) opts.signal = ctl.signal;
+    return fetch(url, opts).then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); }).then(function (d) {
+      clearTimeout(t);
+      if (!d || typeof d !== 'object' || !Array.isArray(d.requests)) throw new Error('not a requests list');
+      return d;
+    }, function (e) { clearTimeout(t); throw e; });
+  }
   if (list && emptyEl) {
-    fetch(list.getAttribute('data-src'), { cache: 'no-cache' }).then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
+    getList(LIVE, { mode: 'cors', credentials: 'omit', referrerPolicy: 'no-referrer' })
+      .catch(function () { return getList(list.getAttribute('data-src'), {}); })
       .then(render).catch(function () { emptyEl.hidden = false; emptyEl.textContent = T.loadFail; });
   }
 

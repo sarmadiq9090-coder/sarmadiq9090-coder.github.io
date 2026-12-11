@@ -9,8 +9,9 @@
 // owner's blocklist tools/suggestion-blocklist.txt). Rating and line-report rows never appear in the requests list.
 // Node >= 22, no dependencies.
 // Usage: node tools/sync-game-requests.mjs [--root <site dir>] [--file <responses.csv>] [--url <csv url>]
-//        node tools/sync-game-requests.mjs --block <game id> <version> <line id> <n>   (prints the blocklist line for the n-th
-//          suggestion of that line in data/line-suggestions.json: the safe way, no shell quoting of the text)
+//        node tools/sync-game-requests.mjs --block <game id> <version> <line id> <n> [--suggestions <file>]   (prints the blocklist
+//          line for the n-th suggestion of that line in data/line-suggestions.json: the safe way, no shell quoting of the text;
+//          --suggestions: the published copy, `git show origin/game-data:data/line-suggestions.json`, as main's copy is frozen)
 //        node tools/sync-game-requests.mjs --block-hash '<suggested text>'   (the same from the text; single quotes, as $ and ` expand in "...")
 //   --file reads a local CSV instead of fetching (tests, offline use). GAME_REQUESTS_CSV_URL overrides the default URL.
 // Nothing is written when the fetch fails, and the file is only rewritten when its content changes (the output has no
@@ -472,11 +473,14 @@ function writeIfChanged(file, out) {
 async function main() {
   const args = process.argv.slice(2), opt = k => { const i = args.indexOf(k); return i >= 0 ? args[i + 1] : undefined; };
   if (args.includes('--block')) {           // the blocklist line of a published suggestion, picked by game, version, line and position
+    // --suggestions <file>: the PUBLISHED copy (git show origin/game-data:data/line-suggestions.json > file); without it, the
+    // root's data/line-suggestions.json, which on main is a frozen seed (the sync publishes on the game-data branch)
     const i = args.indexOf('--block'), [gid, v, l, n] = args.slice(i + 1, i + 5);
     const r = path.resolve(opt('--root') || path.join(path.dirname(fileURLToPath(import.meta.url)), '..'));
+    const from = opt('--suggestions') ? path.resolve(opt('--suggestions')) : path.join(r, 'data', 'line-suggestions.json');
     let s;
-    try { s = JSON.parse(fs.readFileSync(path.join(r, 'data', 'line-suggestions.json'), 'utf8')).games?.[gid]?.[v]?.[l]?.[(+n || 1) - 1]; } catch { s = null; }
-    if (!s || typeof s.ar !== 'string') { console.error('sync-game-requests: no such suggestion (usage: --block <game id> <version> <line id> <n, from 1>)'); process.exit(1); }
+    try { s = JSON.parse(fs.readFileSync(from, 'utf8')).games?.[gid]?.[v]?.[l]?.[(+n || 1) - 1]; } catch { s = null; }
+    if (!s || typeof s.ar !== 'string') { console.error('sync-game-requests: no such suggestion (usage: --block <game id> <version> <line id> <n, from 1> [--suggestions <published copy>])'); process.exit(1); }
     console.log(`${blockKey(s.ar)}  # ${new Date().toISOString().slice(0, 10)} ${gid} ${v} ${l}`); return;
   }
   if (args.includes('--block-hash')) {     // the blocklist line that removes a suggested text for good (also respaced or re-vowelled copies)

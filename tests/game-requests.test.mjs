@@ -388,6 +388,11 @@ test('the blocklist (hashes only, folded) and the deny-list remove a suggestion 
     const run = (...a) => execFileSync(process.execPath, ['tools/sync-game-requests.mjs', '--root', root2, '--block', ...a], { cwd: fileURLToPath(new URL('..', import.meta.url)), encoding: 'utf8' });
     assert.match(run('cat-mail-co', '1.01.03', L1, '2'), new RegExp('^' + blockKey(tricky) + '  # \\d{4}-\\d\\d-\\d\\d cat-mail-co 1\\.01\\.03 ' + L1 + '\\n$'));
     assert.throws(() => run('cat-mail-co', '1.01.03', L1, '3'), 'no such suggestion: exit 1');
+    /* --suggestions: the published copy (main's is a frozen seed), read instead of the root's */
+    const pub = path.join(root2, 'published.json');
+    fs.writeFileSync(pub, JSON.stringify({ format: 1, updated: '2026-12-12', games: { 'cat-mail-co': { '1.01.03': { [L1]: [{ ar: tricky, base: B1, why: '', count: 3 }] } } } }));
+    assert.match(run('cat-mail-co', '1.01.03', L1, '1', '--suggestions', pub), new RegExp('^' + blockKey(tricky) + '  # '));
+    assert.throws(() => run('cat-mail-co', '1.01.03', L1, '2', '--suggestions', pub), 'the published copy has one suggestion there');
     assert.deepEqual([...loadSuggestionBlocklist(path.join(root2, 'none'))], []);
   } finally { fs.rmSync(root2, { recursive: true, force: true }); }
 });
@@ -490,4 +495,107 @@ test('buildLineSuggestionsJson from a hostile CSV: valid rows only, deterministi
     assert.ok(n <= MAX_LINES_PER_GAME, `${id}: at most ${MAX_LINES_PER_GAME} lines`);
   }
   if (!Object.keys(shipped.games).length) assert.equal(fs.readFileSync(path.join(root, 'data', 'line-suggestions.json'), 'utf8').replace(/\r\n/g, '\n'), buildLineSuggestionsJson('Timestamp,Game,Note\n', vers));
+});
+
+/* ---------- where the data is published: the game-data branch (main is protected and only keeps a frozen copy) ---------- */
+const WF = () => fs.readFileSync(new URL('../.github/workflows/game-requests.yml', import.meta.url), 'utf8').replace(/\r\n/g, '\n');
+const FOUR = ['data/game-requests.json', 'data/ratings.json', 'data/line-reports.json', 'data/line-suggestions.json'];
+const LIVE_BASE = 'https://raw.githubusercontent.com/sarmadiq9090-coder/sarmadiq9090-coder.github.io/game-data/';
+
+test('game-requests.yml: publishes the four files on game-data only, after their tests; never main, no pull request, least privilege', () => {
+  const y = WF();
+  assert.match(y, /^permissions: \{\}$/m, 'no default permissions');
+  const job = y.slice(y.indexOf('\n  sync:'));
+  assert.match(job, /\n {4}permissions:\n {6}contents: write[^\n]*\n {4}env:/, 'the job asks for contents: write and nothing else');
+  assert.doesNotMatch(y, /pull-requests:|actions:|checks:|pages:|id-token:/, 'no other permission');
+  assert.doesNotMatch(y, /\bgh (pr|workflow|api)\b|--admin|secrets\./, 'no pull request, dispatch, API call, bypass or secret');
+  assert.doesNotMatch(y, /HEAD:main|refs\/heads\/main|git push(?![^\n]*refs\/heads\/\$DATA_BRANCH)/, 'the only push goes to the data branch');
+  assert.match(y, /DATA_BRANCH: game-data\n/);
+  assert.match(y, /\n {2}group: game-requests\n {2}cancel-in-progress: false\n/, 'one sync at a time');
+  assert.match(y, /paths:\n {6}- tools\/suggestion-blocklist\.txt\n {6}- tools\/request-denylist\.txt\n/, 'a blocklist or deny-list change runs it at once');
+  assert.match(y, /FILES=\(data\/game-requests\.json data\/ratings\.json data\/line-reports\.json data\/line-suggestions\.json\)/);
+  for (const f of FOUR) assert.ok(y.includes(f), f);
+  const sync = y.indexOf('run: node tools/sync-game-requests.mjs\n'), check = y.indexOf('run: node --test tests/game-requests.test.mjs\n'), pub = y.indexOf('- name: Publish');
+  assert.ok(sync > 0 && check > sync && pub > check, 'sync, then the schema and shape tests, then publish (a failed test stops the job)');
+  assert.match(y, /export GIT_INDEX_FILE="\$RUNNER_TEMP\/game-data\.index"/, 'the branch tree is built apart from main\'s checkout');
+  assert.match(y, /git update-index --add --cacheinfo "100644,\$h,README\.md"/);
+  assert.match(y, /git update-index --add --cacheinfo "100644,\$h,\$f"/);
+  assert.match(y, /\[ "\$\(git rev-parse "\$old\^\{tree\}"\)" = "\$tree" \]; then\n\s+echo "Nothing changed\."; exit 0/, 'no change, no push');
+  assert.match(y, /commit="\$\(git commit-tree "\$tree" -m /, 'one parentless commit (no -p: no history of removed suggestions)');
+  assert.doesNotMatch(y, /commit-tree[^\n]* -p /);
+  assert.match(y, /git push --force-with-lease="refs\/heads\/\$DATA_BRANCH:\$old" origin "\$commit:refs\/heads\/\$DATA_BRANCH"/);
+  assert.match(y, /git ls-remote --exit-code --heads origin "refs\/heads\/\$DATA_BRANCH"[\s\S]*?"\$rc" -ne 2/, 'a missing branch (exit 2) is created; any other error stops');
+});
+
+test('the publish step of game-requests.yml, run against a local remote: creates game-data, then pushes only on change, one parentless commit', { skip: process.platform === 'win32' && !process.env.SHELL ? 'needs bash' : false }, () => {
+  const y = WF(), at = y.indexOf('- name: Publish'), body = y.slice(y.indexOf('run: |\n', at) + 8).split('\n').map(l => l.replace(/^ {10}/, '')).join('\n');
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'site-gd-')), git = (cwd, ...a) => execFileSync('git', a, { cwd, encoding: 'utf8' }).trim();
+  try {
+    const remote = path.join(tmp, 'remote.git'), work = path.join(tmp, 'work');
+    git(tmp, 'init', '-q', '--bare', remote); git(tmp, 'init', '-q', work);
+    git(work, 'config', 'user.email', 't@t'); git(work, 'config', 'user.name', 't'); git(work, 'config', 'core.autocrlf', 'false');
+    fs.mkdirSync(path.join(work, 'data'));
+    const put = v => { for (const f of FOUR) fs.writeFileSync(path.join(work, f), JSON.stringify({ f, v }) + '\n'); };
+    put(1); fs.writeFileSync(path.join(work, 'index.html'), 'site');
+    git(work, 'add', '-A'); git(work, 'commit', '-qm', 'main'); git(work, 'remote', 'add', 'origin', remote); git(work, 'push', '-q', 'origin', 'HEAD:refs/heads/main');
+    const script = path.join(tmp, 'publish.sh'); fs.writeFileSync(script, 'set -eo pipefail\n' + body);
+    const run = () => execFileSync('bash', [script], { cwd: work, encoding: 'utf8', env: { ...process.env, DATA_BRANCH: 'game-data', RUNNER_TEMP: tmp, GITHUB_SHA: 'abc' } });
+    run();
+    const c1 = git(remote, 'rev-parse', 'game-data');
+    assert.deepEqual(git(remote, 'ls-tree', '-r', '--name-only', c1).split('\n').sort(), ['README.md', ...FOUR].sort(), 'only the four files and a README');
+    assert.equal(git(remote, 'rev-list', '--count', c1), '1', 'parentless');
+    assert.equal(git(remote, 'show', `${c1}:data/ratings.json`), JSON.stringify({ f: 'data/ratings.json', v: 1 }));
+    assert.match(run(), /Nothing changed\./); assert.equal(git(remote, 'rev-parse', 'game-data'), c1, 'no change, no push');
+    put(2); run();
+    const c2 = git(remote, 'rev-parse', 'game-data');
+    assert.notEqual(c2, c1); assert.equal(git(remote, 'rev-list', '--count', c2), '1', 'still one commit: the old data is gone');
+    assert.equal(git(remote, 'show', `${c2}:data/line-suggestions.json`), JSON.stringify({ f: 'data/line-suggestions.json', v: 2 }));
+    assert.equal(git(remote, 'rev-parse', 'main'), git(work, 'rev-parse', 'HEAD'), 'main untouched');
+    assert.deepEqual(git(work, 'status', '--porcelain').split('\n').map(l => l.trim()).sort(), FOUR.map(f => `M ${f}`).sort(), 'main\'s checkout and index untouched');
+  } finally { fs.rmSync(tmp, { recursive: true, force: true }); }
+});
+
+/* the requests page's reader (game-requests.js) in a tiny fake page: the published copy first, the same-origin one when it fails */
+async function runRequestsPage(answers) {
+  const vm = await import('node:vm');
+  const src = fs.readFileSync(new URL('../game-requests.js', import.meta.url), 'utf8');
+  const mk = () => { const e = { children: [], style: { setProperty() {} }, attrs: {}, hidden: true, textContent: '', className: '',
+    setAttribute(k, v) { this.attrs[k] = v; }, getAttribute(k) { return this.attrs[k]; }, appendChild(c) { this.children.push(c); return c; } };
+    Object.defineProperty(e, 'textContent', { get() { return this._t || ''; }, set(v) { this._t = v; if (v === '') this.children = []; } }); return e; };
+  const list = mk(), empty = mk(); list.attrs['data-src'] = '../../data/game-requests.json';
+  const calls = [];
+  const fetch = (url, opts) => { calls.push({ url, opts: { ...opts, signal: undefined } }); const a = answers[url];
+    if (!a) return Promise.reject(new TypeError('Failed to fetch'));
+    return Promise.resolve({ ok: a.status === 200, status: a.status, json: () => Promise.resolve().then(() => JSON.parse(a.body)) }); };
+  const document = { documentElement: { lang: 'en' }, createElement: mk, getElementById: id => ({ 'rq-list': list, 'rq-empty': empty })[id] || null };
+  vm.runInNewContext(src, { document, fetch, setTimeout, clearTimeout, AbortController, URLSearchParams, Intl, Date, localStorage: undefined, location: { search: '' } });
+  for (let i = 0; i < 20; i++) await new Promise(r => setImmediate(r));
+  const names = list.children.map(li => li.children.find(c => c.children && c.children.length)?.children[0]?.textContent);
+  return { calls, names, empty: empty.hidden ? '' : empty.textContent };
+}
+
+test('requests page: reads the game-data copy first (no cookies, no referrer), the same-origin copy when it fails or is not a requests list', async () => {
+  const LIVE = LIVE_BASE + 'data/game-requests.json', SITE = '../../data/game-requests.json';
+  const js = fs.readFileSync(new URL('../game-requests.js', import.meta.url), 'utf8');
+  assert.ok(js.includes(`'${LIVE}'`), 'the exact published URL');
+  const list = n => JSON.stringify({ updated: '2026-12-01', requests: [{ name: n, count: 2, latest: '2026-12-01', notes: [] }] });
+  let r = await runRequestsPage({ [LIVE]: { status: 200, body: list('live') }, [SITE]: { status: 200, body: list('site') } });
+  assert.deepEqual(r.names, ['live']); assert.deepEqual(r.calls.map(c => c.url), [LIVE]);
+  assert.deepEqual([r.calls[0].opts.credentials, r.calls[0].opts.referrerPolicy, r.calls[0].opts.mode], ['omit', 'no-referrer', 'cors']);
+  for (const [why, live] of [['offline', undefined], ['404', { status: 404, body: '404: Not Found' }], ['not JSON', { status: 200, body: '<html>' }],
+    ['wrong shape', { status: 200, body: '{"requests":{}}' }], ['null', { status: 200, body: 'null' }]]) {
+    r = await runRequestsPage({ [LIVE]: live, [SITE]: { status: 200, body: list('site') } });
+    assert.deepEqual(r.names, ['site'], why); assert.deepEqual(r.calls.map(c => c.url), [LIVE, SITE], why);
+  }
+  r = await runRequestsPage({});
+  assert.deepEqual(r.names, []); assert.equal(r.empty, 'Could not load the list right now.');
+});
+
+test('the requests pages: no Content-Security-Policy that would block the published copy (none today)', () => {
+  for (const p of ['games/requests/index.html', 'ar/games/requests/index.html']) {
+    const h = fs.readFileSync(new URL('../' + p, import.meta.url), 'utf8');
+    const csp = h.match(/http-equiv=["']Content-Security-Policy["'][^>]*content=["']([^"']*)/i);
+    if (csp) assert.match(csp[1], /connect-src[^;]*https:\/\/raw\.githubusercontent\.com/, `${p}: connect-src allows the published copy`);
+    assert.match(h, /<script src="[./]*game-requests\.js" defer><\/script>/, p);
+  }
 });

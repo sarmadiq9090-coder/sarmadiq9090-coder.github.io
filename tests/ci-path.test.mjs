@@ -6,7 +6,7 @@ import fs from 'node:fs';
 import crypto from 'node:crypto';
 import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { choosePath, LIGHT_FILES, DATA_FILES } from '../tools/ci-path.mjs';
+import { choosePath, LIGHT_FILES } from '../tools/ci-path.mjs';
 import { changedEntries, checkEntry } from '../tools/check-catalog-zips.mjs';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
@@ -23,24 +23,11 @@ test('choosePath: only the catalog (and its generated pages) is light; anything 
   assert.deepEqual([...LIGHT_FILES].sort(), ['ar/game-localizations/translators/index.html', 'data/arabic-games.json', 'game-localizations/translators/index.html']);
 });
 
-test('choosePath: only the four files of the game-requests sync are the data path; any other file, or a mix with the catalog, is full', () => {
-  const four = ['data/game-requests.json', 'data/ratings.json', 'data/line-reports.json', 'data/line-suggestions.json'];
-  assert.deepEqual([...DATA_FILES].sort(), [...four].sort());
-  assert.equal(choosePath(four), 'data');
-  for (const f of four) assert.equal(choosePath([f, '']), 'data', f);
-  for (const other of ['.github/workflows/game-requests.yml', '.github/workflows/site-qa.yml', 'tools/sync-game-requests.mjs', 'tools/suggestion-blocklist.txt',
-    'tools/request-denylist.txt', 'tools/ci-path.mjs', 'tests/game-requests.test.mjs', 'data/line-suggestions.schema.json', 'game-line-suggest.js',
-    'games/requests/index.html', 'data/arabic-games.json', 'game-localizations/translators/index.html', 'Data/ratings.json', './data/ratings.json', 'data/ratings.json.bak'])
-    assert.equal(choosePath(['data/ratings.json', other]), 'full', other);
-});
-
 test('ci-path CLI (dry run as the workflow calls it): reads git\'s list on stdin', () => {
   const run = input => execFileSync(process.execPath, ['tools/ci-path.mjs'], { cwd: ROOT, input, encoding: 'utf8' }).split('\n')[0];
   assert.equal(run('data/arabic-games.json\n'), 'path=light');
   assert.equal(run('data/arabic-games.json\n.github/workflows/site-qa.yml\n'), 'path=full');
   assert.equal(run(''), 'path=full');
-  assert.equal(run('data/ratings.json\ndata/line-suggestions.json\n'), 'path=data');
-  assert.equal(run('data/ratings.json\ntools/suggestion-blocklist.txt\n'), 'path=full');
 });
 
 test('site-qa.yml: one always-run job named qa decides the path from git, the long steps only on the full path', () => {
@@ -58,23 +45,6 @@ test('site-qa.yml: one always-run job named qa decides the path from git, the lo
     const at = y.indexOf(`- name: ${step}`); assert.ok(at > 0, step);
     assert.match(y.slice(at, at + 300), /if: steps\.path\.outputs\.path == 'light'/, `${step} on the light path`);
   }
-  const at = y.indexOf('- name: Sync data rules'); assert.ok(at > 0, 'the data path step');
-  assert.match(y.slice(at, at + 300), /if: steps\.path\.outputs\.path == 'data'\s+run: node --test tests\/game-requests\.test\.mjs tests\/ci-path\.test\.mjs/, 'the data path runs the sync\'s data tests');
-  assert.match(y, /elif \[ "\$EVENT" = "push" \] \|\| \[ "\$EVENT" = "workflow_dispatch" \]; then/, 'a dispatched run (game-requests.yml) diffs against its merge base with main');
-  assert.match(y, /\n {2}workflow_dispatch:\r?\n/, 'game-requests.yml can dispatch it');
-});
-
-test('game-requests.yml: the data reaches main only by its own pull request, whose required check "qa" it dispatches and waits for', () => {
-  const y = fs.readFileSync(new URL('../.github/workflows/game-requests.yml', import.meta.url), 'utf8');
-  assert.doesNotMatch(y, /git push[^\n]*HEAD:main/, 'never a push to main (the ruleset refuses it)');
-  assert.doesNotMatch(y, /--admin|secrets\.(?!GITHUB_TOKEN)/, 'no bypass, no other secret');
-  assert.match(y, /BRANCH: bot\/game-data/, 'one fixed branch (not sync/..., which sync.yml counts as its own open PR)');
-  assert.match(y, /git add -- "\$\{FILES\[@\]\}"/, 'only the four data files are committed');
-  for (const f of DATA_FILES) assert.ok(y.includes(f), f);
-  assert.match(y, /gh workflow run site-qa\.yml --repo "\$GITHUB_REPOSITORY" --ref "\$BRANCH"/);
-  assert.match(y, /select\(\.name == "qa" and \.app\.id == 15368\)/, 'waits for the check the ruleset requires, on the pushed commit');
-  assert.match(y, /gh pr merge "\$pr" --squash --match-head-commit "\$sha" --repo/, 'merges only the commit that passed');
-  assert.match(y, /^permissions: \{\}\r?$/m, 'no default permissions');
 });
 
 test('changedEntries: new entries and entries whose file changed; page entries and unchanged ones are skipped', () => {

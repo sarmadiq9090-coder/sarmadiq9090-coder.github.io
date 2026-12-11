@@ -60,7 +60,14 @@ const DIRECT = /^\/sarmadiq9090-coder\/[^/]+\/releases\/(latest\/)?download\//;
 const blockGithubNav = ctx => ctx.route(/https:\/\/github\.com\/.*/, r => /\/releases\/(latest\/)?download\//.test(r.request().url())
   ? r.fulfill({ status: 200, headers: { 'content-type': 'application/octet-stream', 'content-disposition': 'attachment; filename="setup.exe"' }, body: 'MZ' })
   : r.abort());
-const offline = ctx => ctx.route('https://api.github.com/**', r => r.abort());
+/* GitHub stays out of the tests: the API is cut off, and the game data published on the site repository's game-data branch
+   (raw.githubusercontent.com, read by games/requests/) is answered with the frozen copy in data/ (sections that test it route it themselves) */
+const LIVE_DATA = 'https://raw.githubusercontent.com/sarmadiq9090-coder/sarmadiq9090-coder.github.io/game-data/data/';
+const offline = async ctx => {
+  await ctx.route('https://api.github.com/**', r => r.abort());
+  await ctx.route(LIVE_DATA + '*.json', r => r.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' },
+    path: path.join(ROOT, 'data', path.basename(new URL(r.request().url()).pathname)) }));
+};
 async function scrollThrough(page) { // like a person: wheel down the page, then back to the top
   const hgt = await page.evaluate(() => document.documentElement.scrollHeight);
   for (let y = 0; y < hgt; y += 450) { await page.mouse.wheel(0, 450); await page.waitForTimeout(70); }
@@ -214,7 +221,8 @@ for (const w of WIDTHS) {
   const ctx = await browser.newContext({ viewport: { width: 1366, height: 900 }, reducedMotion: 'reduce' });
   await offline(ctx);
   const page = await ctx.newPage(); let offsite = [];
-  page.on('request', r => { if (!r.url().startsWith(BASE) && !r.url().startsWith('https://api.github.com/')) offsite.push(r.url()); });
+  /* the requests pages also read their list from the game-data branch (section 15 checks that request): only that exact URL is allowed */
+  page.on('request', r => { if (!r.url().startsWith(BASE) && !r.url().startsWith('https://api.github.com/') && !(r.url() === LIVE_DATA + 'game-requests.json' && /\/games\/requests\/$/.test(new URL(page.url()).pathname))) offsite.push(r.url()); });
   for (const [en, ar] of NEW_PAGES) for (const [lang, url, other] of [['en', en, ar], ['ar', ar, en]]) {
     offsite = [];
     await page.goto(BASE + url, { waitUntil: 'networkidle' });
@@ -1265,9 +1273,13 @@ for (const lang of ['en', 'ar']) for (const f of [`img/instafind-${lang}.webp`, 
 }
 
 /* ---------- 15. game requests (games/requests/, ar/games/requests/): our own form posts once to the FastKiwi Google Form (mocked here, Google is never
-   contacted), the list renders data/game-requests.json as text only (mocked with a hostile fixture), nothing third-party loads with the page ---------- */
+   contacted), the list renders data/game-requests.json as text only (mocked with a hostile fixture): the copy published on the site repository's
+   game-data branch (raw.githubusercontent.com, mocked; no cookies, no referrer) first, the same-origin copy when that fails; nothing else
+   third-party loads with the page ---------- */
 {
   const FORM = 'https://docs.google.com/forms/d/e/1FAIpQLScE6PPBrCk_42sjPmX9vYK7bpqQAbBB9jLr2uaHspzhzkwnYg/formResponse';
+  const LIVE = 'https://raw.githubusercontent.com/sarmadiq9090-coder/sarmadiq9090-coder.github.io/game-data/data/game-requests.json';
+  const liveJson = body => ({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body });
   const FIXTURE = { updated: '2026-11-27', requests: [
     { name: 'Hades II <script>window.__pwned=1</script>', count: 3, latest: '2026-11-27', notes: ['<img src=x onerror="window.__pwned=1"> Steam', 'https://evil.example/ not a link'] },
     { name: 'لعبة عربية', count: 1, latest: '2026-11-20', notes: [] }] };
@@ -1279,14 +1291,17 @@ for (const lang of ['en', 'ar']) for (const f of [`img/instafind-${lang}.webp`, 
       : { thanks: /وصل طلبك\. تظهر اللعبة في القائمة حين يطلبها شخصان على الأقل/, need: /اكتب اسم اللعبة/, nameOnly: /اكتب اسم اللعبة فقط/, three: 'طلبه 3 أشخاص', empty: /لا توجد طلبات بعد/, priv: /لا تكتب بريدك أو أي معلومات شخصية/ };
     const ctx = await browser.newContext({ viewport: { width: w, height: 900 }, reducedMotion: 'reduce' });
     await offline(ctx);
-    let data = FIXTURE; const gReq = [], off = [];
-    await ctx.route('**/data/game-requests.json', r => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(data) }));
+    let data = FIXTURE; const gReq = [], off = [], liveReq = [];
+    await ctx.route('**/data/game-requests.json', r => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ updated: null, requests: [] }) }));
+    await ctx.route(LIVE, r => { liveReq.push(r.request()); r.fulfill(liveJson(JSON.stringify(data))); }); // registered last: wins over the glob above
     await ctx.route(FORM, r => { gReq.push(r.request()); r.fulfill({ status: 200, contentType: 'text/html', body: '' }); }); // never reaches Google
     const page = await ctx.newPage(), errs = [];
     page.on('pageerror', e => errs.push(e.message));
-    page.on('request', r => { if (!r.url().startsWith(BASE) && !r.url().startsWith('https://api.github.com/')) off.push(r.url()); });
+    page.on('request', r => { if (!r.url().startsWith(BASE) && !r.url().startsWith('https://api.github.com/') && r.url() !== LIVE) off.push(r.url()); });
     await page.goto(BASE + url, { waitUntil: 'networkidle' });
-    ok(off.length === 0 && gReq.length === 0, `${tag}: nothing third-party is requested while the page loads (${off})`);
+    ok(off.length === 0 && gReq.length === 0, `${tag}: nothing third-party is requested while the page loads, except the published list (${off})`);
+    const lh = liveReq.length ? await liveReq[0].allHeaders() : null;
+    ok(liveReq.length === 1 && liveReq[0].method() === 'GET' && !lh.referer && !lh.cookie, `${tag}: the list is read once from the game-data branch, without a referrer or cookies (${liveReq.length})`);
     const L = await page.evaluate(() => ({
       items: [...document.querySelectorAll('#rq-list > li')].map(li => ({ name: li.querySelector('h3').textContent, meta: li.querySelector('.rq-meta').textContent, notes: [...li.querySelectorAll('.rq-notes li')].map(n => n.textContent), tape: !!li.querySelector('.tape') })),
       injected: document.querySelectorAll('#rq-list script, #rq-list img, #rq-list a, #rq-list [onerror]').length, pwned: window.__pwned,
@@ -1344,6 +1359,27 @@ for (const lang of ['en', 'ar']) for (const f of [`img/instafind-${lang}.webp`, 
     ok(T.empty.test(await page.textContent('#rq-empty')), `${tag}: empty state text`);
     await ctx.close();
   }
+  /* the published copy fails (network, HTTP error, a web page, not a requests list): the same-origin copy is shown; both fail: a short message */
+  { const SITE = { updated: '2026-11-01', requests: [{ name: 'From the site copy', count: 2, latest: '2026-11-01', notes: [] }] };
+    const ctx = await browser.newContext(); await offline(ctx);
+    let live = null, site = JSON.stringify(SITE);
+    await ctx.route('**/data/game-requests.json', r => site === null ? r.abort() : r.fulfill({ status: 200, contentType: 'application/json', body: site }));
+    await ctx.route(LIVE, r => live === null ? r.abort() : r.fulfill(live));
+    const page = await ctx.newPage(), errs = [];
+    page.on('pageerror', e => errs.push(e.message));
+    const names = () => page.evaluate(() => [...document.querySelectorAll('#rq-list > li h3')].map(h => h.textContent));
+    for (const [why, answer] of [['no connection', null], ['HTTP 404', { status: 404, headers: { 'access-control-allow-origin': '*' }, body: '404: Not Found' }],
+      ['a web page', liveJson('<!doctype html><title>x</title>')], ['not a requests list', liveJson('{"requests":"x"}')]]) { // (a missing CORS header cannot be mocked: Playwright's fulfilled answers skip that check)
+      live = answer; await page.goto(BASE + '/games/requests/', { waitUntil: 'networkidle' });
+      const n = await names();
+      ok(n.length === 1 && n[0] === 'From the site copy', `requests: published list fails (${why}): the same-origin copy is shown (${JSON.stringify(n)})`);
+    }
+    live = liveJson(JSON.stringify(FIXTURE)); await page.goto(BASE + '/games/requests/', { waitUntil: 'networkidle' });
+    ok((await names()).length === 2, 'requests: the published list wins over the same-origin copy when it answers');
+    live = null; site = null; await page.goto(BASE + '/games/requests/', { waitUntil: 'networkidle' });
+    ok(await page.evaluate(() => document.querySelectorAll('#rq-list > li').length === 0 && !document.getElementById('rq-empty').hidden && /Could not load the list/.test(document.getElementById('rq-empty').textContent)), 'requests: both copies fail: "Could not load the list right now."');
+    ok(errs.length === 0, `requests fallback: no script errors (${errs})`);
+    await ctx.close(); }
   /* the games pages open the requests page, never a mailto */
   for (const [url, to] of [['/games/', '/games/requests/'], ['/ar/games/', '/ar/games/requests/']]) {
     const ctx = await browser.newContext(); await offline(ctx); const page = await ctx.newPage();
@@ -1352,8 +1388,8 @@ for (const lang of ['en', 'ar']) for (const f of [`img/instafind-${lang}.webp`, 
     ok(h.next === to && h.req === to && h.mail === 0, `${url}: "next game" card and suggest button open ${to}, no mailto (${JSON.stringify(h)})`);
     await ctx.close();
   }
-  /* the shipped data file loads without a mock and the page stays quiet */
-  { const ctx = await browser.newContext(); await offline(ctx); const page = await ctx.newPage(), errs = [];
+  /* the shipped data file loads without a mock (the published copy unreachable here) and the page stays quiet */
+  { const ctx = await browser.newContext(); await offline(ctx); await ctx.route(LIVE, r => r.abort()); const page = await ctx.newPage(), errs = [];
     page.on('pageerror', e => errs.push(e.message)); page.on('console', m => { if (m.type() === 'error') errs.push(m.text()); });
     await page.goto(BASE + '/games/requests/', { waitUntil: 'networkidle' });
     ok(errs.filter(e => !/ERR_FAILED/.test(e)).length === 0, `requests: the real data file loads without errors (${errs})`);
