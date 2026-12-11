@@ -1,0 +1,24 @@
+{
+  "updated": "2026-12-11",
+  "reasons": [
+    "wrong",
+    "english",
+    "clipped",
+    "broken",
+    "names",
+    "spelling"
+  ],
+  "max_lines": 200,
+  "games": {
+    "cat-mail-co": {
+      "1.01.03": {
+        "000000000000": {
+          "count": 1,
+          "reasons": {
+            "wrong": 1
+          }
+        }
+      }
+    }
+  }
+}
