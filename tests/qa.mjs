@@ -221,7 +221,8 @@ for (const w of WIDTHS) {
   const ctx = await browser.newContext({ viewport: { width: 1366, height: 900 }, reducedMotion: 'reduce' });
   await offline(ctx);
   const page = await ctx.newPage(); let offsite = [];
-  page.on('request', r => { if (!r.url().startsWith(BASE) && !r.url().startsWith('https://api.github.com/')) offsite.push(r.url()); });
+  /* the requests pages also read their list from the game-data branch (section 15 checks that request): only that exact URL is allowed */
+  page.on('request', r => { if (!r.url().startsWith(BASE) && !r.url().startsWith('https://api.github.com/') && !(r.url() === LIVE_DATA + 'game-requests.json' && /\/games\/requests\/$/.test(new URL(page.url()).pathname))) offsite.push(r.url()); });
   for (const [en, ar] of NEW_PAGES) for (const [lang, url, other] of [['en', en, ar], ['ar', ar, en]]) {
     offsite = [];
     await page.goto(BASE + url, { waitUntil: 'networkidle' });
@@ -1368,7 +1369,7 @@ for (const lang of ['en', 'ar']) for (const f of [`img/instafind-${lang}.webp`, 
     page.on('pageerror', e => errs.push(e.message));
     const names = () => page.evaluate(() => [...document.querySelectorAll('#rq-list > li h3')].map(h => h.textContent));
     for (const [why, answer] of [['no connection', null], ['HTTP 404', { status: 404, headers: { 'access-control-allow-origin': '*' }, body: '404: Not Found' }],
-      ['a web page', liveJson('<!doctype html><title>x</title>')], ['not a requests list', liveJson('{"requests":"x"}')], ['no CORS header', { status: 200, contentType: 'application/json', body: JSON.stringify(FIXTURE) }]]) {
+      ['a web page', liveJson('<!doctype html><title>x</title>')], ['not a requests list', liveJson('{"requests":"x"}')]]) { // (a missing CORS header cannot be mocked: Playwright's fulfilled answers skip that check)
       live = answer; await page.goto(BASE + '/games/requests/', { waitUntil: 'networkidle' });
       const n = await names();
       ok(n.length === 1 && n[0] === 'From the site copy', `requests: published list fails (${why}): the same-origin copy is shown (${JSON.stringify(n)})`);

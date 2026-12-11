@@ -10,7 +10,8 @@
 # The CSV is read-only; requests are written by visitors directly to the form.
 #
 # The branch game-data holds ONLY the four files and a README; each change is ONE parentless commit, force-pushed (no history:
-# a suggestion removed by the blocklist does not stay readable in an older commit). Readers take
+# a suggestion removed by the blocklist is not kept in the branch's history; GitHub may still serve an orphaned commit by its
+# full SHA for a while). Readers take
 #   https://raw.githubusercontent.com/<this repository>/game-data/data/<file>
 # first and the frozen copy on main (fastkiwi.app/data/<file>, the seed for old app versions and the tests) when that fails.
 # Before anything is pushed the four files pass their schema and shape tests (tests/game-requests.test.mjs); no change, no push.
