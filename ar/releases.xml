@@ -5,10 +5,55 @@
   <id>https://fastkiwi.app/ar/releases.xml</id>
   <link rel="self" type="application/atom+xml" href="https://fastkiwi.app/ar/releases.xml"/>
   <link rel="alternate" type="text/html" hreflang="ar" href="https://fastkiwi.app/ar/releases/"/>
-  <updated>2026-11-18T13:45:54.000Z</updated>
+  <updated>2026-11-29T10:38:17.000Z</updated>
   <author><name>FastKiwi</name><uri>https://fastkiwi.app/</uri></author>
   <icon>https://fastkiwi.app/img/icon-192.png</icon>
   <rights>برامج ويندوز مجانية</rights>
+  <entry>
+    <id>tag:fastkiwi.app,2026:arabic-file-search/v1.2.1</id>
+    <title>InstaFind · بحث سريع v1.2.1</title>
+    <link rel="alternate" type="text/html" href="https://fastkiwi.app/ar/releases/#instafind"/>
+    <published>2026-11-29T10:38:17.000Z</published>
+    <updated>2026-11-29T10:38:17.000Z</updated>
+    <category term="instafind" label="InstaFind"/>
+    <summary type="text">صدر InstaFind v1.2.1.</summary>
+  </entry>
+  <entry>
+    <id>tag:fastkiwi.app,2026:local-ai-chat/v3.3.0</id>
+    <title>Lemon · الذكاء الاصطناعي المحلي v3.3.0</title>
+    <link rel="alternate" type="text/html" href="https://fastkiwi.app/ar/releases/#lemon"/>
+    <published>2026-11-29T09:35:21.000Z</published>
+    <updated>2026-11-29T09:35:21.000Z</updated>
+    <category term="lemon" label="Lemon"/>
+    <summary type="text">🍋 ليمون يعرف نفسه: اسأله «كيف أشغّل البحث في الإنترنت؟» أو «ما الإعدادات المطفأة عندي؟» فيجيبك بأسماء الأزرار والتبويبات الصحيحة وبحالة إعداداتك الآن («دليل ليمون»). 🧰 «تجهيز ليمون»: صفحة تعرض كل قدرات ليمون وما يناسب جهازك منها (النموذج المقترح، قارئ الصور، تحويل الكلام،…</summary>
+  </entry>
+  <entry>
+    <id>tag:fastkiwi.app,2026:local-ai-chat/v3.2.0</id>
+    <title>Lemon · الذكاء الاصطناعي المحلي v3.2.0</title>
+    <link rel="alternate" type="text/html" href="https://fastkiwi.app/ar/releases/#lemon"/>
+    <published>2026-11-29T07:51:11.000Z</published>
+    <updated>2026-11-29T07:51:11.000Z</updated>
+    <category term="lemon" label="Lemon"/>
+    <summary type="text">🧠 نموذج رئيسي أقوى للأجهزة القوية: Qwen3.6 35B. اخترناه بعد مقارنة عمياء لستة نماذج. جودته في العربية تساوي Gemma 26B، لكنه أسرع منه بنحو 45% في الرد، وأسرع بخمس مرات في قراءة النصوص الطويلة. ينجح في البرمجة، ويفهم الصور. يختاره ليمون تلقائيًا للأجهزة التي فيها 48 GB رام وكرت…</summary>
+  </entry>
+  <entry>
+    <id>tag:fastkiwi.app,2026:local-ai-chat/v3.1.0</id>
+    <title>Lemon · الذكاء الاصطناعي المحلي v3.1.0</title>
+    <link rel="alternate" type="text/html" href="https://fastkiwi.app/ar/releases/#lemon"/>
+    <published>2026-11-29T05:50:42.000Z</published>
+    <updated>2026-11-29T05:50:42.000Z</updated>
+    <category term="lemon" label="Lemon"/>
+    <summary type="text">📓 «دفتر ليمون»: حين تطول المحادثة يلخّص ليمون أقدمها تلقائيًا وبهدوء، ويتذكّر ما مضى منها، بلا رسالة «امتلأت الذاكرة». ⚡ ردود أسرع على كروت الشاشة: قراءة الطلب أسرع بنحو 30%، وذاكرة أقل. 🥝 أدوات كيوي أوسع، وكلها بعد موافقتك ببطاقة: إدارة الملفات وأوامر PowerShell؛</summary>
+  </entry>
+  <entry>
+    <id>tag:fastkiwi.app,2026:local-ai-chat/v3.0.0</id>
+    <title>Lemon · الذكاء الاصطناعي المحلي v3.0.0</title>
+    <link rel="alternate" type="text/html" href="https://fastkiwi.app/ar/releases/#lemon"/>
+    <published>2026-11-28T12:21:37.000Z</published>
+    <updated>2026-11-28T12:21:37.000Z</updated>
+    <category term="lemon" label="Lemon"/>
+    <summary type="text">🍋 محرك مدمج بلا Ollama: يأتي Lemon بمحرك llama.cpp (Vulkan) يعمل على كرت الشاشة أو المعالج، ويبقى Ollama خيارًا لمن يريده. في النسخة المحمولة يُنزَّل المحرك (نحو 40 ميغابايت) من «الموديلات» عند أول تشغيل ويُتحقَّق من سلامته. 🧠 نموذج جديد افتراضي: Gemma 4 E2B — اختير بعد اختبار…</summary>
+  </entry>
   <entry>
     <id>tag:fastkiwi.app,2026:Remember-Me/v1.8.0</id>
     <title>ذكرني · Remember Me v1.8.0</title>
@@ -53,50 +98,5 @@
     <updated>2026-11-13T18:42:30.000Z</updated>
     <category term="instafind" label="InstaFind"/>
     <summary type="text">واجهة أهدأ وأصغر بشكل ويندوز 11: خانة بحث واحدة بزر مسح، وبجانبها السجل والإعدادات وقائمة ⋮ «المزيد». تحتها سطر واحد فيه «التصفية» و«كل الأقراص» و«داخل المستندات» وأزرار العرض والترتيب. الجدول «الاسم | الحجم | تاريخ التعديل» بأيقونة ملوّنة لكل نوع، والمسار تحت الاسم. كل اختصارات…</summary>
-  </entry>
-  <entry>
-    <id>tag:fastkiwi.app,2026:arabic-file-search/v1.0.0</id>
-    <title>InstaFind · بحث سريع v1.0.0</title>
-    <link rel="alternate" type="text/html" href="https://fastkiwi.app/ar/releases/#instafind"/>
-    <published>2026-11-13T13:20:17.000Z</published>
-    <updated>2026-11-13T13:20:17.000Z</updated>
-    <category term="instafind" label="InstaFind"/>
-    <summary type="text">شكل جديد للبرنامج: أوضح وأسهل، وهو الآن شكل البرنامج لكل المستخدمين، ومعه عرض المصغرات (Ctrl+T) وبطاقة «كيف أبحث؟» (F1). إذا كان مكوّن WebView2 في ويندوز مفقوداً أو لا يعمل، يعمل البرنامج بالشكل البسيط في تلك المرة فقط ويقول لك السبب، ثم يجرّب الشكل الجديد في التشغيل التالي. 38…</summary>
-  </entry>
-  <entry>
-    <id>tag:fastkiwi.app,2026:arabic-file-search/v0.10.0</id>
-    <title>InstaFind · بحث سريع v0.10.0</title>
-    <link rel="alternate" type="text/html" href="https://fastkiwi.app/ar/releases/#instafind"/>
-    <published>2026-11-11T12:41:58.000Z</published>
-    <updated>2026-11-11T12:41:58.000Z</updated>
-    <category term="instafind" label="InstaFind"/>
-    <summary type="text">جرّب الشكل الجديد (اختياري): «خيارات ← جرّب الشكل الجديد» يفتح الواجهة الجديدة فوراً، و«العودة إلى الشكل القديم» يرجعك متى شئت. الشكل المعتاد يبقى الافتراضي، وإن تعذّر تشغيل الشكل الجديد يعود البرنامج إلى المعتاد تلقائياً. يحتاج WebView2 (موجود في ويندوز 11 وأغلب أجهزة ويندوز…</summary>
-  </entry>
-  <entry>
-    <id>tag:fastkiwi.app,2026:Remember-Me/v1.7.0</id>
-    <title>ذكرني · Remember Me v1.7.0</title>
-    <link rel="alternate" type="text/html" href="https://fastkiwi.app/ar/releases/#remember-me"/>
-    <published>2026-11-06T05:50:12.000Z</published>
-    <updated>2026-11-06T05:50:12.000Z</updated>
-    <category term="remember-me" label="Remember Me"/>
-    <summary type="text">Add CLAUDE.md: owner rules and repo guide · Add ROADMAP.md: phase plan, train milestones, rollback · Quick add from anywhere with a global shortcut · Microsoft Store: MSIX build, Store-mode updater off, listing kit</summary>
-  </entry>
-  <entry>
-    <id>tag:fastkiwi.app,2026:tafket/v2.2.0</id>
-    <title>InstaWords · تفقيط v2.2.0</title>
-    <link rel="alternate" type="text/html" href="https://fastkiwi.app/ar/releases/#instawords"/>
-    <published>2026-11-06T05:35:48.000Z</published>
-    <updated>2026-11-06T05:35:48.000Z</updated>
-    <category term="instawords" label="InstaWords"/>
-    <summary type="text">برنامج Windows أصلي لكتابة المبالغ بالحروف للشيكات والفواتير، بالعربية والإنجليزية والفرنسية، بأكثر من 100 عملة ووحدة. ليس موقعاً داخل نافذة: واجهة Windows حقيقية، سريعة وخفيفة، تعمل كلها دون إنترنت، ولا تحتاج تثبيت أي شيء إضافي على Windows 10 و11.…</summary>
-  </entry>
-  <entry>
-    <id>tag:fastkiwi.app,2026:Remember-Me/v1.6.2</id>
-    <title>ذكرني · Remember Me v1.6.2</title>
-    <link rel="alternate" type="text/html" href="https://fastkiwi.app/ar/releases/#remember-me"/>
-    <published>2026-11-04T09:43:27.000Z</published>
-    <updated>2026-11-04T09:43:27.000Z</updated>
-    <category term="remember-me" label="Remember Me"/>
-    <summary type="text">Point Scoop and Chocolatey at v1.6.1 · Say &quot;Choose a time&quot; for out-of-range time fields · Installer build: exit non-zero on failure; set electron-winstaller build flag · Harden locale rendering and window navigation</summary>
   </entry>
 </feed>

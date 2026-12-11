@@ -5,10 +5,55 @@
   <id>https://fastkiwi.app/releases.xml</id>
   <link rel="self" type="application/atom+xml" href="https://fastkiwi.app/releases.xml"/>
   <link rel="alternate" type="text/html" hreflang="en" href="https://fastkiwi.app/releases/"/>
-  <updated>2026-11-18T13:45:54.000Z</updated>
+  <updated>2026-11-29T10:38:17.000Z</updated>
   <author><name>FastKiwi</name><uri>https://fastkiwi.app/</uri></author>
   <icon>https://fastkiwi.app/img/icon-192.png</icon>
   <rights>Free Windows apps</rights>
+  <entry>
+    <id>tag:fastkiwi.app,2026:arabic-file-search/v1.2.1</id>
+    <title>InstaFind v1.2.1</title>
+    <link rel="alternate" type="text/html" href="https://fastkiwi.app/releases/#instafind"/>
+    <published>2026-11-29T10:38:17.000Z</published>
+    <updated>2026-11-29T10:38:17.000Z</updated>
+    <category term="instafind" label="InstaFind"/>
+    <summary type="text">InstaFind v1.2.1 is out.</summary>
+  </entry>
+  <entry>
+    <id>tag:fastkiwi.app,2026:local-ai-chat/v3.3.0</id>
+    <title>Lemon v3.3.0</title>
+    <link rel="alternate" type="text/html" href="https://fastkiwi.app/releases/#lemon"/>
+    <published>2026-11-29T09:35:21.000Z</published>
+    <updated>2026-11-29T09:35:21.000Z</updated>
+    <category term="lemon" label="Lemon"/>
+    <summary type="text">🍋 Lemon explains itself: questions about its features and settings get answers with the real button/tab names and the current settings. 🧰 “Set up Lemon”: every capability and what suits this PC, with sizes, free space and “Download everything” (background); on first run, from…</summary>
+  </entry>
+  <entry>
+    <id>tag:fastkiwi.app,2026:local-ai-chat/v3.2.0</id>
+    <title>Lemon v3.2.0</title>
+    <link rel="alternate" type="text/html" href="https://fastkiwi.app/releases/#lemon"/>
+    <published>2026-11-29T07:51:11.000Z</published>
+    <updated>2026-11-29T07:51:11.000Z</updated>
+    <category term="lemon" label="Lemon"/>
+    <summary type="text">🧠 Qwen3.6 35B-A3B is the recommended main model on PCs with 48 GB RAM or more and an 8 GB GPU, at up to 16k context. It ties Gemma 26B on Arabic quality and is faster. 🎙️ Qwen3-ASR 1.7B for dictation: about a third fewer Arabic errors than Whisper. It runs on the CPU, with…</summary>
+  </entry>
+  <entry>
+    <id>tag:fastkiwi.app,2026:local-ai-chat/v3.1.0</id>
+    <title>Lemon v3.1.0</title>
+    <link rel="alternate" type="text/html" href="https://fastkiwi.app/releases/#lemon"/>
+    <published>2026-11-29T05:50:42.000Z</published>
+    <updated>2026-11-29T05:50:42.000Z</updated>
+    <category term="lemon" label="Lemon"/>
+    <summary type="text">📓 Lemon's notebook: long chats are compacted silently with recall, so they never hit a &quot;context full&quot; error. ⚡ Faster on GPUs: larger batches, and no RAM copy of the model when RAM allows it. 🥝 Kiwi tools, each behind an approval card: files and PowerShell;</summary>
+  </entry>
+  <entry>
+    <id>tag:fastkiwi.app,2026:local-ai-chat/v3.0.0</id>
+    <title>Lemon v3.0.0</title>
+    <link rel="alternate" type="text/html" href="https://fastkiwi.app/releases/#lemon"/>
+    <published>2026-11-28T12:21:37.000Z</published>
+    <updated>2026-11-28T12:21:37.000Z</updated>
+    <category term="lemon" label="Lemon"/>
+    <summary type="text">🍋 Built-in engine, no Ollama needed: Lemon ships llama.cpp (Vulkan) on the GPU or CPU; Ollama stays an option. The portable build downloads the engine (~40 MB) from &quot;Models&quot; on first run and verifies it. 🧠 New default model, Gemma 4 E2B, picked after testing seven models on…</summary>
+  </entry>
   <entry>
     <id>tag:fastkiwi.app,2026:Remember-Me/v1.8.0</id>
     <title>Remember Me v1.8.0</title>
@@ -53,50 +98,5 @@
     <updated>2026-11-13T18:42:30.000Z</updated>
     <category term="instafind" label="InstaFind"/>
     <summary type="text">InstaFind 1.1.0: a calmer, compact Windows 11 layout (one search box, one toolbar row, a Name | Size | Modified table; all shortcuts unchanged); five themes (Automatic, Light, Dark, Midnight blue, Kiwi), switched at once, with Windows high contrast always winning; much faster…</summary>
-  </entry>
-  <entry>
-    <id>tag:fastkiwi.app,2026:arabic-file-search/v1.0.0</id>
-    <title>InstaFind v1.0.0</title>
-    <link rel="alternate" type="text/html" href="https://fastkiwi.app/releases/#instafind"/>
-    <published>2026-11-13T13:20:17.000Z</published>
-    <updated>2026-11-13T13:20:17.000Z</updated>
-    <category term="instafind" label="InstaFind"/>
-    <summary type="text">InstaFind 1.0: a clearer new look for everyone, with thumbnails (Ctrl+T) and a How to search card (F1) (a one-run simple window if WebView2 fails); 38 more interface languages (machine translations, marked as such); much faster search inside documents through a word index…</summary>
-  </entry>
-  <entry>
-    <id>tag:fastkiwi.app,2026:arabic-file-search/v0.10.0</id>
-    <title>InstaFind v0.10.0</title>
-    <link rel="alternate" type="text/html" href="https://fastkiwi.app/releases/#instafind"/>
-    <published>2026-11-11T12:41:58.000Z</published>
-    <updated>2026-11-11T12:41:58.000Z</updated>
-    <category term="instafind" label="InstaFind"/>
-    <summary type="text">Opt-in new look (Options › Try the new look; classic stays the default, one click back, automatic fallback to classic if WebView2 fails). Security: calamine 0.38 fixes RUSTSEC-2026-0436 in legacy Excel files read by the indexer. Arabic file names show the extension whole at the…</summary>
-  </entry>
-  <entry>
-    <id>tag:fastkiwi.app,2026:Remember-Me/v1.7.0</id>
-    <title>Remember Me v1.7.0</title>
-    <link rel="alternate" type="text/html" href="https://fastkiwi.app/releases/#remember-me"/>
-    <published>2026-11-06T05:50:12.000Z</published>
-    <updated>2026-11-06T05:50:12.000Z</updated>
-    <category term="remember-me" label="Remember Me"/>
-    <summary type="text">Add CLAUDE.md: owner rules and repo guide · Add ROADMAP.md: phase plan, train milestones, rollback · Quick add from anywhere with a global shortcut · Microsoft Store: MSIX build, Store-mode updater off, listing kit</summary>
-  </entry>
-  <entry>
-    <id>tag:fastkiwi.app,2026:tafket/v2.2.0</id>
-    <title>InstaWords v2.2.0</title>
-    <link rel="alternate" type="text/html" href="https://fastkiwi.app/releases/#instawords"/>
-    <published>2026-11-06T05:35:48.000Z</published>
-    <updated>2026-11-06T05:35:48.000Z</updated>
-    <category term="instawords" label="InstaWords"/>
-    <summary type="text">A native Windows app that writes amounts in words for cheques and invoices, in Arabic, English and French, with 100+ currencies and units. Not a website in a window: a real Windows UI, fast and light, that works fully offline and needs nothing extra on Windows 10 and 11.…</summary>
-  </entry>
-  <entry>
-    <id>tag:fastkiwi.app,2026:Remember-Me/v1.6.2</id>
-    <title>Remember Me v1.6.2</title>
-    <link rel="alternate" type="text/html" href="https://fastkiwi.app/releases/#remember-me"/>
-    <published>2026-11-04T09:43:27.000Z</published>
-    <updated>2026-11-04T09:43:27.000Z</updated>
-    <category term="remember-me" label="Remember Me"/>
-    <summary type="text">Point Scoop and Chocolatey at v1.6.1 · Say &quot;Choose a time&quot; for out-of-range time fields · Installer build: exit non-zero on failure; set electron-winstaller build flag · Harden locale rendering and window navigation</summary>
   </entry>
 </feed>
