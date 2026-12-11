@@ -554,3 +554,48 @@ test('the publish step of game-requests.yml, run against a local remote: creates
     assert.deepEqual(git(work, 'status', '--porcelain').split('\n').map(l => l.trim()).sort(), FOUR.map(f => `M ${f}`).sort(), 'main\'s checkout and index untouched');
   } finally { fs.rmSync(tmp, { recursive: true, force: true }); }
 });
+
+/* the requests page's reader (game-requests.js) in a tiny fake page: the published copy first, the same-origin one when it fails */
+async function runRequestsPage(answers) {
+  const vm = await import('node:vm');
+  const src = fs.readFileSync(new URL('../game-requests.js', import.meta.url), 'utf8');
+  const mk = () => { const e = { children: [], style: { setProperty() {} }, attrs: {}, hidden: true, textContent: '', className: '',
+    setAttribute(k, v) { this.attrs[k] = v; }, getAttribute(k) { return this.attrs[k]; }, appendChild(c) { this.children.push(c); return c; } };
+    Object.defineProperty(e, 'textContent', { get() { return this._t || ''; }, set(v) { this._t = v; if (v === '') this.children = []; } }); return e; };
+  const list = mk(), empty = mk(); list.attrs['data-src'] = '../../data/game-requests.json';
+  const calls = [];
+  const fetch = (url, opts) => { calls.push({ url, opts: { ...opts, signal: undefined } }); const a = answers[url];
+    if (!a) return Promise.reject(new TypeError('Failed to fetch'));
+    return Promise.resolve({ ok: a.status === 200, status: a.status, json: () => Promise.resolve().then(() => JSON.parse(a.body)) }); };
+  const document = { documentElement: { lang: 'en' }, createElement: mk, getElementById: id => ({ 'rq-list': list, 'rq-empty': empty })[id] || null };
+  vm.runInNewContext(src, { document, fetch, setTimeout, clearTimeout, AbortController, URLSearchParams, Intl, Date, localStorage: undefined, location: { search: '' } });
+  for (let i = 0; i < 20; i++) await new Promise(r => setImmediate(r));
+  const names = list.children.map(li => li.children.find(c => c.children && c.children.length)?.children[0]?.textContent);
+  return { calls, names, empty: empty.hidden ? '' : empty.textContent };
+}
+
+test('requests page: reads the game-data copy first (no cookies, no referrer), the same-origin copy when it fails or is not a requests list', async () => {
+  const LIVE = LIVE_BASE + 'data/game-requests.json', SITE = '../../data/game-requests.json';
+  const js = fs.readFileSync(new URL('../game-requests.js', import.meta.url), 'utf8');
+  assert.ok(js.includes(`'${LIVE}'`), 'the exact published URL');
+  const list = n => JSON.stringify({ updated: '2026-12-01', requests: [{ name: n, count: 2, latest: '2026-12-01', notes: [] }] });
+  let r = await runRequestsPage({ [LIVE]: { status: 200, body: list('live') }, [SITE]: { status: 200, body: list('site') } });
+  assert.deepEqual(r.names, ['live']); assert.deepEqual(r.calls.map(c => c.url), [LIVE]);
+  assert.deepEqual([r.calls[0].opts.credentials, r.calls[0].opts.referrerPolicy, r.calls[0].opts.mode], ['omit', 'no-referrer', 'cors']);
+  for (const [why, live] of [['offline', undefined], ['404', { status: 404, body: '404: Not Found' }], ['not JSON', { status: 200, body: '<html>' }],
+    ['wrong shape', { status: 200, body: '{"requests":{}}' }], ['null', { status: 200, body: 'null' }]]) {
+    r = await runRequestsPage({ [LIVE]: live, [SITE]: { status: 200, body: list('site') } });
+    assert.deepEqual(r.names, ['site'], why); assert.deepEqual(r.calls.map(c => c.url), [LIVE, SITE], why);
+  }
+  r = await runRequestsPage({});
+  assert.deepEqual(r.names, []); assert.equal(r.empty, 'Could not load the list right now.');
+});
+
+test('the requests pages: no Content-Security-Policy that would block the published copy (none today)', () => {
+  for (const p of ['games/requests/index.html', 'ar/games/requests/index.html']) {
+    const h = fs.readFileSync(new URL('../' + p, import.meta.url), 'utf8');
+    const csp = h.match(/http-equiv=["']Content-Security-Policy["'][^>]*content=["']([^"']*)/i);
+    if (csp) assert.match(csp[1], /connect-src[^;]*https:\/\/raw\.githubusercontent\.com/, `${p}: connect-src allows the published copy`);
+    assert.match(h, /<script src="[./]*game-requests\.js" defer><\/script>/, p);
+  }
+});
