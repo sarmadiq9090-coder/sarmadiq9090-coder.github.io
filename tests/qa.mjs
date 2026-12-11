@@ -92,8 +92,8 @@ const CTB_SHA = '5e75985e7166f1fb7ac0e4df4989e77a24520070efc92c8bae45358228c1163
 const PA_SHA = '26de85d206fbf1961ae1d095fd15970d5963557b400d791f99da59d6be009407'; // game-localizations/prison-architect/ mod zip
 const CM_SHA = 'b58c0052ff72761656ba1e8c31ef90c87579f9b9e9f3e24006c2922c6a71c59c'; // Cat Mail Co. zip (site repo release cat-mail-co-ar-1, 34808958 bytes)
 const OMC_SHA = '06c61a3246072e519b0b2245b132bb6b3e082563c00f1f96a6254f86d129f47f'; // One Million Coins zip (site repo release one-million-coins-ar-1, 1117144 bytes)
-const LIB_SHA = '63f5bf30e32530531856f054d96f93885ef348319ee29dfd4c12713d01d702ed'; // Arrabha Library installer (ArrabhaLibrary-Setup-1.3.0.exe, release v1.3.0 of arrabha-library)
-const LIB_EXE = 'https://github.com/sarmadiq9090-coder/arrabha-library/releases/download/v1.3.0/ArrabhaLibrary-Setup-1.3.0.exe'; // the installer with that SHA-256: the games and Windows pages link it
+const LIB_SHA = 'ce27df6d6450496d4c2a59caf63514c6dbd99d55176a4d8c797ae3e0df446244'; // Arrabha Library installer (ArrabhaLibrary-Setup-1.3.1.exe, release v1.3.1 of arrabha-library)
+const LIB_EXE = 'https://github.com/sarmadiq9090-coder/arrabha-library/releases/download/v1.3.1/ArrabhaLibrary-Setup-1.3.1.exe'; // the installer with that SHA-256: the games and Windows pages link it
 /* arrabha://game/<id> opens the Arrabha Library app on that game's details (it never installs anything by itself): the one non-web link scheme
    allowed, only in exactly that form, only for an id in data/arabic-games.json and only on that game's own page (en or ar) */
 const CATALOG = JSON.parse(fs.readFileSync(path.join(ROOT, 'data', 'arabic-games.json'), 'utf8')).games;
