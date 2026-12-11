@@ -669,6 +669,39 @@ footer [aria-current="page"] { font-weight: 700; }
 .rt-star span[aria-hidden] { color: #8a5a00; letter-spacing: 1px; }
 .rt-game { margin: 0 0 6px; font-weight: 700; }
 .rt-bad { margin: 8px 0 0; font-weight: 700; color: #a3243b; }
+/* the report page's suggested correction (Arrabha Library 1.3.0): shown only when the link carries one */
+.rl-sg { margin-top: 22px; padding-top: 16px; border-top: 2px dashed #cfcab8; }
+.rl-sg h3 { font-family: var(--display); font-weight: 400; font-size: 24px; margin: 0 0 6px; line-height: 1.2; }
+.rq-form label.rl-sg-on { display: flex; align-items: center; gap: 10px; margin-top: 6px; }
+.rl-sg-on input { width: 20px; height: 20px; accent-color: var(--forest); margin: 0; }
+.rl-sg-on input:focus-visible, .rq-form select:focus-visible, .rl-sends summary:focus-visible { outline: 3px solid #1f63c2; outline-offset: 2px; }
+.rq-form select { display: block; margin-top: 6px; font: inherit; font-size: 17px; color: var(--ink); background: var(--paper); border: 2px solid var(--ink); border-radius: 12px; padding: 8px 12px; max-width: 100%; }
+.rq-form textarea[aria-invalid=true] { border-color: var(--red); background: #fff1f3; }
+.rl-sg-public { margin: 14px 0 0; background: #fff7d6; border-inline-start: 5px solid #c99a00; padding: 10px 14px; border-radius: 6px; }
+.rl-sends { margin-top: 16px; background: var(--paper); border: 2px solid var(--ink); border-radius: 12px; padding: 12px 16px; }
+.rl-sends h3 { font-size: 20px; }
+.rl-sends ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+.rl-sends li { overflow-wrap: anywhere; }
+.rl-sends .k { font-weight: 700; }
+.rl-sends .k::after { content: ":"; }
+.rl-sends .opt, .rl-sg .opt { font-weight: 400; color: var(--soft); }
+.rl-sends .rl-sg-text { display: block; margin-top: 2px; white-space: pre-wrap; background: #fff; border-radius: 8px; padding: 6px 10px; }
+.rl-sends details { margin-top: 8px; font-size: 14px; }
+.rl-sends summary { cursor: pointer; color: var(--soft); }
+.rl-sends code { display: block; margin-top: 6px; white-space: pre-wrap; overflow-wrap: anywhere; text-align: left; unicode-bidi: plaintext; }
+.rl-sg-bad { color: #8a5a00; font-weight: 700; }
+/* «قريباً» on the games pages: announced localizations, nothing to download yet (game-upcoming.js, from data/arabic-games.json) */
+.soon { margin-block: 54px 10px; }
+.soon h2 { font-family: var(--display); font-weight: 400; font-size: 34px; margin: 0; line-height: 1.2; }
+.soon > p { margin: 6px 0 0; color: var(--soft); }
+.soon-list { list-style: none; margin: 26px 0 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 30px 26px; }
+.soon-item { background: #fff; padding: 22px 20px 16px; position: relative; box-shadow: 0 8px 18px rgba(28,42,34,.12); transform: rotate(calc(var(--r, 0deg) * var(--tilt))); display: grid; gap: 6px; align-content: start; }
+.soon-item h3 { font-family: var(--display); font-weight: 400; font-size: 26px; line-height: 1.25; margin: 4px 0 0; overflow-wrap: anywhere; }
+.soon-item .alt { margin: 0; color: var(--soft); font-size: 15px; overflow-wrap: anywhere; }
+.soon-item .st.soon-st { color: #8a5a00; }
+.soon-meta { margin: 0; font-size: 15px; color: var(--soft); }
+.soon-note { margin: 4px 0 0; font-family: var(--hand); font-size: 19px; line-height: 1.5; color: var(--red); overflow-wrap: anywhere; padding-inline-start: 12px; border-inline-start: 3px solid var(--margin); white-space: pre-line; }
+@media (max-width: 760px) { .soon-list { grid-template-columns: minmax(0, 1fr); } }
 @media (max-width: 760px) { .rq-list { grid-template-columns: minmax(0, 1fr); } .rq-form { padding-inline: 18px; } }
 
 /* App-store listings beside the direct APK download (shown by tools/sync-listings.mjs only while the listing is live) */

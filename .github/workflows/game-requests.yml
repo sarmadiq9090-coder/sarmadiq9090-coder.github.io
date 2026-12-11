@@ -1,14 +1,22 @@
 # Every 6 hours: read the public CSV of the game-localization requests (answers of a Google Form owned by FastKiwi) and, if anything
-# changed, commit data/game-requests.json, data/ratings.json and data/line-reports.json straight to main (a data-only commit by the bot; no secrets, nothing
-# else is touched). games/requests/ and ar/games/requests/ render the requests; the star ratings sent from games/rate/ (rows named
+# changed, commit data/game-requests.json, data/ratings.json, data/line-reports.json and data/line-suggestions.json straight to main (a data-only commit
+# by the bot; no secrets, nothing else is touched). games/requests/ and ar/games/requests/ render the requests; the star ratings sent from games/rate/ (rows named
 # `@rate|...`, never listed as requests) go to data/ratings.json, which Arrabha Library reads; the line reports sent from
-# games/report-line/ (`@line|...`: ids and a reason code only) go to data/line-reports.json, which the owner's Arrabha reads. The CSV is read-only; requests are written by visitors directly to the form.
+# games/report-line/ (`@line|...`: ids and a reason code only) go to data/line-reports.json, which the owner's Arrabha reads; the suggested corrections some
+# of them carry in the note (`@sg|1|...`, PUBLIC text checked again by game-line-suggest.js) go to data/line-suggestions.json. A push to main that changes
+# tools/suggestion-blocklist.txt or tools/request-denylist.txt runs it at once, so a removed suggestion or name leaves the site within minutes, not hours.
+# The CSV is read-only; requests are written by visitors directly to the form.
 name: Sync game requests
 
 on:
   schedule:
     - cron: '17 */6 * * *' # every 6 hours, at :17
   workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - tools/suggestion-blocklist.txt
+      - tools/request-denylist.txt
 
 permissions:
   contents: write
@@ -30,16 +38,16 @@ jobs:
         with:
           node-version: 22
 
-      - name: Fetch the answers and rebuild data/game-requests.json, data/ratings.json and data/line-reports.json
+      - name: Fetch the answers and rebuild data/game-requests.json, data/ratings.json, data/line-reports.json and data/line-suggestions.json
         run: node tools/sync-game-requests.mjs
 
       - name: Commit and push if the data changed
         run: |
-          git add data/game-requests.json data/ratings.json data/line-reports.json
+          git add data/game-requests.json data/ratings.json data/line-reports.json data/line-suggestions.json
           if git diff --cached --quiet; then echo "Nothing changed."; exit 0; fi
           git diff --cached --stat
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git commit -m "Update game localization requests, ratings and line reports" -m "Automatic: data/game-requests.json, data/ratings.json and data/line-reports.json rebuilt from the published responses sheet (tools/sync-game-requests.mjs)."
+          git commit -m "Update game localization requests, ratings, line reports and suggestions" -m "Automatic: data/game-requests.json, data/ratings.json, data/line-reports.json and data/line-suggestions.json rebuilt from the published responses sheet (tools/sync-game-requests.mjs)."
           git pull --rebase origin main
           git push origin HEAD:main

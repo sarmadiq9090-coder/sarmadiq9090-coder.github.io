@@ -3,9 +3,13 @@
 // into data/game-requests.json, which games/requests/ and ar/games/requests/ render, and the star ratings sent from
 // games/rate/ (rows whose game name is the machine value `@rate|<id>|<version>|<stars>|<reason>`) into data/ratings.json,
 // which Arrabha Library shows, and the line reports sent from games/report-line/ (`@line|<id>|<version>|<line id>|<reason>`:
-// only ids and a reason code, never the line's text) into data/line-reports.json, which the owner's Arrabha reads.
-// Rating and line-report rows never appear in the requests list. Node >= 22, no dependencies.
+// only ids and a reason code, never the line's text) into data/line-reports.json, which the owner's Arrabha reads, and the
+// suggested corrections some of those reports carry in their note cell (`@sg|1|<line id>|<base>|<why>|<text>`, Arrabha Library
+// 1.3.0) into data/line-suggestions.json (PUBLIC text: checked again with the page's own rules, game-line-suggest.js, and the
+// owner's blocklist tools/suggestion-blocklist.txt). Rating and line-report rows never appear in the requests list.
+// Node >= 22, no dependencies.
 // Usage: node tools/sync-game-requests.mjs [--root <site dir>] [--file <responses.csv>] [--url <csv url>]
+//        node tools/sync-game-requests.mjs --block-hash "<suggested text>"   (prints the line to add to the blocklist)
 //   --file reads a local CSV instead of fetching (tests, offline use). GAME_REQUESTS_CSV_URL overrides the default URL.
 // Nothing is written when the fetch fails, and the file is only rewritten when its content changes (the output has no
 // "now" timestamp: `updated` is the date of the newest request, so identical input gives byte-identical output).
@@ -16,6 +20,9 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import crypto from 'node:crypto';
+import '../game-line-suggest.js';           // defines globalThis.FKSuggest: the report page's own suggestion rules
+const SG = globalThis.FKSuggest;
 
 export const CSV_URL = 'https://docs.google.com/spreadsheets/d/e/2PACX-1vStIvpzSsT1eM_XmjHX3x8kuOlU8V1LLD0bT3YDIohEZt8tXBsS8yUFO_SRrMlSoy_WsAng5dA1Z3lR/pub?gid=119119638&single=true&output=csv';
 export const MAX_NAME = 80, MAX_NOTE = 300, MAX_NOTES = 5, MAX_GAMES = 300;
@@ -37,6 +44,10 @@ export const LINE_ID_RE = /^[0-9a-f]{12}$/;   // Arrabha's line id: 12 hex digit
 export const LINE_DAY_CAP = 20;           // line reports of one game id counted per UTC day
 export const LINE_SAME_DAY_CAP = 3;       // reports of one line (any reason) counted per UTC day
 export const MAX_LINES_PER_GAME = 200;    // data/line-reports.json keeps a game's most reported lines only
+export const SG_PREFIX = '@sg|';
+export const SG_WHY = SG.WHY;              // meaning, grammar, gender, english, context, other (or none)
+export const SG_PER_LINE = 3;             // data/line-suggestions.json: the most suggested texts of a line
+export const SG_VERSION_RE = /^[0-9]{1,6}(\.[0-9]{1,6}){0,4}$/;   // a catalog-style version (1, 1.02, 1.01.03), never newer than the catalog's
 
 /** RFC 4180 CSV: quoted fields, "" escapes, newlines inside quotes, CRLF or LF, BOM. Returns an array of rows (arrays of strings). */
 export function parseCsv(text) {
@@ -142,7 +153,7 @@ export function toRequests(csvText, deny = loadDenylist()) {
     const name = cleanText(raw, MAX_NAME);
     if ([...name].length < 2 || !/\p{L}/u.test(name)) continue; // empty, one character, or no letters at all (punctuation, digits only)
     if (denied(name, deny)) continue;
-    out.push({ ts, name, note: cleanText(r[2], MAX_NOTE) });
+    out.push({ ts, name, note: String(r[2] ?? '').trim().startsWith(SG_PREFIX) ? '' : cleanText(r[2], MAX_NOTE) }); // a suggestion cell is never a request note
   }
   return out;
 }
@@ -317,6 +328,110 @@ export function buildLineReportsJson(csvText, ids) {
   return JSON.stringify(aggregateLineReports(toLineReports(csvText, ids)), null, 2) + '\n';
 }
 
+/* ---------- line suggestions (games/report-line/ opened with a #sv=1 fragment): the note cell of a valid `@line` row ---------- */
+
+/** "1.02" vs "1.1" by numbers: -1, 0 or 1. */
+export function compareVersions(a, b) {
+  const x = String(a).split('.').map(Number), y = String(b).split('.').map(Number);
+  for (let i = 0; i < Math.max(x.length, y.length); i++) { const d = (x[i] || 0) - (y[i] || 0); if (d) return d < 0 ? -1 : 1; }
+  return 0;
+}
+
+/** The blocklist key of a text: sha256 (hex) of its folded form (normaliseName: case, spaces, punctuation, tashkeel, tatweel,
+    hamza-alef forms and digit shapes folded), so a respaced or re-vowelled copy of a removed suggestion stays removed. */
+export const blockKey = text => crypto.createHash('sha256').update(normaliseName(text), 'utf8').digest('hex');
+
+/** tools/suggestion-blocklist.txt: one blockKey per line (64 hex; `# ...` comments), never the abusive text itself (this repo
+    is public). A missing file is an empty list. */
+export function loadSuggestionBlocklist(file = path.join(path.dirname(fileURLToPath(import.meta.url)), 'suggestion-blocklist.txt')) {
+  try {
+    return new Set(fs.readFileSync(file, 'utf8').split(/\r?\n/).map(l => l.replace(/#.*/, '').trim().toLowerCase()).filter(l => /^[0-9a-f]{64}$/.test(l)));
+  } catch { return new Set(); }
+}
+
+/** One CSV row's game-name and note cells -> {id, version, line, reason, base, why, ar} or null. Kept only when the name cell is a
+    valid line report of a catalog game whose version is catalog-style and not newer than the catalog's, the note is a format-1
+    suggestion for the SAME line whose text passes the page's rules unchanged (game-line-suggest.js: already clean, at most 300
+    characters, some Arabic, no markup outside the game's tokens, no contact details), and the text is neither on the
+    blocklist nor carries a word of tools/request-denylist.txt. */
+export function parseSuggestion(nameCell, noteCell, versions, { block = new Set(), deny = [] } = {}) {
+  const rep = parseLineReport(nameCell, new Set(versions.keys()));
+  if (!rep) return null;
+  const cur = versions.get(rep.id);
+  if (!SG_VERSION_RE.test(rep.version) || (cur && SG_VERSION_RE.test(cur) && compareVersions(rep.version, cur) > 0)) return null;
+  const raw = String(noteCell ?? '');
+  if (raw.length > 4 * SG.MAX_CHARS) return null;
+  const sg = SG.parseNote(raw.replace(/\r\n?/g, '\n'));
+  if (!sg || sg.line !== rep.line) return null;
+  if (block.has(blockKey(sg.text)) || denied(sg.text, deny)) return null;
+  return { ...rep, base: sg.base, why: sg.why, ar: sg.text };
+}
+
+/** CSV text -> valid suggestion rows [{ts, id, version, line, reason, base, why, ar}]. */
+export function toLineSuggestions(csvText, versions, opts = {}) {
+  const out = [];
+  for (const r of parseCsv(csvText)) {
+    const ts = parseTimestamp(r[0]); if (ts === null) continue;
+    const x = parseSuggestion(r[1], r[2], versions, opts); if (x) out.push({ ts, ...x });
+  }
+  return out;
+}
+
+/** Suggestions after the reports' damping (a burst of the same suggestion counts once, LINE_SAME_DAY_CAP per line per day,
+    LINE_DAY_CAP per game per day) -> { format: 1, updated, games: { <id>: { <version>: { <line id>: [{ar, base, why, count}] } } } }.
+    Identical texts (same base) are merged into `count` (`why`: the most given); SG_PER_LINE per line, most suggested first;
+    per game MAX_LINES_PER_GAME lines and MAX_VERSIONS versions (the catalog's current version always first, then the newest),
+    so made-up old versions can never push the current one out. */
+export function aggregateLineSuggestions(rows, versions = new Map()) {
+  const lineDamped = damp(rows, { same: r => [r.id, r.version, r.line, r.base, r.ar].join('|'), group: r => [r.id, r.version, r.line].join('|'), cap: LINE_SAME_DAY_CAP });
+  const perDay = new Map(), counted = [];
+  for (const r of lineDamped) {               // in time order: the first LINE_DAY_CAP suggestions of a game each UTC day count
+    const d = r.id + '\u0000' + isoDay(r.ts), n = perDay.get(d) || 0;
+    if (n >= LINE_DAY_CAP) continue;
+    perDay.set(d, n + 1); counted.push(r);
+  }
+  const by = new Map();
+  for (const r of counted) { if (!by.has(r.id)) by.set(r.id, []); by.get(r.id).push(r); }
+  const games = {}, order = [...SG_WHY, ''];
+  for (const id of [...by.keys()].sort()) {
+    const cur = versions.get(id), vts = new Map();
+    for (const r of by.get(id)) vts.set(r.version, Math.max(vts.get(r.version) || 0, r.ts));
+    const keepV = new Set([...vts.entries()].sort((a, b) => (b[0] === cur) - (a[0] === cur) || b[1] - a[1] || (a[0] < b[0] ? -1 : 1)).slice(0, MAX_VERSIONS).map(x => x[0]));
+    const lines = new Map();
+    for (const r of by.get(id)) {
+      if (!keepV.has(r.version)) continue;
+      const k = r.version + '|' + r.line, e = lines.get(k) || { version: r.version, line: r.line, count: 0, ts: 0, texts: new Map() };
+      e.count++; e.ts = Math.max(e.ts, r.ts);
+      const tk = r.base + '|' + r.ar, t = e.texts.get(tk) || { ar: r.ar, base: r.base, count: 0, ts: 0, whys: {} };
+      t.count++; t.ts = Math.max(t.ts, r.ts); t.whys[r.why] = (t.whys[r.why] || 0) + 1;
+      e.texts.set(tk, t); lines.set(k, e);
+    }
+    const top = [...lines.values()].sort((a, b) => b.count - a.count || b.ts - a.ts || (a.version + a.line < b.version + b.line ? -1 : 1)).slice(0, MAX_LINES_PER_GAME);
+    const g = {};
+    for (const v of [...keepV].sort()) {
+      const ls = top.filter(e => e.version === v).sort((a, b) => (a.line < b.line ? -1 : 1));
+      if (!ls.length) continue;
+      g[v] = Object.fromEntries(ls.map(e => [e.line, [...e.texts.values()]
+        .sort((a, b) => b.count - a.count || b.ts - a.ts || (a.ar < b.ar ? -1 : a.ar > b.ar ? 1 : 0)).slice(0, SG_PER_LINE)
+        .map(t => ({ ar: t.ar, base: t.base, why: Object.keys(t.whys).sort((a, b) => t.whys[b] - t.whys[a] || order.indexOf(a) - order.indexOf(b))[0], count: t.count }))]));
+    }
+    if (Object.keys(g).length) games[id] = g;
+  }
+  const updated = counted.length ? isoDay(Math.max(...counted.map(r => r.ts))) : null;
+  return { format: SG.FORMAT, updated, games };
+}
+
+/** data/line-suggestions.json as text (2-space JSON + trailing newline), identical for identical input. */
+export function buildLineSuggestionsJson(csvText, versions, opts = {}) {
+  return JSON.stringify(aggregateLineSuggestions(toLineSuggestions(csvText, versions, opts), versions), null, 2) + '\n';
+}
+
+/** id -> current translation version in data/arabic-games.json under `root` (a suggestion for any other id is dropped). */
+export function catalogVersions(root) {
+  try { return new Map((JSON.parse(fs.readFileSync(path.join(root, 'data', 'arabic-games.json'), 'utf8')).games || []).filter(g => g && typeof g.id === 'string').map(g => [g.id, String(g.version ?? '')])); }
+  catch { return new Map(); }
+}
+
 /** The ids of data/arabic-games.json under `root` (a rating for any other id is dropped). */
 export function catalogIds(root) {
   try { return new Set((JSON.parse(fs.readFileSync(path.join(root, 'data', 'arabic-games.json'), 'utf8')).games || []).map(g => g && g.id).filter(x => typeof x === 'string')); }
@@ -333,6 +448,11 @@ function writeIfChanged(file, out) {
 
 async function main() {
   const args = process.argv.slice(2), opt = k => { const i = args.indexOf(k); return i >= 0 ? args[i + 1] : undefined; };
+  if (args.includes('--block-hash')) {     // the blocklist line that removes a suggested text for good (also respaced or re-vowelled copies)
+    const t = opt('--block-hash');
+    if (!t || !normaliseName(t)) { console.error('sync-game-requests: --block-hash needs the suggested text'); process.exit(1); }
+    console.log(blockKey(t)); return;
+  }
   const root = path.resolve(opt('--root') || path.join(path.dirname(fileURLToPath(import.meta.url)), '..'));
   let csv;
   if (opt('--file')) csv = fs.readFileSync(opt('--file'), 'utf8');
@@ -352,6 +472,9 @@ async function main() {
   console.log(b ? `sync-game-requests: updated data/ratings.json (${Object.keys(JSON.parse(rout).games).length} games)` : 'sync-game-requests: ratings unchanged');
   const c = writeIfChanged(path.join(root, 'data', 'line-reports.json'), lout);
   console.log(c ? `sync-game-requests: updated data/line-reports.json (${Object.keys(JSON.parse(lout).games).length} games)` : 'sync-game-requests: line reports unchanged');
+  const sout = buildLineSuggestionsJson(csv, catalogVersions(root), { block: loadSuggestionBlocklist(path.join(root, 'tools', 'suggestion-blocklist.txt')), deny: loadDenylist(path.join(root, 'tools', 'request-denylist.txt')) });
+  const d = writeIfChanged(path.join(root, 'data', 'line-suggestions.json'), sout);
+  console.log(d ? `sync-game-requests: updated data/line-suggestions.json (${Object.keys(JSON.parse(sout).games).length} games)` : 'sync-game-requests: line suggestions unchanged');
 }
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) await main();

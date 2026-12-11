@@ -308,6 +308,8 @@ for (const w of WIDTHS) {
       ok(want.every(([, i]) => exists(i) && fs.statSync(path.join(ROOT, i)).size < 80000), `${url}: the official images are in the repo and under 80 KB`);
     }
     await page.setViewportSize({ width: 1366, height: 900 });
+    /* «قريباً» / Coming soon: hidden while data/arabic-games.json has no upcoming item (the shipped catalog) */
+    ok(await page.evaluate(() => { const s = document.getElementById('soon'); return !!s && s.hidden && s.previousElementSibling?.classList.contains('gamelist') && document.querySelectorAll('#soon-list li').length === 0; }), `${url}: «قريباً» hidden while the list is empty, placed after the games`);
   }
   for (const [url, want] of [['/game-localizations/', ['1.0.7', '26836748', 'Windows 11 25H2', '1703', '1346', 'Verify integrity of game files', 'Browse local files', 'sardoinky.exe', 'unofficial']], ['/ar/game-localizations/', ['1.0.7', '26836748', 'Windows 11 25H2', '1703', '1346', 'التحقق من سلامة ملفات اللعبة', 'استعراض الملفات المحلية', 'sardoinky.exe', 'غير رسمي', 'نزّل ملف التعريب']]]) {
     await page.goto(BASE + url, { waitUntil: 'networkidle' });
@@ -818,7 +820,8 @@ for (const lang of ['en', 'ar']) for (const f of [`img/instafind-${lang}.webp`, 
     ok(P.canonical === 'https://fastkiwi.app' + url, `${tag}: canonical ${P.canonical}`);
     ok(JSON.stringify(P.hreflang) === JSON.stringify(['ar https://fastkiwi.app/ar/privacy/', 'en https://fastkiwi.app/privacy/', 'x-default https://fastkiwi.app/privacy/']), `${tag}: hreflang ${P.hreflang}`);
     ok(P.lang.length === 1 && P.lang.every(x => x === other), `${tag}: language switches go to ${other} (${P.lang})`);
-    ok(P.date === '2026-11-28', `${tag}: effective date ${P.date}`);
+    ok(P.date === '2026-12-11', `${tag}: effective date ${P.date}`);
+    ok(/Google Form/.test(P.sectionText.site) && /data\/line-suggestions\.json/.test(P.sectionText.site) && (lang === 'en' ? /suggested correction/.test(P.sectionText.site) : /تصحيح السطر المقترح/.test(P.sectionText.site)), `${tag}: the site section covers the game forms and the public suggested corrections`);
     ok(JSON.stringify(P.sections) === JSON.stringify(APPS), `${tag}: one section per app and the site (${P.sections})`);
     ok(P.rows.length === 6 && P.rows.every((r, i) => r.to === '#' + APPS[i] && r.cells === 2), `${tag}: summary table, a row per app linking to its section ${JSON.stringify(P.rows)}`);
     ok(/open\.er-api\.com/.test(P.sectionText.instafind) && /BahthSari/.test(P.sectionText.instafind), `${tag}: InstaFind names the exchange-rate host and its data folder`);
@@ -850,7 +853,7 @@ for (const lang of ['en', 'ar']) for (const f of [`img/instafind-${lang}.webp`, 
   const sm = fs.readFileSync(path.join(ROOT, 'sitemap.xml'), 'utf8');
   for (const u of ['https://fastkiwi.app/privacy/', 'https://fastkiwi.app/ar/privacy/']) {
     const entry = sm.split('<url>').find(e => e.includes(`<loc>${u}</loc>`)) || '';
-    ok(/<lastmod>2026-11-28<\/lastmod>/.test(entry) && entry.includes('hreflang="en" href="https://fastkiwi.app/privacy/"') && entry.includes('hreflang="ar" href="https://fastkiwi.app/ar/privacy/"'), `sitemap: ${u} with lastmod and hreflang`);
+    ok(/<lastmod>2026-12-11<\/lastmod>/.test(entry) && entry.includes('hreflang="en" href="https://fastkiwi.app/privacy/"') && entry.includes('hreflang="ar" href="https://fastkiwi.app/ar/privacy/"'), `sitemap: ${u} with lastmod and hreflang`);
   }
 }
 
@@ -1489,9 +1492,115 @@ for (const lang of ['en', 'ar']) for (const f of [`img/instafind-${lang}.webp`, 
     if (SHOTS) { await page.evaluate(() => localStorage.clear()); await page.reload({ waitUntil: 'networkidle' }); await page.screenshot({ path: `${OUT}report-line-${lang}-${w}.png`, fullPage: true, animations: 'disabled' }); }
     await ctx.close();
   }
+  /* a suggested correction (Arrabha Library 1.3.0) rides in the FRAGMENT: shown as text, editable, said to be public, removable;
+     posted as the note cell @sg|1|<line>|<base>|<why>|<text> beside the byte-identical @line cell */
+  const SGB = 'a1b2c3d4', enc = encodeURIComponent;
+  const hostile = 'أرسل \u202eالرسالة\u0000 إلى <b>{0}</b> بعد \u0663 أيام <img src=x onerror="window.__pwned=1">';
+  const cleaned = 'أرسل الرسالة إلى <b>{0}</b> بعد 3 أيام <img src=x onerror="window.__pwned=1">';
+  for (const [lang, url] of [['en', '/games/report-line/'], ['ar', '/ar/games/report-line/']]) for (const w of [1366, 390]) {
+    const tag = `report-line suggestion ${lang}@${w}`, T = lang === 'en'
+      ? { pub: /Your suggested text will be public/, thanks: /report and your suggestion arrived/, contact: /No links, e-mail/, bad: /could not be read/ }
+      : { pub: /نص اقتراحك يُنشر للعموم/, thanks: /وصل بلاغك واقتراحك/, contact: /لا تكتب روابط/, bad: /تعذّرت قراءته/ };
+    const ctx = await browser.newContext({ viewport: { width: w, height: 900 }, reducedMotion: 'reduce' });
+    await offline(ctx);
+    const gReq = [], off = [];
+    await ctx.route(FORM, r => { gReq.push(r.request()); r.fulfill({ status: 200, contentType: 'text/html', body: '' }); });
+    const page = await ctx.newPage(), errs = [];
+    page.on('pageerror', e => errs.push(e.message)); page.on('dialog', d => { errs.push('dialog ' + d.message()); d.dismiss(); });
+    page.on('request', r => { if (!r.url().startsWith(BASE) && !r.url().startsWith('https://api.github.com/')) off.push(r.url()); });
+    const q0 = `?id=${G.id}&v=${V}&l=${L}&r=wrong`, frag = `#sv=1&b=${SGB}&w=grammar&s=${enc(hostile)}`;
+    await page.goto(BASE + url + q0 + frag, { waitUntil: 'networkidle' });
+    const S = await page.evaluate(() => ({ ta: document.getElementById('rl-sg-text')?.value, why: document.getElementById('rl-sg-why')?.value, on: document.getElementById('rl-sg-on')?.checked,
+      pub: document.getElementById('rl-sg-public')?.textContent || '', priv: !document.getElementById('rl-priv').hidden, privSg: !document.getElementById('rl-priv-sg').hidden,
+      sent: document.querySelector('.rl-sends [data-v=text]')?.textContent, base: document.querySelector('.rl-sends [data-v=base]')?.textContent, note: document.querySelector('.rl-sends [data-v=note]')?.textContent,
+      imgs: document.querySelectorAll('main img').length, b: document.querySelectorAll('.rl-form b').length, pwned: !!window.__pwned, lang: document.querySelector('header.nav a.lang').getAttribute('href'),
+      boxes: document.querySelectorAll('#rl-form textarea').length, scroll: document.documentElement.scrollWidth <= innerWidth }));
+    ok(S.ta === cleaned && S.why === 'grammar' && S.on, `${tag}: the text from the fragment, cleaned (controls and bidi overrides removed, digits folded), the reason picked (${JSON.stringify([S.ta, S.why])})`);
+    ok(S.sent === cleaned && S.base === SGB && S.note === `@sg|1|${L}|${SGB}|grammar|${cleaned}`, `${tag}: "exactly what is sent" shows the text and the note cell (${S.note})`);
+    ok(T.pub.test(S.pub) && !S.priv && S.privSg, `${tag}: says the suggestion becomes public; the privacy note names it`);
+    ok(S.imgs === 0 && S.b === 0 && !S.pwned && S.boxes === 1, `${tag}: markup in the suggestion stays text (no element, no script)`);
+    ok(S.lang.endsWith(q0 + frag), `${tag}: the language switch keeps the suggestion in the fragment`);
+    ok(S.scroll && off.length === 0 && gReq.length === 0, `${tag}: no sideways scroll, nothing sent or loaded off-site before Send (${off})`);
+    if (w === 1366) {
+      const r = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa']).analyze();
+      const v = r.violations.map(x => `${x.id} (${x.impact}): ${x.nodes.slice(0, 3).map(n => n.target.join(' ')).join(' | ')}`);
+      ok(!v.length, `${tag}: axe-core WCAG 2.2 AA with the suggestion shown, zero violations ${JSON.stringify(v)}`);
+    }
+    if (SHOTS) await page.screenshot({ path: `${OUT}report-line-suggestion-${lang}-${w}.png`, fullPage: true, animations: 'disabled' });
+    /* a contact detail typed in is refused before anything is sent */
+    await page.fill('#rl-sg-text', 'زوروا www.spam.com الآن'); await page.click('#rl-form button[type=submit]'); await page.waitForTimeout(200);
+    ok(gReq.length === 0 && T.contact.test(await page.textContent('#rl-sg-err')), `${tag}: a link in the suggestion is refused, nothing sent`);
+    /* edited text + another why: exactly one POST, the legacy cell byte-identical, the note cell with the edited text */
+    await page.fill('#rl-sg-text', '  أرسل الرسالة إلى <b>{0}</b>|الآن  '); await page.selectOption('#rl-sg-why', 'meaning');
+    await page.click('#rl-form button[type=submit]'); await page.waitForTimeout(300);
+    let body = gReq[0] ? new URLSearchParams(gReq[0].postData() || '') : null;
+    ok(gReq.length === 1 && body.get('entry.1768988093') === `@line|${G.id}|${V}|${L}|wrong` && body.get('entry.731059280') === `@sg|1|${L}|${SGB}|meaning|أرسل الرسالة إلى <b>{0}</b>|الآن` && [...body.keys()].length === 2,
+      `${tag}: one POST, the @line cell unchanged and the @sg note cell (${body && [...body.entries()]})`);
+    ok(T.thanks.test(await page.textContent('#rl-msg')), `${tag}: thank-you note names the suggestion`);
+    /* removed by the player: the plain report only */
+    await page.evaluate(() => localStorage.clear()); await page.reload({ waitUntil: 'networkidle' });
+    await page.uncheck('#rl-sg-on');
+    ok(await page.evaluate(() => document.getElementById('rl-sg-body').hidden && !document.getElementById('rl-priv').hidden && document.querySelector('.rl-sends [data-v=note]').hidden), `${tag}: unticked, the text box and the note go away`);
+    await page.click('#rl-form button[type=submit]'); await page.waitForTimeout(300);
+    body = gReq[1] ? new URLSearchParams(gReq[1].postData() || '') : null;
+    ok(gReq.length === 2 && [...body.keys()].length === 1 && body.get('entry.1768988093') === `@line|${G.id}|${V}|${L}|wrong`, `${tag}: removed, only the report is sent`);
+    /* a fragment that is not format 1: ignored, said so, the plain report form */
+    for (const badFrag of [`#sv=2&b=${SGB}&s=x`, `#sv=1&b=XYZ&s=${enc('نص')}`, `#sv=1&b=${SGB}&w=spam&s=${enc('نص')}`, `#sv=1&b=${SGB}&s=${enc('نص')}&evil=1`]) {
+      await page.goto('about:blank'); await page.goto(BASE + url + q0 + badFrag, { waitUntil: 'networkidle' });
+      const B = await page.evaluate(() => ({ note: !document.getElementById('rl-sg-bad').hidden && document.getElementById('rl-sg-bad').textContent, boxes: document.querySelectorAll('#rl-form textarea').length, form: !document.getElementById('rl-form').hidden }));
+      ok(B.form && B.boxes === 0 && T.bad.test(B.note || ''), `${tag}: "${badFrag.slice(0, 40)}" is ignored with a note, plain report form`);
+    }
+    ok(errs.length === 0, `${tag}: no script errors or dialogs (${errs})`);
+    await ctx.close();
+  }
+  { const sd = JSON.parse(fs.readFileSync(path.join(ROOT, 'data', 'line-suggestions.json'), 'utf8')), ss = JSON.parse(fs.readFileSync(path.join(ROOT, 'data', 'line-suggestions.schema.json'), 'utf8'));
+    ok(validate(ss, sd).length === 0 && Object.keys(sd.games).every(id => CATALOG_IDS.has(id)), 'line suggestions: data/line-suggestions.json matches its schema, catalog ids only'); }
   ok(!fs.readFileSync(path.join(ROOT, 'sitemap.xml'), 'utf8').includes('/games/report-line/'), 'sitemap: the report-line page is not listed');
   const ldata = JSON.parse(fs.readFileSync(path.join(ROOT, 'data', 'line-reports.json'), 'utf8'));
   ok(ldata && typeof ldata.games === 'object' && Array.isArray(ldata.reasons) && 'updated' in ldata && ldata.max_lines === 200 && Object.keys(ldata.games).every(id => CATALOG_IDS.has(id)), 'line reports: data/line-reports.json has {updated, reasons[], max_lines: 200, games{}} with catalog ids only');
+}
+
+/* ---------- 15d. «قريباً» / Coming soon on games/ and ar/games/ (game-upcoming.js): the catalog's top-level upcoming list, checked like the
+   library does (bad, repeated or already published items skipped), text only, nothing loaded off-site; hidden when empty (section 2) ---------- */
+{
+  const { default: axeDefault, AxeBuilder: axeNamed } = await import('@axe-core/playwright');
+  const AxeBuilder = axeNamed || axeDefault;
+  const full = JSON.parse(fs.readFileSync(path.join(ROOT, 'data', 'arabic-games.json'), 'utf8'));
+  full.upcoming = [
+    { id: 'next-game', name_ar: 'اللعبة القادمة', name_en: 'The Next Game', store: 'steam', appid: '7654321', note_ar: 'نعرّب القوائم والحوار الآن.', expected: '2027-02' },
+    { id: 'gog-game', name_ar: '<img src=x onerror="window.__pwned=1">لعبة', name_en: '<b>GOG</b> Game', store: 'gog', expected: '2027-03-15' },
+    { id: 'next-game', name_ar: 'مكرر', name_en: 'Duplicate', store: 'other' },
+    { id: CATALOG[0].id, name_ar: 'منشورة', name_en: 'Already out', store: 'steam', appid: '1' },
+    { id: 'Bad Id', name_ar: 'سيئ', name_en: 'Bad', store: 'steam', appid: '1' },
+    { id: 'no-appid', name_ar: 'بلا رقم', name_en: 'No appid', store: 'steam' },
+  ];
+  for (const [lang, url] of [['en', '/games/'], ['ar', '/ar/games/']]) for (const w of [1366, 390]) {
+    const tag = `coming soon ${lang}@${w}`;
+    const ctx = await browser.newContext({ viewport: { width: w, height: 900 }, reducedMotion: 'reduce' });
+    await offline(ctx);
+    await ctx.route(BASE + '/data/arabic-games.json', r => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(full) }));
+    const page = await ctx.newPage(), errs = [], off = [];
+    page.on('pageerror', e => errs.push(e.message)); page.on('dialog', d => { errs.push('dialog'); d.dismiss(); });
+    page.on('request', r => { if (!r.url().startsWith(BASE) && !r.url().startsWith('https://api.github.com/')) off.push(r.url()); });
+    await page.goto(BASE + url, { waitUntil: 'networkidle' });
+    const S = await page.evaluate(() => ({ shown: !document.getElementById('soon').hidden, h: document.getElementById('soon-h').textContent,
+      items: [...document.querySelectorAll('#soon-list > li')].map(li => ({ id: li.dataset.game, name: li.querySelector('h3').textContent, alt: li.querySelector('.alt').textContent, meta: li.querySelector('.soon-meta').textContent, note: li.querySelector('.soon-note')?.textContent || '', badge: li.querySelector('.st').textContent })),
+      imgs: document.querySelectorAll('#soon img, #soon b').length, pwned: !!window.__pwned, scroll: document.documentElement.scrollWidth <= innerWidth }));
+    ok(S.shown && S.h === (lang === 'en' ? 'Coming soon' : 'قريباً'), `${tag}: the section shows with items (${S.h})`);
+    ok(JSON.stringify(S.items.map(i => i.id)) === '["next-game","gog-game"]', `${tag}: only valid, unique, unpublished items ${JSON.stringify(S.items.map(i => i.id))}`);
+    const first = S.items[0] || {};
+    ok(first.name === (lang === 'en' ? 'The Next Game' : 'اللعبة القادمة') && first.alt === (lang === 'en' ? 'اللعبة القادمة' : 'The Next Game') && /Steam/.test(first.meta) && /2027/.test(first.meta) && first.note === 'نعرّب القوائم والحوار الآن.' && first.badge === (lang === 'en' ? 'Coming soon' : 'قريباً'),
+      `${tag}: name, other name, store, expected month and note ${JSON.stringify(first)}`);
+    ok(S.imgs === 0 && !S.pwned && (S.items[1] || {}).name?.includes('<'), `${tag}: names are text, never HTML`);
+    ok(S.scroll && off.length === 0 && errs.length === 0, `${tag}: no sideways scroll, nothing off-site, no errors (${off} ${errs})`);
+    if (w === 1366) {
+      const r = await new AxeBuilder({ page }).include('#soon').withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa']).analyze();
+      const v = r.violations.map(x => `${x.id} (${x.impact}): ${x.nodes.slice(0, 3).map(n => n.target.join(' ')).join(' | ')}`);
+      ok(!v.length, `${tag}: axe-core WCAG 2.2 AA on the section, zero violations ${JSON.stringify(v)}`);
+    }
+    if (SHOTS) { await page.locator('#soon').scrollIntoViewIfNeeded(); await page.screenshot({ path: `${OUT}coming-soon-${lang}-${w}.png`, fullPage: true, animations: 'disabled' }); }
+    await ctx.close();
+  }
 }
 
 await browser.close();

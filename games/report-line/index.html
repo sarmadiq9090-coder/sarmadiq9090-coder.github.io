@@ -68,11 +68,49 @@
           <label><input type="radio" name="reason" value="names"> A name or term not consistent</label>
           <label><input type="radio" name="reason" value="spelling"> Spelling mistake</label>
         </fieldset>
+        <p class="rq-hint rl-sg-bad" id="rl-sg-bad" hidden>This link also carried a suggested correction that could not be read, so only the report will be sent. Suggest it again from Arrabha Library if you like.</p>
+        <template id="rl-sg-tpl">
+          <div class="rl-sg" role="group" aria-labelledby="rl-sg-title">
+            <h3 id="rl-sg-title">Your suggested correction</h3>
+            <label class="rl-sg-on"><input type="checkbox" id="rl-sg-on" checked> Send my suggested correction with the report</label>
+            <div class="rl-sg-body" id="rl-sg-body">
+              <label for="rl-sg-text">The line as you think it should read <span class="opt">(you can still edit it)</span></label>
+              <textarea id="rl-sg-text" dir="auto" lang="ar" maxlength="400" rows="3" spellcheck="false" aria-describedby="rl-sg-count rl-sg-err rl-sg-public"></textarea>
+              <p class="rq-hint" id="rl-sg-count"><span data-n></span> / 300 characters, plain text only</p>
+              <label for="rl-sg-why">Why <span class="opt">(optional)</span></label>
+              <select id="rl-sg-why">
+                <option value="">Not chosen</option>
+                <option value="meaning">Wrong meaning</option>
+                <option value="grammar">Spelling or grammar</option>
+                <option value="gender">Masculine or feminine</option>
+                <option value="english">A word left in English</option>
+                <option value="context">Does not fit the place</option>
+                <option value="other">Something else</option>
+              </select>
+              <p class="rt-bad" id="rl-sg-err" hidden></p>
+              <p class="rl-sg-public" id="rl-sg-public"><strong>Your suggested text will be public.</strong> It is published on fastkiwi.app with the game and the line’s number, so the localization’s maker and other players can see it. Nothing in it says who sent it: do not write your name or a way to reach you.</p>
+            </div>
+            <div class="rl-sends">
+              <h3>Exactly what is sent</h3>
+              <ul>
+                <li><span class="k">Game</span> <bdi dir="ltr" data-v="id"></bdi></li>
+                <li><span class="k">Localization version</span> <bdi dir="ltr" data-v="ver"></bdi></li>
+                <li><span class="k">Line number</span> <bdi dir="ltr" data-v="line"></bdi></li>
+                <li><span class="k">What is wrong</span> <bdi data-v="reason"></bdi></li>
+                <li data-sg><span class="k">Why you suggest it</span> <bdi data-v="why"></bdi></li>
+                <li data-sg><span class="k">A short fingerprint of the line as you saw it</span> <bdi dir="ltr" data-v="base"></bdi> <span class="opt">(not its text)</span></li>
+                <li data-sg><span class="k">Your correction</span> <span class="rl-sg-text" dir="auto" lang="ar" data-v="text"></span></li>
+              </ul>
+              <details><summary>The two values as they are sent</summary><code dir="ltr" data-v="cell"></code><code dir="ltr" data-v="note"></code></details>
+            </div>
+          </div>
+        </template>
         <div class="rq-hp" aria-hidden="true"><input type="text" name="website" tabindex="-1" autocomplete="off" aria-label="Leave this field empty"></div>
         <button class="get dark" type="submit">Send report</button>
         <p class="rq-msg" id="rl-msg" role="status" aria-live="polite"></p>
       </form>
-      <p class="rq-privacy">Reports are anonymous: only the game, the localization version, the line’s number and the reason are sent. The line’s text stays on your PC and is never sent; there is no text box and nothing about you or your PC. When you press Send, your report goes to Google Forms; nothing is loaded from Google before that.</p>
+      <p class="rq-privacy" id="rl-priv">Reports are anonymous: only the game, the localization version, the line’s number and the reason are sent. The line’s text stays on your PC and is never sent; there is no text box and nothing about you or your PC. When you press Send, your report goes to Google Forms; nothing is loaded from Google before that.</p>
+      <p class="rq-privacy" id="rl-priv-sg" hidden>Reports are anonymous: only the game, the localization version, the line’s number, the reason and, if you keep it, your suggested correction with a short fingerprint of the line are sent. The line’s text stays on your PC and is never sent, and nothing about you or your PC is sent. Your correction is published on this site; nothing in it identifies you. When you press Send, your report goes to Google Forms; nothing is loaded from Google before that.</p>
     </section>
   </main>
     <footer>
@@ -81,6 +119,7 @@
     </footer>
   </div>
 </div>
+<script src="../../game-line-suggest.js" defer></script>
 <script src="../../game-report-line.js" defer></script>
 </body>
 </html>
