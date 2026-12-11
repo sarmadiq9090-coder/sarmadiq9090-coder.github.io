@@ -8,7 +8,7 @@ import { parseCsv, normaliseName, stripUrls, cleanText, parseTimestamp, toReques
   stripPersonal, hasContact, loadDenylist, denied, damp, parseRating, toRatings, aggregateRatings, buildRatingsJson, catalogIds,
   BURST_MS, DAY_CAP, MIN_SHOWN, REASONS, RATE_DAY_CAP, RATE_MIN_SHOWN, MAX_VERSIONS, parseLineReport, toLineReports, aggregateLineReports,
   buildLineReportsJson, LINE_REASONS, LINE_DAY_CAP, LINE_SAME_DAY_CAP, MAX_LINES_PER_GAME, isRatingCell, parseSuggestion, aggregateLineSuggestions,
-  buildLineSuggestionsJson, blockKey, loadSuggestionBlocklist, catalogVersions } from '../tools/sync-game-requests.mjs';
+  buildLineSuggestionsJson, blockKey, loadSuggestionBlocklist, catalogVersions, compareVersions, SG_VERSION_RE } from '../tools/sync-game-requests.mjs';
 import path from 'node:path';
 import os from 'node:os';
 import { execFileSync } from 'node:child_process';
@@ -411,6 +411,17 @@ test('line suggestions: identical texts merged, at most 3 per line by count, the
   const fake = [r(0, 'نص', 'meaning', L1, '1.01.03'), ...Array.from({ length: 15 }, (_, i) => r(24 * (i + 1), 'نص', 'meaning', L1, '0.' + i))];
   const vs = Object.keys(aggregateLineSuggestions(fake, VERS).games['cat-mail-co']);
   assert.equal(vs.length, MAX_VERSIONS); assert.ok(vs.includes('1.01.03'), 'the current version stays');
+  assert.deepEqual(vs.filter(v => v !== '1.01.03').sort((a, b) => compareVersions(a, b)), Array.from({ length: 9 }, (_, i) => '0.' + (i + 6)), 'then the newest by number');
+});
+
+test('suggestion versions: every version a published entry can have (catalog pattern, library length 16); exact order', () => {
+  for (const v of ['1', '1.02', '1.01.03', '1.2.3.4.5.6.7.8', '1234567', '20261211.1', '9999999999999999']) assert.ok(SG_VERSION_RE.test(v), v);
+  for (const v of ['', '1.', '.1', '1..2', 'v1', '1.0-beta', '1.2.3.4.5.6.7.8.9', '12345678901234567', '١']) assert.ok(!SG_VERSION_RE.test(v), v);
+  assert.deepEqual(['1.10', '1.9', '1.02', '1.2.0', '9007199254740993', '9007199254740992'].sort(compareVersions),
+    ['1.02', '1.2.0', '1.9', '1.10', '9007199254740992', '9007199254740993']);
+  assert.equal(compareVersions('1.2', '1.2.0'), 0);
+  const big = new Map([['cat-mail-co', '1.2.3.4.5.6.7.8']]), cell = '@line|cat-mail-co|1.2.3.4.5.6.7.8|' + L1 + '|wrong';
+  assert.ok(parseSuggestion(cell, SG.noteCell(L1, B1, '', 'نص مقترح'), big), 'a long published version is accepted');
 });
 
 test('buildLineSuggestionsJson from a hostile CSV: valid rows only, deterministic, schema-valid; the shipped file is valid and every text passes the rules', async () => {
@@ -433,6 +444,11 @@ test('buildLineSuggestionsJson from a hostile CSV: valid rows only, deterministi
     'prison-architect': { '1.02': { [L2]: [{ ar: 'سطر أول\nسطر ثانٍ', base: 'ffffffff', why: '', count: 1 }] } } } });
   assert.equal(text, buildLineSuggestionsJson(csv, VERS));
   assert.deepEqual(validate(schema, j), []);
+  /* over the size cap (the library refuses a file over 4 MiB) the least-suggested line goes first */
+  const small = buildLineSuggestionsJson(csv, VERS, { maxBytes: Buffer.byteLength(text) - 1 });
+  assert.ok(Buffer.byteLength(small) < Buffer.byteLength(text));
+  assert.deepEqual(JSON.parse(small).games, { 'cat-mail-co': j.games['cat-mail-co'] }, 'the line with 1 suggestion is dropped, the one with 2 kept');
+  assert.deepEqual(JSON.parse(buildLineSuggestionsJson(csv, VERS, { maxBytes: 60 })).games, {}, 'never over the cap');
   assert.equal(JSON.parse(buildJson(csv, { deny: [], minCount: 1 })).requests.find(x => x.name === 'Hades II').notes.length, 0, 'a suggestion cell is never a request note');
   for (const bad of [d => { d.format = 2; }, d => { d.games['cat-mail-co']['1.01.03'][L1][0].ar = 'ج'.repeat(301); }, d => { d.games['cat-mail-co']['1.01.03'][L1][0].base = 'XYZ'; },
     d => { d.games['cat-mail-co']['1.01.03'][L1][0].why = 'spam'; }, d => { d.games['cat-mail-co']['1.01.03'][L1][0].count = 0; }, d => { d.games['cat-mail-co']['1.01.03'][L1][0].html = '<b>'; },

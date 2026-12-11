@@ -49,7 +49,7 @@ export const MAX_LINES_PER_GAME = 200;    // data/line-reports.json keeps a game
 export const SG_PREFIX = '@sg|';
 export const SG_WHY = SG.WHY;              // meaning, grammar, gender, english, context, other (or none)
 export const SG_PER_LINE = 3;             // data/line-suggestions.json: the most suggested texts of a line
-export const SG_VERSION_RE = /^[0-9]{1,6}(\.[0-9]{1,6}){0,4}$/;   // a catalog-style version (1, 1.02, 1.01.03), never newer than the catalog's
+export const SG_VERSION_RE = /^(?=.{1,16}$)[0-9]+(\.[0-9]+)*$/;   // every version a published entry can have (the catalog's ^[0-9]+(\.[0-9]+)*$ within the library's 16-character VERSION_RE), never newer than the catalog's
 
 /** RFC 4180 CSV: quoted fields, "" escapes, newlines inside quotes, CRLF or LF, BOM. Returns an array of rows (arrays of strings). */
 export function parseCsv(text) {
@@ -334,8 +334,11 @@ export function buildLineReportsJson(csvText, ids) {
 
 /** "1.02" vs "1.1" by numbers: -1, 0 or 1. */
 export function compareVersions(a, b) {
-  const x = String(a).split('.').map(Number), y = String(b).split('.').map(Number);
-  for (let i = 0; i < Math.max(x.length, y.length); i++) { const d = (x[i] || 0) - (y[i] || 0); if (d) return d < 0 ? -1 : 1; }
+  const x = String(a).split('.'), y = String(b).split('.'), n = s => (s || '0').replace(/^0+(?=.)/, '');   // exact for any digit count
+  for (let i = 0; i < Math.max(x.length, y.length); i++) {
+    const p = n(x[i]), q = n(y[i]);
+    if (p !== q) return p.length !== q.length ? (p.length < q.length ? -1 : 1) : (p < q ? -1 : 1);
+  }
   return 0;
 }
 
@@ -382,7 +385,7 @@ export function toLineSuggestions(csvText, versions, opts = {}) {
 /** Suggestions after the reports' damping (a burst of the same suggestion counts once, LINE_SAME_DAY_CAP per line per day,
     LINE_DAY_CAP per game per day) -> { format: 1, updated, games: { <id>: { <version>: { <line id>: [{ar, base, why, count}] } } } }.
     Identical texts (same base) are merged into `count` (`why`: the most given); SG_PER_LINE per line, most suggested first;
-    per game MAX_LINES_PER_GAME lines and MAX_VERSIONS versions (the catalog's current version always first, then the newest),
+    per game MAX_LINES_PER_GAME lines and MAX_VERSIONS versions (the newest by number; none is newer than the catalog's current one),
     so made-up old versions can never push the current one out. */
 export function aggregateLineSuggestions(rows, versions = new Map()) {
   const lineDamped = damp(rows, { same: r => [r.id, r.version, r.line, r.base, r.ar].join('|'), group: r => [r.id, r.version, r.line].join('|'), cap: LINE_SAME_DAY_CAP });
@@ -398,7 +401,7 @@ export function aggregateLineSuggestions(rows, versions = new Map()) {
   for (const id of [...by.keys()].sort()) {
     const cur = versions.get(id), vts = new Map();
     for (const r of by.get(id)) vts.set(r.version, Math.max(vts.get(r.version) || 0, r.ts));
-    const keepV = new Set([...vts.entries()].sort((a, b) => (b[0] === cur) - (a[0] === cur) || b[1] - a[1] || (a[0] < b[0] ? -1 : 1)).slice(0, MAX_VERSIONS).map(x => x[0]));
+    const keepV = new Set([...vts.keys()].sort((a, b) => (b === cur) - (a === cur) || compareVersions(b, a) || (a < b ? -1 : 1)).slice(0, MAX_VERSIONS));
     const lines = new Map();
     for (const r of by.get(id)) {
       if (!keepV.has(r.version)) continue;
@@ -423,9 +426,27 @@ export function aggregateLineSuggestions(rows, versions = new Map()) {
   return { format: SG.FORMAT, updated, games };
 }
 
-/** data/line-suggestions.json as text (2-space JSON + trailing newline), identical for identical input. */
+export const SG_MAX_BYTES = 4000000;   // the library refuses a file over 4 MiB: stay well under it
+
+/** data/line-suggestions.json as text (2-space JSON + trailing newline), identical for identical input. Over SG_MAX_BYTES, the
+    least-suggested lines (fewest suggestions in all, then oldest version, then line id) are dropped until it fits. */
 export function buildLineSuggestionsJson(csvText, versions, opts = {}) {
-  return JSON.stringify(aggregateLineSuggestions(toLineSuggestions(csvText, versions, opts), versions), null, 2) + '\n';
+  const a = aggregateLineSuggestions(toLineSuggestions(csvText, versions, opts), versions), maxBytes = opts.maxBytes || SG_MAX_BYTES;
+  let out = JSON.stringify(a, null, 2) + '\n';
+  if (Buffer.byteLength(out) <= maxBytes) return out;
+  const all = [];
+  for (const [id, g] of Object.entries(a.games)) for (const [v, ls] of Object.entries(g)) for (const [l, list] of Object.entries(ls))
+    all.push({ id, v, l, n: list.reduce((s, t) => s + t.count, 0), size: Buffer.byteLength(JSON.stringify(list, null, 2)) + l.length + 16 });
+  all.sort((x, y) => x.n - y.n || compareVersions(x.v, y.v) || (x.id + x.l < y.id + y.l ? -1 : 1));
+  let over = Buffer.byteLength(out) - maxBytes;
+  for (const e of all) {
+    if (over <= 0) break;
+    delete a.games[e.id][e.v][e.l]; over -= e.size;
+    if (!Object.keys(a.games[e.id][e.v]).length) delete a.games[e.id][e.v];
+    if (!Object.keys(a.games[e.id]).length) delete a.games[e.id];
+  }
+  out = JSON.stringify(a, null, 2) + '\n';
+  return Buffer.byteLength(out) <= maxBytes || !Object.keys(a.games).length ? out : buildLineSuggestionsJson(csvText, versions, { ...opts, maxBytes: maxBytes - (Buffer.byteLength(out) - maxBytes) - 1024 });
 }
 
 /** id -> current translation version in data/arabic-games.json under `root` (a suggestion for any other id is dropped). */
