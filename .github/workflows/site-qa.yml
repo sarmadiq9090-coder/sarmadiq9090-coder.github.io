@@ -3,6 +3,10 @@
 # «انشر» pull request, runs just the catalog checks (about a minute instead of ~40). The choice is made inside the one job "qa"
 # (so the required check always reports) from git's list of changed files (tools/ci-path.mjs); anything else, a workflow file
 # included, or a list that cannot be computed, takes the full path.
+# Data path: a change that touches ONLY the four files the game-requests sync writes (data/game-requests.json, ratings.json,
+# line-reports.json, line-suggestions.json) runs their schema and shape tests (tests/game-requests.test.mjs). The sync's pull
+# request is opened by the workflow token, which starts no pull_request run, so game-requests.yml dispatches this workflow on
+# its branch; a dispatched run diffs the branch against its merge base with main, like a new branch's push.
 name: Site QA
 
 on:
@@ -40,11 +44,12 @@ jobs:
           # The changed files come from git, never from a label, a title or a file in the change.
           #   pull_request: the merge commit against its first parent (the base branch head)
           #   push:         the pushed range (before..HEAD); a new branch: against its merge base with main
+          #   workflow_dispatch (write access only): the ref against its merge base with main (main itself: no list)
           #   anything else, or any failure: no list -> the full path
           files=""; base=""
           if [ "$EVENT" = "pull_request" ] && git rev-parse -q --verify HEAD^2 >/dev/null; then
             base="HEAD^1"; files="$(git diff --name-only HEAD^1 HEAD)" || files=""
-          elif [ "$EVENT" = "push" ]; then
+          elif [ "$EVENT" = "push" ] || [ "$EVENT" = "workflow_dispatch" ]; then
             if [ -n "$BEFORE" ] && ! echo "$BEFORE" | grep -q '^0*$' && git fetch --no-tags --depth=1 origin "$BEFORE" 2>/dev/null; then
               base="$BEFORE"; files="$(git diff --name-only "$BEFORE" HEAD)" || files=""
             elif git fetch --no-tags --depth=50 origin "+refs/heads/main:refs/remotes/origin/main" 2>/dev/null && git fetch --no-tags --deepen=50 origin 2>/dev/null; then
@@ -67,6 +72,11 @@ jobs:
       - name: Catalog zips (new or changed entries are on the release with their size and sha256)
         if: steps.path.outputs.path == 'light'
         run: node tools/check-catalog-zips.mjs
+
+      # ---------- data path: only the game-requests sync's four files ----------
+      - name: Sync data rules (schema and shape of the four files, catalog ids only, blocklist)
+        if: steps.path.outputs.path == 'data'
+        run: node --test tests/game-requests.test.mjs tests/ci-path.test.mjs
 
       # ---------- full path: everything else ----------
       - name: Install Playwright + Chromium

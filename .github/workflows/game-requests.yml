@@ -1,11 +1,22 @@
 # Every 6 hours: read the public CSV of the game-localization requests (answers of a Google Form owned by FastKiwi) and, if anything
-# changed, commit data/game-requests.json, data/ratings.json, data/line-reports.json and data/line-suggestions.json straight to main (a data-only commit
-# by the bot; no secrets, nothing else is touched). games/requests/ and ar/games/requests/ render the requests; the star ratings sent from games/rate/ (rows named
+# changed, land data/game-requests.json, data/ratings.json, data/line-reports.json and data/line-suggestions.json on main through a
+# pull request (main is protected: a pull request and the required check "qa"; this workflow never pushes to main and bypasses
+# nothing). games/requests/ and ar/games/requests/ render the requests; the star ratings sent from games/rate/ (rows named
 # `@rate|...`, never listed as requests) go to data/ratings.json, which Arrabha Library reads; the line reports sent from
 # games/report-line/ (`@line|...`: ids and a reason code only) go to data/line-reports.json, which the owner's Arrabha reads; the suggested corrections some
 # of them carry in the note (`@sg|1|...`, PUBLIC text checked again by game-line-suggest.js) go to data/line-suggestions.json. A push to main that changes
 # tools/suggestion-blocklist.txt or tools/request-denylist.txt runs it at once, so a removed suggestion or name leaves the site within minutes, not hours.
 # The CSV is read-only; requests are written by visitors directly to the form.
+#
+# How the data lands (no personal token, no bypass; needs only "Allow GitHub Actions to create pull requests", already on):
+#   1. the four files are committed on ONE fixed branch, bot/game-data (force-updated: at most one open data pull request; not
+#      sync/..., which sync.yml counts as its own open pull request), and that pull request is opened or reused;
+#   2. a pull request opened with the workflow token gets no usable pull_request run, so this job dispatches Site QA on the
+#      branch (workflow_dispatch is the exception to that rule); its job "qa" reports on the pushed commit, where the ruleset
+#      looks for it, and takes the data path (only these four files changed: their schema and shape tests, a minute or two);
+#   3. when that check run is green the job squash-merges the pull request, pinned to the commit that passed; then it asks Pages
+#      to build main (a merge made with the workflow token may not start a Pages build by itself).
+# No data change: no pull request (and a data pull request left open by an earlier run is closed: main already has its data).
 name: Sync game requests
 
 on:
@@ -18,8 +29,7 @@ on:
       - tools/suggestion-blocklist.txt
       - tools/request-denylist.txt
 
-permissions:
-  contents: write
+permissions: {}
 
 concurrency:
   group: game-requests
@@ -28,7 +38,15 @@ concurrency:
 jobs:
   sync:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 60 # Site QA's data path takes a minute or two; its full path, if ever chosen, up to 45
+    permissions:
+      contents: write       # push bot/game-data; merge its pull request
+      pull-requests: write  # open, close and merge that pull request
+      actions: write        # dispatch Site QA on bot/game-data
+      checks: read          # read the "qa" check run on the pushed commit
+      pages: write          # ask for a Pages build of main after the merge
+    env:
+      BRANCH: bot/game-data
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -41,13 +59,65 @@ jobs:
       - name: Fetch the answers and rebuild data/game-requests.json, data/ratings.json, data/line-reports.json and data/line-suggestions.json
         run: node tools/sync-game-requests.mjs
 
-      - name: Commit and push if the data changed
+      - name: Commit the data to bot/game-data and open its pull request, if the data changed
+        id: commit
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
-          git add data/game-requests.json data/ratings.json data/line-reports.json data/line-suggestions.json
-          if git diff --cached --quiet; then echo "Nothing changed."; exit 0; fi
+          FILES=(data/game-requests.json data/ratings.json data/line-reports.json data/line-suggestions.json)
+          git add -- "${FILES[@]}"
+          pr="$(gh pr list --repo "$GITHUB_REPOSITORY" --head "$BRANCH" --base main --state open --json number --jq '.[0].number // empty')"
+          if git diff --cached --quiet; then
+            echo "Nothing changed."
+            if [ -n "$pr" ]; then
+              gh pr close "$pr" --repo "$GITHUB_REPOSITORY" --comment "main already has this data (closed by the next sync)."
+            fi
+            exit 0
+          fi
           git diff --cached --stat
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
           git commit -m "Update game localization requests, ratings, line reports and suggestions" -m "Automatic: data/game-requests.json, data/ratings.json, data/line-reports.json and data/line-suggestions.json rebuilt from the published responses sheet (tools/sync-game-requests.mjs)."
-          git pull --rebase origin main
-          git push origin HEAD:main
+          git push --force origin "HEAD:refs/heads/$BRANCH"
+          sha="$(git rev-parse HEAD)"
+          if [ -z "$pr" ]; then
+            url="$(gh pr create --repo "$GITHUB_REPOSITORY" --base main --head "$BRANCH" \
+              --title "Update game requests, ratings, line reports and suggestions" \
+              --body "تحديث تلقائي لطلبات التعريب والتقييمات وبلاغات السطور والاقتراحات. Automatic data-only update from the game-requests sync (the four data/*.json files only). The sync runs Site QA on this branch and merges it when the required check \"qa\" is green.")"
+            pr="${url##*/}"
+          fi
+          echo "pr=$pr" >> "$GITHUB_OUTPUT"
+          echo "sha=$sha" >> "$GITHUB_OUTPUT"
+
+      - name: Run Site QA (the required check "qa") on the pushed commit and wait for it
+        if: steps.commit.outputs.sha != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SHA: ${{ steps.commit.outputs.sha }}
+        run: |
+          gh workflow run site-qa.yml --repo "$GITHUB_REPOSITORY" --ref "$BRANCH"
+          for i in $(seq 1 100); do
+            sleep 30
+            state="$(gh api "repos/$GITHUB_REPOSITORY/commits/$SHA/check-runs?check_name=qa&filter=latest" \
+              --jq '[.check_runs[] | select(.name == "qa" and .app.id == 15368)][0] | if . == null then "none" else .status + " " + (.conclusion // "") end')" || state="api error"
+            echo "qa on $SHA: $state"
+            case "$state" in
+              "completed success") exit 0 ;;
+              completed*) echo "::error::Site QA did not pass on $SHA; the data pull request stays open (nothing merged)."; exit 1 ;;
+            esac
+          done
+          echo "::error::No finished \"qa\" check on $SHA after 50 minutes; the data pull request stays open."; exit 1
+
+      - name: Merge the data pull request (its "qa" check is green; no bypass)
+        if: steps.commit.outputs.sha != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          pr: ${{ steps.commit.outputs.pr }}
+          sha: ${{ steps.commit.outputs.sha }}
+        run: gh pr merge "$pr" --squash --match-head-commit "$sha" --repo "$GITHUB_REPOSITORY"
+
+      - name: Ask Pages to build main (a merge made with the workflow token may not start a build)
+        if: steps.commit.outputs.sha != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api -X POST "repos/$GITHUB_REPOSITORY/pages/builds" --silent || echo "::warning::Could not request a Pages build; the next push to main publishes the data."

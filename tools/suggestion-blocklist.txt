@@ -5,3 +5,4 @@
 #   node tools/sync-game-requests.mjs --block-hash '<text>'        (single quotes: $ and backticks expand inside "...")
 # The key is a hash of the text with spaces, punctuation, tashkeel and letter forms folded, so a respaced or re-vowelled copy
 # stays removed too. Never paste the text itself here: this repository is public. A comment after # is fine (e.g. the date).
+6f4c698c3b497430c49cfc2d6cf7ae1c6761698c1af0cab4a1d4803aa0359f82  # 2026-12-11 cat-mail-co 1.01.03 000000000000 (developer test suggestion)

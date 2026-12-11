@@ -8,7 +8,7 @@ import { parseCsv, normaliseName, stripUrls, cleanText, parseTimestamp, toReques
   stripPersonal, hasContact, loadDenylist, denied, damp, parseRating, toRatings, aggregateRatings, buildRatingsJson, catalogIds,
   BURST_MS, DAY_CAP, MIN_SHOWN, REASONS, RATE_DAY_CAP, RATE_MIN_SHOWN, MAX_VERSIONS, parseLineReport, toLineReports, aggregateLineReports,
   buildLineReportsJson, LINE_REASONS, LINE_DAY_CAP, LINE_SAME_DAY_CAP, MAX_LINES_PER_GAME, isRatingCell, parseSuggestion, aggregateLineSuggestions,
-  buildLineSuggestionsJson, blockKey, loadSuggestionBlocklist, catalogVersions, compareVersions, SG_VERSION_RE } from '../tools/sync-game-requests.mjs';
+  buildLineSuggestionsJson, blockKey, loadSuggestionBlocklist, catalogVersions, compareVersions, SG_VERSION_RE, MAX_NOTES, MAX_GAMES } from '../tools/sync-game-requests.mjs';
 import path from 'node:path';
 import os from 'node:os';
 import { execFileSync } from 'node:child_process';
@@ -390,6 +390,28 @@ test('the blocklist (hashes only, folded) and the deny-list remove a suggestion 
     assert.throws(() => run('cat-mail-co', '1.01.03', L1, '3'), 'no such suggestion: exit 1');
     assert.deepEqual([...loadSuggestionBlocklist(path.join(root2, 'none'))], []);
   } finally { fs.rmSync(root2, { recursive: true, force: true }); }
+});
+
+test('the shipped blocklist removes the developer\'s test suggestion (cat-mail-co 1.01.03, line 000000000000) by its key, never its text', () => {
+  // the key of that text (blockKey, as --block-hash prints it); the text itself stays out of this public repository
+  const DEV_TEST = '6f4c698c3b497430c49cfc2d6cf7ae1c6761698c1af0cab4a1d4803aa0359f82';
+  const shipped = loadSuggestionBlocklist();   // the sync's own loader and default path (tools/suggestion-blocklist.txt)
+  assert.ok(shipped.has(DEV_TEST), 'the key is on the shipped list');
+  // the sync drops every suggestion whose key is on that list (parseSuggestion: block.has(blockKey(text))), as the test above shows
+  assert.ok(parseSuggestion(cell('000000000000'), note(TXT, B1, 'meaning', '000000000000'), VERS, { block: shipped }), 'another text on the same line stays');
+});
+
+test('data/game-requests.json (written by the sync, read by games/requests/): the shape the sync writes', () => {
+  const shipped = JSON.parse(fs.readFileSync(new URL('../data/game-requests.json', import.meta.url), 'utf8'));
+  assert.deepEqual(Object.keys(shipped), ['updated', 'requests']);
+  assert.ok(shipped.updated === null || /^\d{4}-\d{2}-\d{2}$/.test(shipped.updated));
+  assert.ok(Array.isArray(shipped.requests) && shipped.requests.length <= MAX_GAMES);
+  for (const r of shipped.requests) {
+    assert.deepEqual(Object.keys(r), ['name', 'count', 'latest', 'notes'], JSON.stringify(r).slice(0, 80));
+    assert.ok(typeof r.name === 'string' && r.name.trim() && r.name.length <= MAX_NAME, r.name);
+    assert.ok(Number.isInteger(r.count) && r.count >= MIN_SHOWN && /^\d{4}-\d{2}-\d{2}$/.test(r.latest), r.name);
+    assert.ok(Array.isArray(r.notes) && r.notes.length <= MAX_NOTES && r.notes.every(n => typeof n === 'string' && n.length <= MAX_NOTE), r.name);
+  }
 });
 
 test('line suggestions: identical texts merged, at most 3 per line by count, the most given why; damping like the reports', () => {
