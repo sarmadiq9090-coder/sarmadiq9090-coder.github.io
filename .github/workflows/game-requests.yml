@@ -114,7 +114,13 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           pr: ${{ steps.commit.outputs.pr }}
           sha: ${{ steps.commit.outputs.sha }}
-        run: gh pr merge "$pr" --squash --match-head-commit "$sha" --repo "$GITHUB_REPOSITORY"
+        run: |
+          # GitHub recomputes the pull request's merge state a little after the check finishes: retry a few times
+          for i in 1 2 3 4 5 6; do
+            if gh pr merge "$pr" --squash --match-head-commit "$sha" --repo "$GITHUB_REPOSITORY"; then exit 0; fi
+            sleep 20
+          done
+          echo "::error::Could not merge pull request #$pr (head $sha); it stays open with a green \"qa\"."; exit 1
 
       - name: Ask Pages to build main (a merge made with the workflow token may not start a build)
         if: steps.commit.outputs.sha != ''

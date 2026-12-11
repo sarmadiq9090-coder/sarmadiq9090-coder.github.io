@@ -5,7 +5,7 @@
 # included, or a list that cannot be computed, takes the full path.
 # Data path: a change that touches ONLY the four files the game-requests sync writes (data/game-requests.json, ratings.json,
 # line-reports.json, line-suggestions.json) runs their schema and shape tests (tests/game-requests.test.mjs). The sync's pull
-# request is opened by the workflow token, which starts no pull_request run, so game-requests.yml dispatches this workflow on
+# request is opened by the workflow token, which gets no usable pull_request run, so game-requests.yml dispatches this workflow on
 # its branch; a dispatched run diffs the branch against its merge base with main, like a new branch's push.
 name: Site QA
 

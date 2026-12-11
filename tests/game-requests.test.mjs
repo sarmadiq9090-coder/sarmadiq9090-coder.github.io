@@ -392,7 +392,7 @@ test('the blocklist (hashes only, folded) and the deny-list remove a suggestion 
   } finally { fs.rmSync(root2, { recursive: true, force: true }); }
 });
 
-test('the shipped blocklist removes the developer\'s test suggestion (cat-mail-co 1.01.03, line 000000000000) by its key, never its text', () => {
+test('the shipped blocklist carries the key of the developer\'s test suggestion (cat-mail-co 1.01.03, line 000000000000), never its text', () => {
   // the key of that text (blockKey, as --block-hash prints it); the text itself stays out of this public repository
   const DEV_TEST = '6f4c698c3b497430c49cfc2d6cf7ae1c6761698c1af0cab4a1d4803aa0359f82';
   const shipped = loadSuggestionBlocklist();   // the sync's own loader and default path (tools/suggestion-blocklist.txt)
