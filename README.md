@@ -21,6 +21,10 @@ The one third-party request a page makes is the visitor's own submit on `games/r
   `node tools/translators-page.mjs` from `data/arabic-games.json`. Run it after editing the catalog; `tests/arabic-games-data.test.mjs` fails while the pages are out of date
   (Site QA rewrites them only for a catalog-only pull request, its light path, such as Arrabha's «انشر»; the next pull request must carry them, and `translators.js`
   on the page draws the list from the same-origin catalog meanwhile, a new game without a link).
+- `games/<id>/` and `ar/games/<id>/` (one landing page per localized game, «تعريب لعبة …»), their list on `games/` and `ar/games/` and their block in `sitemap.xml`: written by
+  `node tools/build-game-pages.mjs` from `data/arabic-games.json` (published games, plus a lighter «قريباً» page per `upcoming` item). Each links the game's
+  hand-written page (`game-localizations/<id>/`: manual install, checksum, the only place for `arrabha://`). Run it after editing the catalog;
+  `tests/game-pages.test.mjs` (full path of Site QA only, so a catalog-only «انشر» pull request stays green) fails while they are out of date.
 - «قريباً» / "Coming soon" on `games/` and `ar/games/`: the catalog's optional top-level `upcoming` list (Arrabha Library 1.3.0: announced
   localizations, nothing to download), rendered in the browser by `game-upcoming.js` (text only, hidden while the list is empty). Arrabha adds and
   removes items with catalog-only pull requests; `tests/lib/catalog-rules.mjs` checks every item as the library does (id, names ≤ 200, store,

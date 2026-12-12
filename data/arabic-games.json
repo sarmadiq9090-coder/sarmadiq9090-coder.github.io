@@ -3,12 +3,13 @@
   "updated": "2026-12-12",
   "report_url": "https://github.com/sarmadiq9090-coder/sarmadiq9090-coder.github.io/issues/new",
   "library": {
-    "version": "1.3.2",
+    "version": "1.3.3",
     "url": "https://fastkiwi.app/arrabha-library/ar/",
-    "sha256": "723d8d570a940f71ca47122d5a3a2711e96ba5c84405c5eec5f44b4962e4cf46",
-    "download": "https://github.com/sarmadiq9090-coder/arrabha-library/releases/download/v1.3.2/ArrabhaLibrary-Setup-1.3.2.exe",
-    "size": 11364109,
+    "sha256": "6d8ae34a155a2e92201c185f35f27c6d31b72b91a46a6481f063a2d1e3e2b41f",
+    "download": "https://github.com/sarmadiq9090-coder/arrabha-library/releases/download/v1.3.3/ArrabhaLibrary-Setup-1.3.3.exe",
+    "size": 11379632,
     "changes_ar": [
+      "حماية من ملفات التعريب التي تحوي برامج، وسؤال واحد لتقييم التعريب بعد أول لعب.",
       "تعريب «مهندس السجون» (Prison Architect) يُثبَّت بضغطة: نضع الإضافة في مجلد إضافات اللعبة، ونريك الخطوة الأخيرة لتفعيلها من قائمة اللعبة.",
       "تعريب «اضغط الزر» (Click the Button) يُثبَّت بضغطة: نبني ملف اللغة من نسختك أنت بعد التأكد أنها النسخة الصحيحة، ونحفظ نسخة احتياطية من الأصلي.",
       "زر «تحديث البرنامج» بجانب رقم الإصدار: يقول لك إن كان لديك أحدث إصدار، وإن وُجد أحدث فضغطة واحدة تنزّله وتتحقق من بصمته وتشغّل مثبّته.",
