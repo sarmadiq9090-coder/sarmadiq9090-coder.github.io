@@ -39,6 +39,9 @@ const WIN_REPO = { instafind: 'arabic-file-search', 'remember-me': 'Remember-Me'
 /* the text pages and the full app pages, restyled in the same look (2026-11-27): they get the same chrome checks (section 2) */
 const RESTYLED = ['privacy', 'support', 'releases', 'downloads', 'store', 'lemon', 'scan-kiwi', 'remember-me-android'];
 const NEW_PAGES = [...RESTYLED.map(p => [`/${p}/`, `/ar/${p}/`]), ['/', '/ar/'],...SECTIONS.map(s => [`/${s}/`, `/ar/${s}/`]), ...DETAIL_IDS.map(id => [`/apps/${id}/`, `/ar/apps/${id}/`]), ['/game-localizations/', '/ar/game-localizations/'], ['/game-localizations/click-the-button/', '/ar/game-localizations/click-the-button/'], ['/game-localizations/prison-architect/', '/ar/game-localizations/prison-architect/'], ['/game-localizations/cat-mail-co/', '/ar/game-localizations/cat-mail-co/'], ['/game-localizations/one-million-coins/', '/ar/game-localizations/one-million-coins/'], ['/game-localizations/translators/', '/ar/game-localizations/translators/'], ['/games/requests/', '/ar/games/requests/'], ['/games/rate/', '/ar/games/rate/'], ['/games/report-line/', '/ar/games/report-line/'], ['/arrabha-library/', '/arrabha-library/ar/']];
+/* the game landing pages written by tools/build-game-pages.mjs from data/arabic-games.json (games/<id>/, ar/games/<id>/; tests/game-pages.test.mjs checks their content) */
+const GAME_PAGES = JSON.parse(fs.readFileSync(path.join(ROOT, 'data', 'arabic-games.json'), 'utf8')).games.map(g => g.id).filter(id => !['requests', 'rate', 'report-line'].includes(id) && fs.existsSync(path.join(ROOT, 'games', id, 'index.html')));
+GAME_PAGES.forEach((id, i) => { PAGES.push([`gp${i}-en`, `/games/${id}/`], [`gp${i}-ar`, `/ar/games/${id}/`]); NEW_PAGES.push([`/games/${id}/`, `/ar/games/${id}/`]); });
 /* utility pages opened by an app with parameters: noindex and left out of sitemap.xml (checked in section 15b) */
 const NOINDEX = new Set(['/games/rate/', '/ar/games/rate/', '/games/report-line/', '/ar/games/report-line/']);
 for (const s of SECTIONS) PAGES.push([`${s}-en`, `/${s}/`], [`${s}-ar`, `/ar/${s}/`]);
@@ -232,7 +235,7 @@ for (const w of WIDTHS) {
       header: [...document.querySelectorAll('header.nav a')].map(a => [a.className, new URL(a.href).pathname]),
       footer: [...document.querySelectorAll('footer a')].map(a => new URL(a.href).pathname),
       ld: [...document.querySelectorAll('script[type="application/ld+json"]')].map(s => s.textContent).join(''),
-      appHeads: /\/game-localizations\//.test(location.pathname) ? [] /* a game's name is not a FastKiwi app: no ™ */ : [...document.querySelectorAll('.appcard h2, .mcard h2, .dt-head h1')].filter(h => !h.querySelector('img')).map(h => h.textContent),
+      appHeads: /\/(game-localizations|games)\//.test(location.pathname) ? [] /* a game's name is not a FastKiwi app: no ™ */ : [...document.querySelectorAll('.appcard h2, .mcard h2, .dt-head h1')].filter(h => !h.querySelector('img')).map(h => h.textContent),
       store: [...document.querySelectorAll('a[data-store]')].map(a => a.closest('[id], .appcard, main')?.querySelector('h1, h2')?.textContent || ''),
       opts: [...document.querySelectorAll('.dl-opts')].map(g => [...g.querySelectorAll('a.store-badge, a[data-dl]')].map(a => a.hasAttribute('data-store') ? 'store' : 'direct').join(',')),
       vers: [...document.querySelectorAll('.ver b')].map(b => b.textContent),
@@ -309,7 +312,7 @@ for (const w of WIDTHS) {
         return { name: c.querySelector('h2').textContent, img: new URL(i.src).pathname, nat: [i.naturalWidth, i.naturalHeight], alt: i.alt, links: [...c.querySelectorAll('a')].map(a => new URL(a.href).pathname), facts: c.querySelectorAll('.gfacts li').length,
           top: r.top, bottom: r.bottom, left: r.left, right: r.right, imgAbove: ir.bottom <= b.top + 1, imgBeside: ir.bottom > b.top + 1 }; }));
       const pre = url.startsWith('/ar/') ? '/ar' : '';
-      const want = [['Sardoinky', '/game-localizations/sardoinky-header.jpg', '/game-localizations/'], ['Click the Button', '/game-localizations/click-the-button/header.jpg', '/game-localizations/click-the-button/'], ['Prison Architect', '/game-localizations/prison-architect/header.jpg', '/game-localizations/prison-architect/'], ['Cat Mail Co.', '/game-localizations/cat-mail-co/header.jpg', '/game-localizations/cat-mail-co/']];
+      const want = [['Sardoinky', '/game-localizations/sardoinky-header.jpg', '/game-localizations/'], ['Click the Button', '/game-localizations/click-the-button/header.jpg', '/games/click-the-button/'], ['Prison Architect', '/game-localizations/prison-architect/header.jpg', '/games/prison-architect/'], ['Cat Mail Co.', '/game-localizations/cat-mail-co/header.jpg', '/games/cat-mail-co/']];
       ok(JSON.stringify(L.map(c => [c.name, c.img, c.links[0]])) === JSON.stringify(want.map(([n, i, p]) => [n, i, pre + p])) && L.every(c => c.links.length === 1 && c.nat[0] === 460 && c.nat[1] === 215 && c.alt.includes(c.name) && c.facts === 2), `${url}@${w}: four games, official images, one details button each ${JSON.stringify(L.map(c => [c.name, c.img, c.links, c.nat, c.facts]))}`);
       ok(L.every((c, i) => i === 0 || c.top >= L[i - 1].bottom), `${url}@${w}: one game per row, each under the one before`);
       ok(L.every(c => w < 900 ? c.imgAbove : c.imgBeside), `${url}@${w}: the image ${w < 900 ? 'above' : 'beside'} the text`);
