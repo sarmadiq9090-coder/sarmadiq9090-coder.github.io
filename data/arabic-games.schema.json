@@ -318,6 +318,80 @@
             }
           }
         },
+        "enable_ar": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 1000,
+          "description": "Optional. The step the player takes inside the game for the Arabic to show (Arabic); the library shows it right after the install and in the game's details."
+        },
+        "oneclick": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "kind",
+            "zip_url",
+            "sha256",
+            "size"
+          ],
+          "description": "Optional, on a page entry only (its install stays page, so libraries up to 1.3.1 keep opening the page). Arrabha Library 1.3.2 installs it with one press. mod: the zip's single folder goes into the game's own per-user mods folder, one the library knows by name (mods_dir), every file listed in files. build: the zip holds a patch (format) over the player's own game file target; the library builds the new file only when target has exactly from_sha256 / from_size, checks to_sha256 / to_size, keeps a backup of the original, and never runs anything.",
+          "properties": {
+            "kind": {
+              "enum": [
+                "mod",
+                "build"
+              ]
+            },
+            "zip_url": {
+              "$ref": "#/$defs/url"
+            },
+            "sha256": {
+              "$ref": "#/$defs/sha256"
+            },
+            "size": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "mods_dir": {
+              "enum": [
+                "%LOCALAPPDATA%/Introversion/Prison Architect/mods"
+              ]
+            },
+            "folder": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9 ._-]{0,99}$"
+            },
+            "files": {
+              "$ref": "#/$defs/paths"
+            },
+            "format": {
+              "enum": [
+                "ctbar1"
+              ]
+            },
+            "patch": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9 ._-]{0,99}$"
+            },
+            "target": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9 ._-]{0,99}$"
+            },
+            "from_sha256": {
+              "$ref": "#/$defs/sha256"
+            },
+            "to_sha256": {
+              "$ref": "#/$defs/sha256"
+            },
+            "from_size": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "to_size": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        },
         "signatures": {
           "$ref": "#/$defs/signatures"
         }

@@ -121,6 +121,10 @@ export function entryProblems(g, root) {
   } else if (g.zip_url !== undefined) P('zip_url only on copy entries');
   if (g.patches !== undefined && g.install !== 'copy') P('patches only on copy entries');
   if (g.dest !== undefined && g.install !== 'copy') P('dest only on copy entries');
+  if (g.enable_ar !== undefined && !ARABIC.test(String(g.enable_ar))) P('enable_ar: Arabic');
+  /* oneclick (Arrabha Library 1.3.2, catalog.py _oneclick): a page entry the library installs itself. The library keeps the
+     entry a PAGE entry when its oneclick is invalid (no one-press install, nothing skipped), so each rule is checked here */
+  if (g.oneclick !== undefined) oneclickProblems(g, root).forEach(m => P('oneclick: ' + m));
   /* the game's page is optional (an entry published from the app comes before its page); when it is in this repo it must be
      the page of this game, and when it states the current file's sha256 it must state the current version and build too */
   const f = pageFile(root, g.page);
@@ -128,6 +132,47 @@ export function entryProblems(g, root) {
     const html = fs.readFileSync(f, 'utf8');
     if (g.sha256 && html.includes(g.sha256) && !(html.includes(g.version) && (!g.build_id || html.includes(g.build_id))))
       P(`${g.page} shows this file's sha256 but not version ${g.version}${g.build_id ? ' and build ' + g.build_id : ''}`);
+  }
+  return out;
+}
+
+export const MODS_DIRS = ['%LOCALAPPDATA%/Introversion/Prison Architect/mods'];   // catalog.py KNOWN_MODS_DIRS
+export const BUILD_FORMATS = ['ctbar1'];
+const PLAIN_NAME = /^[A-Za-z0-9][A-Za-z0-9 ._-]{0,99}$/;
+const MAX_BUILD_FILE = 2 * 2 ** 30;
+
+/** The problems of an entry's oneclick, as catalog.py _oneclick judges it (plus: a file kept in this repo matches). */
+export function oneclickProblems(g, root) {
+  const o = g.oneclick, out = [], P = m => out.push(m);
+  if (!o || typeof o !== 'object' || Array.isArray(o)) return ['an object'];
+  if (g.install !== 'page') P('only on a page entry (its install stays page for libraries up to 1.3.1)');
+  if (!['mod', 'build'].includes(o.kind)) P('kind: mod or build');
+  const w = urlProblem(o.zip_url, ['fastkiwi.app', 'github.com']); if (w) P('zip_url: ' + w);
+  if (typeof o.zip_url === 'string' && /\.exe($|\?)/i.test(o.zip_url)) P('zip_url: never an .exe');
+  if (!SHA_RE.test(o.sha256 || '')) P('sha256: 64 lowercase hex');
+  if (!(Number.isInteger(o.size) && o.size > 0 && o.size <= LIMITS.zip)) P('size: bytes, more than 0 and at most 4 GiB');
+  if (o.kind === 'mod') {
+    if (!MODS_DIRS.includes(o.mods_dir)) P(`mods_dir: one the library knows (${MODS_DIRS.join(', ')})`);
+    if (typeof o.folder !== 'string' || !PLAIN_NAME.test(o.folder) || /[. ]$/.test(o.folder)) P('folder: a plain folder name');
+    const files = o.files;
+    if (!Array.isArray(files) || !files.length || files.length > 10000) P('files: 1-10000 paths');
+    else {
+      for (const f of files) { const r = relProblem(f); if (r || !String(f).startsWith(o.folder + '/')) P(`files: ${r || `${f} is not inside ${o.folder}/`}`); }
+      if (new Set(files.map(f => String(f).toLowerCase())).size !== files.length) P('files: duplicates');
+    }
+  } else if (o.kind === 'build') {
+    if (!BUILD_FORMATS.includes(o.format)) P(`format: ${BUILD_FORMATS.join(' or ')}`);
+    for (const k of ['target', 'patch']) if (typeof o[k] !== 'string' || !PLAIN_NAME.test(o[k]) || /[. ]$/.test(o[k])) P(`${k}: a plain file name`);
+    for (const k of ['from_sha256', 'to_sha256']) if (!SHA_RE.test(o[k] || '')) P(`${k}: 64 lowercase hex`);
+    for (const k of ['from_size', 'to_size']) if (!(Number.isInteger(o[k]) && o[k] > 0 && o[k] <= MAX_BUILD_FILE)) P(`${k}: bytes, more than 0 and at most 2 GiB`);
+    if (o.from_sha256 && o.from_sha256 === o.to_sha256) P('from_sha256 equals to_sha256');
+    if (!DIGITS_RE.test(String(g.build_id || ''))) P('a build entry needs build_id (the Steam build the patch was made from)');
+  }
+  let local = null;
+  try { const u = new URL(o.zip_url); if (u.hostname === 'fastkiwi.app' && !u.search && !u.hash) local = path.join(root || '.', decodeURIComponent(u.pathname)); } catch { /* reported above */ }
+  if (local && root) {
+    if (!fs.existsSync(local)) P(`zip_url: ${o.zip_url} is not in this repo`);
+    else if (fs.statSync(local).size !== o.size) P('zip_url: the file size differs from size');
   }
   return out;
 }
@@ -175,6 +220,7 @@ export function baseProblems(data, base) {
     const o = g && old.get(g.id); if (!o) continue;
     const changed = ['zip_url', 'sha256', 'size'].filter(k => JSON.stringify(o[k]) !== JSON.stringify(g[k]));
     if (changed.length && o.version === g.version) out.push(`${g.id}: ${changed.join(', ')} changed without a new version (still ${g.version})`);
+    if (o.oneclick && g.oneclick && o.oneclick.sha256 !== g.oneclick.sha256 && o.version === g.version) out.push(`${g.id}: oneclick.sha256 changed without a new version (still ${g.version})`);
   }
   return out.concat(unsignedAgain(data, base));
 }

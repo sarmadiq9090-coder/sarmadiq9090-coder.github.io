@@ -6,7 +6,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { validate } from './lib/json-schema.mjs';
-import { catalogProblems, entryProblems, baseProblems, baseCatalog, pageFile, SITE_REPO, LIMITS, upcomingProblems, upcomingItemProblem, UPCOMING } from './lib/catalog-rules.mjs';
+import { catalogProblems, entryProblems, baseProblems, baseCatalog, pageFile, SITE_REPO, LIMITS, upcomingProblems, upcomingItemProblem, UPCOMING, oneclickProblems } from './lib/catalog-rules.mjs';
 import crypto from 'node:crypto';
 import os from 'node:os';
 import { execFileSync } from 'node:child_process';
@@ -130,6 +130,33 @@ test('a zip kept in this repo matches its size and hash', async () => {
     const local = u && u.hostname === 'fastkiwi.app' ? path.join(ROOT, decodeURIComponent(u.pathname)) : null;
     if (local) { const b = fs.readFileSync(local); assert.equal(createHash('sha256').update(b).digest('hex'), g.sha256, `${g.id}: file hash`); assert.equal(b.length, g.size, `${g.id}: file size`); }
   }
+});
+
+test('oneclick (Arrabha Library 1.3.2): the two entries are valid, their files are in this repo with their hash, and bad ones fail', async () => {
+  const { createHash } = await import('node:crypto');
+  const one = data.games.filter(g => g.oneclick);
+  assert.deepEqual(one.map(g => [g.id, g.install, g.oneclick.kind]).sort(), [['click-the-button', 'page', 'build'], ['prison-architect', 'page', 'mod']]);
+  for (const g of one) {
+    assert.deepEqual(oneclickProblems(g, ROOT), [], g.id);
+    const b = fs.readFileSync(path.join(ROOT, decodeURIComponent(new URL(g.oneclick.zip_url).pathname)));
+    assert.equal(createHash('sha256').update(b).digest('hex'), g.oneclick.sha256, `${g.id}: file hash`);
+    assert.equal(b.length, g.oneclick.size, `${g.id}: file size`);
+  }
+  const pa = () => structuredClone(one.find(g => g.oneclick.kind === 'mod')), ctb = () => structuredClone(one.find(g => g.oneclick.kind === 'build'));
+  const bad = [
+    ['copy entry', pa(), g => { g.install = 'copy'; }],
+    ['unknown kind', pa(), g => { g.oneclick.kind = 'exe'; }],
+    ['an exe', ctb(), g => { g.oneclick.zip_url = 'https://fastkiwi.app/game-localizations/click-the-button/Click-the-Button-Arabic-Installer.exe'; }],
+    ['unknown mods folder', pa(), g => { g.oneclick.mods_dir = '%LOCALAPPDATA%/Microsoft/WindowsApps'; }],
+    ['a file outside the folder', pa(), g => { g.oneclick.files = ['other/x.txt']; }],
+    ['a path with ..', pa(), g => { g.oneclick.files = ['arrabha-arabic/../x']; }],
+    ['target in a subfolder', ctb(), g => { g.oneclick.target = 'sub/x.pck'; }],
+    ['same from and to', ctb(), g => { g.oneclick.to_sha256 = g.oneclick.from_sha256; }],
+    ['bad size', ctb(), g => { g.oneclick.size += 1; }],
+  ];
+  for (const [why, e, f] of bad) { f(e); assert.ok(oneclickProblems(e, ROOT).length > 0, why); }
+  const nobump = structuredClone(data); nobump.games.find(g => g.oneclick && g.oneclick.kind === 'mod').oneclick.sha256 = 'a'.repeat(64);
+  assert.match(baseProblems(nobump, data).join(), /oneclick\.sha256 changed without a new version/);
 });
 
 test('no private data in the catalog', () => {
