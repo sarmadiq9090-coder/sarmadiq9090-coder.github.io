@@ -120,7 +120,9 @@ const T = {
 };
 const TAPES = ['lime', 'pink', 'blue'], TILT = ['-1deg', '0.8deg', '-0.6deg'], CHIP_BG = ['var(--lime)', 'var(--sun)', 'var(--blue)', 'var(--pink)'];
 const plain = h => h.replace(/<[^>]+>/g, '').replace(/&quot;/g, '"').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&');
-const ldScript = o => `<script type="application/ld+json">\n${JSON.stringify(o)}\n</script>\n`;
+/** JSON in the repo's JSON-LD style (", " and ": ", like Python's json.dumps): tools/releases.mjs edits the home's by pattern. */
+const dump = v => Array.isArray(v) ? `[${v.map(dump).join(', ')}]` : v && typeof v === 'object' ? `{${Object.entries(v).map(([k, x]) => `${JSON.stringify(k)}: ${dump(x)}`).join(', ')}}` : JSON.stringify(v);
+const ldScript = o => `<script type="application/ld+json">\n${dump(o)}\n</script>\n`;
 
 /** The whole HTML of one game page. */
 export function render(entry, lang) {
