@@ -125,9 +125,6 @@ async function checkLinks(page, name, scope = 'body') {
     } else if (['scan-kiwi.en.uptodown.com', 'remember-me-reminders.en.uptodown.com', 'apkpure.com', 'f-droid.org', 'apt.izzysoft.de'].includes(u.hostname)) { // app-store listings: labelled chips, shown only while live (tools/sync-listings.mjs)
       const L = JSON.parse(fs.readFileSync(path.join(ROOT, 'data', 'listings.json'), 'utf8')).listings.find(x => x.url === l.href);
       ok(l.chip && L && L.live === l.shown && l.text.includes(L.store), `${name}: store listing link is a labelled chip matching data/listings.json: ${l.href}`);
-    } else if (u.hostname === 'store.steampowered.com') { // the game's own Steam store page, on that game's landing page only (tools/build-game-pages.mjs)
-      const here = new URL(page.url()).pathname, id = (/^(?:\/ar)?\/games\/([a-z0-9-]+)\/$/.exec(here) || [])[1], g = CATALOG.find(x => x.id === id);
-      ok(g && g.store === 'steam' && l.href === `https://store.steampowered.com/app/${g.appid}/`, `${name}: Steam link is that game's store page on its landing page: ${l.href}`);
     } else if (u.hostname === 'www.virustotal.com') { // the library installer's scan report, on the launcher pages only
       ok(name.startsWith('launcher') && u.pathname === '/gui/file/' + LIB_SHA, `${name}: VirusTotal link is the library installer's report: ${l.href}`);
     } else if (u.protocol === 'arrabha:') {

@@ -25,8 +25,6 @@ const str = v => (typeof v === 'string' ? v.trim() : '');
 const LATIN = /^[\x20-\x7E]+$/;
 export const pagePath = (id, lang) => (lang === 'ar' ? `/ar/games/${id}/` : `/games/${id}/`);
 const STORES = { steam: ['Steam', 'Steam'], gog: ['GOG', 'GOG'], epic: ['Epic Games', 'Epic Games'], other: ['another store', 'متجر آخر'] };
-/** The game's own Steam store page: the one off-site link of these pages (README: "Site rule"), only for a Steam appid from the catalog. */
-export const steamUrl = g => (g.store === 'steam' && /^[0-9]{1,10}$/.test(String(g.appid ?? '')) ? `https://store.steampowered.com/app/${g.appid}/` : '');
 const store = (s, lang) => (STORES[s] || STORES.other)[lang === 'ar' ? 1 : 0];
 
 /** The catalog entries that get a page: [{kind: 'game'|'upcoming', g}], published games first, catalog order. */
@@ -70,7 +68,6 @@ const T = {
     fitH: 'الإصدار الذي يناسبه',
     fit: g => `صُنع للإصدار ${g.version}${str(g.build_id) ? ` (بنية Steam رقم ${g.build_id})` : ''} من نسخة ${store(g.store, 'ar')} على ويندوز.`,
     tested: b => `جُرّب على بنية Steam رقم ${b.join(' و')}.`,
-    steam: (g, href) => `اللعبة نفسها من Steam: <a href="${href}">صفحة ${esc(g.name_en)} في متجر Steam</a>. التعريب لا يغني عن شراء اللعبة.`,
     fitNote: 'إن حدّث المتجر اللعبة فقد تظهر بعض الجمل بالإنجليزية حتى تصدر نسخة جديدة من التعريب، ومكتبة عرّبها تخبرك حين تصدر.',
     stepsH: 'التثبيت بمكتبة عرّبها في 3 خطوات',
     steps: g => [['نزّل مكتبة عرّبها', 'برنامج ويندوز مجاني، من <a href="../../../arrabha-library/ar/">صفحة مكتبة عرّبها</a>.'],
@@ -102,7 +99,6 @@ const T = {
     fitH: 'The version it fits',
     fit: g => `Made for version ${g.version}${str(g.build_id) ? ` (Steam build ${g.build_id})` : ''} of the ${store(g.store, 'en')} version on Windows.`,
     tested: b => `Tested on Steam build ${b.join(' and ')}.`,
-    steam: (g, href) => `The game itself is on Steam: <a href="${href}">${esc(g.name_en)} on the Steam store</a>. The localization does not replace buying the game.`,
     fitNote: 'If the store updates the game, some lines may show in English until a new version of the localization is out; Arrabha Library tells you when it is.',
     stepsH: 'Install with Arrabha Library in 3 steps',
     steps: g => [['Get Arrabha Library', 'A free Windows app, from the <a href="../../arrabha-library/">Arrabha Library page</a>.'],
@@ -161,8 +157,7 @@ export function render(entry, lang) {
     const fit = [str(g.version) ? t.fit(g) : '', Array.isArray(g.tested_builds) && g.tested_builds.length ? t.tested(g.tested_builds.map(String)) : '', t.fitNote].filter(Boolean);
     sections.push(`    <section class="dt">
       <h2>${t.fitH}</h2>
-      ${fit.map(p => `<p>${esc(p)}</p>`).join('\n      ')}${steamUrl(g) ? `
-      <p>${t.steam(g, steamUrl(g))}</p>` : ''}
+      ${fit.map(p => `<p>${esc(p)}</p>`).join('\n      ')}
     </section>`);
     sections.push(`    <section class="howto" id="install">
       <h2>${t.stepsH}</h2>

@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { build, render, entries, hubBlock, sitemapBlock, pagePath, RESERVED, steamUrl } from '../tools/build-game-pages.mjs';
+import { build, render, entries, hubBlock, sitemapBlock, pagePath, RESERVED } from '../tools/build-game-pages.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const rd = p => fs.readFileSync(path.join(ROOT, p), 'utf8').replace(/\r\n/g, '\n');
@@ -37,9 +37,7 @@ test('one page per published game in each language, with its facts, the catalog 
     if (g.quality_ar) assert.ok(html.includes(g.quality_ar), `${tag}: the catalog's quality_ar verbatim`);
     if (g.version) assert.ok(html.includes(g.version), `${tag}: the version it fits`);
     assert.ok(!/href="arrabha:/.test(html), `${tag}: no arrabha: link (only on the hand-written page)`);
-    /* the one off-site link: the game's own Steam store page, from its catalog appid */
-    for (const m of html.matchAll(/<a [^>]*href="([^"]+)"/g)) assert.ok(!/^[a-z]+:/i.test(m[1]) || (m[1] === steamUrl(g) && m[1] === `https://store.steampowered.com/app/${g.appid}/`), `${tag}: off-site link ${m[1]}`);
-    if (g.store === 'steam') assert.ok(html.includes(`href="https://store.steampowered.com/app/${g.appid}/"`), `${tag}: links the game's Steam store page`);
+    for (const m of html.matchAll(/<a [^>]*href="([^"]+)"/g)) assert.ok(!/^[a-z]+:/i.test(m[1]), `${tag}: off-site link ${m[1]}`);
     for (const m of html.matchAll(/<img [^>]*>/g)) assert.match(m[0], /width="\d+" height="\d+" loading="lazy" alt="[^"]+"/, `${tag}: image with size, lazy and alt`);
     if (lang === 'ar') for (const m of html.matchAll(/<img [^>]*alt="([^"]+)"/g)) assert.match(m[1], /[\u0600-\u06FF]/, `${tag}: Arabic alt text`);
     /* structured data: what the page shows, nothing else (no ratings) */
