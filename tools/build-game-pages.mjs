@@ -93,7 +93,7 @@ const T = {
     desc: g => `A free, unofficial community Arabic localization of ${g.name_en} for the ${store(g.store, 'en')} version on Windows${str(g.version) ? ` (version ${g.version})` : ''}. One click with Arrabha Library.`,
     descSoon: g => `An unofficial community Arabic localization of ${g.name_en} is being made now; nothing to download yet. Arrabha Library tells you when it is out.`,
     h1: n => `${n} in Arabic`, other: g => g.name_ar,
-    lead: g => `A free, unofficial community localization of ${g.name_en} on ${store(g.store, 'en')} into Arabic, not made or endorsed by the game’s developers. Arrabha Library installs it in one click; if you prefer to install it yourself, a separate page has the steps and the file’s checksum.`,
+    lead: g => `A free, unofficial community Arabic localization of ${g.name_en} for the ${store(g.store, 'en')} version, not made or endorsed by the game’s developers. Arrabha Library installs it in one click; if you prefer to install it yourself, a separate page has the steps and the file’s checksum.`,
     leadSoon: g => `An unofficial community Arabic localization of ${g.name_en} on ${store(g.store, 'en')} is being made now. There is nothing to download yet.`,
     chips: g => [str(g.version) && `Version ${g.version}${str(g.build_id) ? `, Steam build ${g.build_id}` : ''}`, 'Windows', 'Free', 'Unofficial'],
     chipsSoon: ['Coming soon', 'Unofficial'],
