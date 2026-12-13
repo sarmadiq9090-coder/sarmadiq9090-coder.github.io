@@ -2,9 +2,11 @@
 <html lang="en" dir="ltr">
 <head>
 <meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; media-src 'self'; connect-src 'self' https://api.github.com https://raw.githubusercontent.com https://docs.google.com; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Windows apps | FastKiwi</title>
-<meta name="description" content="Free Windows apps from FastKiwi: InstaFind file search, Remember Me reminders, Lemon local AI, InstaWords amounts in words, DeskBuddy and Arrabha Library.">
+<meta name="description" content="Free Windows apps from FastKiwi: InstaFind file search, Remember Me reminders, Lemon local AI, InstaWords amounts in words, DeskBuddy, Arrabha Library and Arrabha.">
 <link rel="canonical" href="https://fastkiwi.app/windows/">
 <link rel="alternate" hreflang="ar" href="https://fastkiwi.app/ar/windows/">
 <link rel="alternate" hreflang="en" href="https://fastkiwi.app/windows/">
@@ -22,7 +24,7 @@
 <meta property="og:site_name" content="FastKiwi">
 <meta property="og:locale" content="en_US">
 <meta property="og:title" content="Windows apps | FastKiwi">
-<meta property="og:description" content="Free Windows apps from FastKiwi: InstaFind file search, Remember Me reminders, Lemon local AI, InstaWords amounts in words, DeskBuddy and Arrabha Library.">
+<meta property="og:description" content="Free Windows apps from FastKiwi: InstaFind file search, Remember Me reminders, Lemon local AI, InstaWords amounts in words, DeskBuddy, Arrabha Library and Arrabha.">
 <meta property="og:url" content="https://fastkiwi.app/windows/">
 <meta property="og:image" content="https://fastkiwi.app/img/social-en.png">
 <meta name="twitter:card" content="summary_large_image">
@@ -54,7 +56,7 @@
 
   <main id="main">
     <a class="back" href="../">← Home</a>
-    <div class="page-head"><span class="sticker cut" style="background:var(--lime)"><svg aria-hidden="true" focusable="false"><use href="#pc"/></svg></span><div><h1>Windows apps</h1><p class="hand-line">→ Six apps ready, a seventh on the way</p></div></div>
+    <div class="page-head"><span class="sticker cut" style="background:var(--lime)"><svg aria-hidden="true" focusable="false"><use href="#pc"/></svg></span><div><h1>Windows apps</h1><p class="hand-line">→ Seven apps ready, an eighth on the way</p></div></div>
     <ul class="facts" aria-label="About all the apps"><li class="fact cut">Free</li><li class="fact cut" style="background:var(--sun)">No ads, no accounts</li><li class="fact cut" style="background:var(--blue)">Windows 10 and 11</li><li class="fact cut" style="background:var(--pink)">Most update themselves</li></ul>
     <section class="apps" aria-label="Windows apps">
       <article class="appcard" style="--r:-1.2deg">
@@ -99,12 +101,22 @@
       </article>
       <article class="appcard" style="--r:0.9deg">
         <span class="tape pink"></span>
-        <span class="ver">Version<b>1.2.0</b></span>
+        <span class="ver">Version<b>1.3.3</b></span>
         <div class="ac-head"><span class="big-ico cut" style="background:var(--coral)"><svg aria-hidden="true" focusable="false"><use href="#pad"/></svg></span><div><h2>Arrabha Library™</h2><p class="hand">Play your games in Arabic, in one click</p></div></div>
         <p class="desc">Finds your Steam games and installs their Arabic localization in one click, and removes it in one click.</p>
         <ul class="ticks"><li>A backup before every install, and a full restore</li><li>Tells you when a new localization or an update is out</li><li>Checks every file’s fingerprint before installing it</li></ul>
         <div class="actions"><a class="get dark" href="https://github.com/sarmadiq9090-coder/arrabha-library/releases/download/v1.3.3/ArrabhaLibrary-Setup-1.3.3.exe" download>Direct download</a><a class="more" href="../arrabha-library/">Details →<span class="sr-only"> Arrabha Library</span></a></div>
       </article>
+<!-- tools/build-arrabha-pages.mjs: windows-card -->
+      <article class="appcard" style="--r:-1.1deg">
+        <span class="tape blue"></span>
+        <span class="ver">Version<b>1.4.1</b></span>
+        <div class="ac-head"><span class="big-ico cut" style="background:var(--aqua)"><svg aria-hidden="true" focusable="false"><use href="#i-words"/></svg></span><div><h2>Arrabha™</h2><p class="hand">Translates your PC games into Arabic</p></div></div>
+        <p class="desc">Translates PC games into Arabic on your own PC, with AI models that run locally, and puts the Arabic back into the game.</p>
+        <ul class="ticks"><li>Keeps a backup of the game’s original files</li><li>Runs on your PC: no account, no ads</li><li>Has an Android app to control it from your phone</li></ul>
+        <div class="actions"><a class="get dark" href="https://github.com/sarmadiq9090-coder/arrabha-releases/releases/download/v1.4.1/Arrabha-Setup-1.4.1.exe" download>Direct download</a><a class="more" href="../arrabha/">Details →<span class="sr-only"> Arrabha</span></a></div>
+      </article>
+<!-- /tools/build-arrabha-pages.mjs -->
       <article class="appcard soon" style="--r:1.2deg">
         <span class="stamp">Soon</span>
         <div class="ac-head"><span class="big-ico cut" style="background:#fff"><svg aria-hidden="true" focusable="false"><use href="#i-table"/></svg></span><div><h2>InstaConvert™</h2><p class="hand">We’re working on it</p></div></div>

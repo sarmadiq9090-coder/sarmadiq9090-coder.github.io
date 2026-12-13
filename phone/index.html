@@ -2,9 +2,11 @@
 <html lang="en" dir="ltr">
 <head>
 <meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; media-src 'self'; connect-src 'self' https://api.github.com https://raw.githubusercontent.com https://docs.google.com; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Phone apps | FastKiwi</title>
-<meta name="description" content="Free, open-source Android apps from FastKiwi: Scan Kiwi document scanner and Remember Me reminders.">
+<meta name="description" content="Free Android apps from FastKiwi: Scan Kiwi document scanner, Remember Me reminders and Arrabha Remote, the phone control for the Arrabha game translator.">
 <link rel="canonical" href="https://fastkiwi.app/phone/">
 <link rel="alternate" hreflang="ar" href="https://fastkiwi.app/ar/phone/">
 <link rel="alternate" hreflang="en" href="https://fastkiwi.app/phone/">
@@ -22,7 +24,7 @@
 <meta property="og:site_name" content="FastKiwi">
 <meta property="og:locale" content="en_US">
 <meta property="og:title" content="Phone apps | FastKiwi">
-<meta property="og:description" content="Free, open-source Android apps from FastKiwi: Scan Kiwi document scanner and Remember Me reminders.">
+<meta property="og:description" content="Free Android apps from FastKiwi: Scan Kiwi document scanner, Remember Me reminders and Arrabha Remote, the phone control for the Arrabha game translator.">
 <meta property="og:url" content="https://fastkiwi.app/phone/">
 <meta property="og:image" content="https://fastkiwi.app/img/social-en.png">
 <meta name="twitter:card" content="summary_large_image">
@@ -54,7 +56,7 @@
   <main id="main">
     <a class="back" href="../">← Home</a>
     <div class="page-head"><span class="sticker cut" style="background:var(--aqua)"><svg aria-hidden="true" focusable="false"><use href="#phone"/></svg></span><div><h1>Phone apps</h1><p class="hand-line">→ In your pocket, and they work offline</p></div></div>
-    <ul class="facts" aria-label="About both apps"><li class="fact cut" style="background:var(--aqua)">Free</li><li class="fact cut" style="background:var(--sun)">No ads, no tracking</li><li class="fact cut" style="background:var(--lime)">Android</li><li class="fact cut" style="background:var(--pink)">Your files stay on your phone</li><li class="fact cut" style="background:var(--blue)">Open source</li></ul>
+    <ul class="facts" aria-label="About the apps"><li class="fact cut" style="background:var(--aqua)">Free</li><li class="fact cut" style="background:var(--sun)">No ads, no tracking</li><li class="fact cut" style="background:var(--lime)">Android</li><li class="fact cut" style="background:var(--pink)">Your files stay on your phone</li><li class="fact cut" style="background:var(--blue)">Scan Kiwi and Remember Me are open source</li></ul>
     <section class="mobiles" aria-label="Phone apps">
       <article class="mcard" id="scan-kiwi" style="--r:-1deg">
         <span class="tape blue"></span>
@@ -80,6 +82,20 @@
           <div class="actions"><a class="get dark" href="https://github.com/sarmadiq9090-coder/remember-me-android/releases/download/v1.0.7/RememberMe-1.0.7.apk">Download APK (about 3 MB)</a><a class="store-chip" data-listing="uptodown-remember-me-android" href="https://remember-me-reminders.en.uptodown.com/android" hidden>Get it on Uptodown</a><a class="store-chip" data-listing="apkpure-remember-me-android" href="https://apkpure.com/remember-me-reminders/com.fastkiwi.rememberme">Get it on APKPure</a><a class="store-chip" data-listing="fdroid-remember-me-android" href="https://f-droid.org/packages/com.fastkiwi.rememberme/" hidden>Get it on F-Droid</a><a class="store-chip" data-listing="izzy-remember-me-android" href="https://apt.izzysoft.de/packages/com.fastkiwi.rememberme" hidden>Get it on IzzyOnDroid</a><a class="more" href="../apps/remember-me-android/">Details →<span class="sr-only"> Remember Me for Android</span></a></div>
         </div>
       </article>
+<!-- tools/build-arrabha-pages.mjs: phone-card -->
+      <article class="mcard" id="arrabha-remote" style="--r:-0.8deg">
+        <span class="tape lime"></span>
+        <div class="phone-mock" aria-hidden="true"><div class="screen scan"><div class="doc"><i></i><i></i><i></i><i></i><i></i><span class="h tl"></span><span class="h tr"></span><span class="h bl"></span><span class="h br"></span></div><div class="shutter"></div></div></div>
+        <div class="mbody">
+          <span class="ver">Version<b>1.4.0</b></span>
+          <div class="ac-head"><span class="big-ico cut" style="background:var(--lime)"><svg aria-hidden="true" focusable="false"><use href="#i-words"/></svg></span><div><h2>Arrabha Remote™</h2><p class="hand">Your game translations, from your phone</p></div></div>
+          <p class="desc">Controls Arrabha, the game translator on your PC, from your phone: see the games and their progress, start a translation and get a notice when it is done.</p>
+          <ul class="ticks"><li>Pair once: scan the code Arrabha shows on the PC, or type its 8-digit code</li><li>Needs Arrabha on your PC, with phone control turned on (it is off by default)</li><li>No ads, no accounts, no trackers</li></ul>
+          <p class="req">Android 8.0 or later</p>
+          <div class="actions"><a class="get dark" href="https://github.com/sarmadiq9090-coder/arrabha-releases/releases/download/remote-v1.4.0/arrabha-remote-1.4.0.apk">Download APK (about 1.3 MB)</a><a class="more" href="../arrabha/#phone">Details →<span class="sr-only"> Arrabha Remote</span></a></div>
+        </div>
+      </article>
+<!-- /tools/build-arrabha-pages.mjs -->
     </section>
     <section class="howto">
       <h2>First time installing an APK?</h2>

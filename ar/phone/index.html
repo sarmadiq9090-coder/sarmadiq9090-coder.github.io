@@ -2,9 +2,11 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; media-src 'self'; connect-src 'self' https://api.github.com https://raw.githubusercontent.com https://docs.google.com; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>تطبيقات أندرويد مجانية بالعربي | فاست كيوي</title>
-<meta name="description" content="تطبيقات أندرويد مجانية ومفتوحة المصدر من فاست كيوي: ماسح كيوي للمستندات، وذكرني للتذكيرات.">
+<meta name="description" content="تطبيقات أندرويد مجانية من فاست كيوي: ماسح كيوي للمستندات، وذكرني للتذكيرات، وعرّبها على الهاتف للتحكم في برنامج تعريب الألعاب عرّبها.">
 <link rel="canonical" href="https://fastkiwi.app/ar/phone/">
 <link rel="alternate" hreflang="ar" href="https://fastkiwi.app/ar/phone/">
 <link rel="alternate" hreflang="en" href="https://fastkiwi.app/phone/">
@@ -22,7 +24,7 @@
 <meta property="og:site_name" content="FastKiwi">
 <meta property="og:locale" content="ar_AR">
 <meta property="og:title" content="تطبيقات أندرويد مجانية بالعربي | فاست كيوي">
-<meta property="og:description" content="تطبيقات أندرويد مجانية ومفتوحة المصدر من فاست كيوي: ماسح كيوي للمستندات، وذكرني للتذكيرات.">
+<meta property="og:description" content="تطبيقات أندرويد مجانية من فاست كيوي: ماسح كيوي للمستندات، وذكرني للتذكيرات، وعرّبها على الهاتف للتحكم في برنامج تعريب الألعاب عرّبها.">
 <meta property="og:url" content="https://fastkiwi.app/ar/phone/">
 <meta property="og:image" content="https://fastkiwi.app/img/social-ar.png">
 <meta name="twitter:card" content="summary_large_image">
@@ -54,7 +56,7 @@
   <main id="main">
     <a class="back" href="../../ar/">→ الرئيسية</a>
     <div class="page-head"><span class="sticker cut" style="background:var(--aqua)"><svg aria-hidden="true" focusable="false"><use href="#phone"/></svg></span><div><h1>تطبيقات الهاتف</h1><p class="hand-line">← في جيبك، وتعمل بلا إنترنت</p></div></div>
-    <ul class="facts" aria-label="عن التطبيقين"><li class="fact cut" style="background:var(--aqua)">مجانية</li><li class="fact cut" style="background:var(--sun)">بلا إعلانات ولا تتبّع</li><li class="fact cut" style="background:var(--lime)">أندرويد</li><li class="fact cut" style="background:var(--pink)">ملفاتك تبقى في هاتفك</li><li class="fact cut" style="background:var(--blue)">مفتوحة المصدر</li></ul>
+    <ul class="facts" aria-label="عن التطبيقات"><li class="fact cut" style="background:var(--aqua)">مجانية</li><li class="fact cut" style="background:var(--sun)">بلا إعلانات ولا تتبّع</li><li class="fact cut" style="background:var(--lime)">أندرويد</li><li class="fact cut" style="background:var(--pink)">ملفاتك تبقى في هاتفك</li><li class="fact cut" style="background:var(--blue)">ماسح كيوي وذكرني مفتوحا المصدر</li></ul>
     <section class="mobiles" aria-label="تطبيقات الهاتف">
       <article class="mcard" id="scan-kiwi" style="--r:-1deg">
         <span class="tape blue"></span>
@@ -80,6 +82,20 @@
           <div class="actions"><a class="get dark" href="https://github.com/sarmadiq9090-coder/remember-me-android/releases/download/v1.0.7/RememberMe-1.0.7.apk">تنزيل APK (نحو 3 ميغابايت)</a><a class="store-chip" data-listing="uptodown-remember-me-android" href="https://remember-me-reminders.en.uptodown.com/android" hidden>من Uptodown</a><a class="store-chip" data-listing="apkpure-remember-me-android" href="https://apkpure.com/remember-me-reminders/com.fastkiwi.rememberme">من APKPure</a><a class="store-chip" data-listing="fdroid-remember-me-android" href="https://f-droid.org/packages/com.fastkiwi.rememberme/" hidden>من F-Droid</a><a class="store-chip" data-listing="izzy-remember-me-android" href="https://apt.izzysoft.de/packages/com.fastkiwi.rememberme" hidden>من IzzyOnDroid</a><a class="more" href="../../ar/apps/remember-me-android/">التفاصيل ←<span class="sr-only"> ذكرني</span></a></div>
         </div>
       </article>
+<!-- tools/build-arrabha-pages.mjs: phone-card -->
+      <article class="mcard" id="arrabha-remote" style="--r:-0.8deg">
+        <span class="tape lime"></span>
+        <div class="phone-mock" aria-hidden="true"><div class="screen scan"><div class="doc"><i></i><i></i><i></i><i></i><i></i><span class="h tl"></span><span class="h tr"></span><span class="h bl"></span><span class="h br"></span></div><div class="shutter"></div></div></div>
+        <div class="mbody">
+          <span class="ver">إصدار<b>1.4.0</b></span>
+          <div class="ac-head"><span class="big-ico cut" style="background:var(--lime)"><svg aria-hidden="true" focusable="false"><use href="#i-words"/></svg></span><div><h2>عرّبها على الهاتف <span class="sub-name"><bdi lang="en">Arrabha Remote™</bdi></span></h2><p class="hand">تعريب ألعابك من هاتفك</p></div></div>
+          <p class="desc">يتحكم في عرّبها، مُعرِّب الألعاب على جهازك، من هاتفك: ترى الألعاب وتقدّمها، وتبدأ ترجمة، ويصلك إشعار حين تنتهي.</p>
+          <ul class="ticks"><li>تربطه مرة واحدة: امسح الرمز الذي يعرضه عرّبها على الجهاز، أو اكتب رمزه من 8 أرقام</li><li>يحتاج عرّبها على جهازك مع تشغيل التحكم من الهاتف (هو مطفأ افتراضياً)</li><li>بلا إعلانات ولا حسابات ولا متتبعات</li></ul>
+          <p class="req">أندرويد 8.0 أو أحدث</p>
+          <div class="actions"><a class="get dark" href="https://github.com/sarmadiq9090-coder/arrabha-releases/releases/download/remote-v1.4.0/arrabha-remote-1.4.0.apk">نزّل APK (نحو 1.3 ميغابايت)</a><a class="more" href="../../ar/arrabha/#phone">التفاصيل ←<span class="sr-only"> عرّبها على الهاتف</span></a></div>
+        </div>
+      </article>
+<!-- /tools/build-arrabha-pages.mjs -->
     </section>
     <section class="howto">
       <h2>أول مرة تثبّت ملف APK؟</h2>

@@ -112,6 +112,8 @@ There are no versions or tags: every push to `main` is live. The site publishes 
 
 ## Do not move or rename
 
+- `tools/build-pages.mjs` and `.github/workflows/pages.yml` decide what is published (see README, "Publishing"); a new top-level file or folder is published unless `internal()` in the script excludes it.
+
 - `CNAME` (custom domain fastkiwi.app) and `.nojekyll` (serve files as-is).
 - `965c86191a799732a28a31772e96c023.txt` at the root (IndexNow key; its content is its own name).
 - `tafqit/` redirect stubs (`index.html`, `bulk.html`, `excel.html` → `../instawords/`) and

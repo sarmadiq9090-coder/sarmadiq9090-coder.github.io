@@ -2,8 +2,10 @@
 <html lang="en" dir="ltr">
 <head>
 <meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; media-src 'self'; connect-src 'self' https://api.github.com https://raw.githubusercontent.com https://docs.google.com; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Page not found | FastKiwi</title>
+<title data-ar="الصفحة غير موجودة | فاست كيوي">Page not found | FastKiwi</title>
 <meta name="robots" content="noindex">
 <meta name="theme-color" content="#123B2A">
 <meta name="color-scheme" content="light">
@@ -14,32 +16,33 @@
 <link rel="stylesheet" href="/fk.css">
 </head>
 <body>
-<a class="skip" href="#main">Skip to content</a>
+<a class="skip" href="#main" data-ar="تخطَّ إلى المحتوى">Skip to content</a>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
   <symbol id="kiwi" viewBox="-106 -106 239 212"><path fill="#123B2A" d="M127 0L78.74 -61.64A100 100 0 1 0 78.74 61.64Z"/><path fill="#B9F34A" d="M115.57 0L71.65 -56.1A91 91 0 1 0 71.65 56.1Z"/><path fill="#F7FAF2" d="M-27 0A27 17 0 1 0 27 0A27 17 0 1 0 -27 0Z"/><path fill="#123B2A" d="M56.57 56.57L32.17 52.68L28.28 28.28L52.68 32.17ZM-56.57 56.57L-52.68 32.17L-28.28 28.28L-32.17 52.68ZM-56.57 -56.57L-32.17 -52.68L-28.28 -28.28L-52.68 -32.17ZM56.57 -56.57L52.68 -32.17L28.28 -28.28L32.17 -52.68Z"/></symbol>
 </svg>
 <div class="page">
   <div class="wrap">
     <header class="nav">
-      <a class="brand" href="/"><svg aria-hidden="true" focusable="false"><use href="#kiwi"/></svg>FastKiwi</a>
-      <a class="lang" href="/ar/" hreflang="ar" lang="ar">العربية</a>
+      <a class="brand" href="/" data-ar-href="/ar/"><svg aria-hidden="true" focusable="false"><use href="#kiwi"/></svg><span data-ar="فاست كيوي">FastKiwi</span></a>
+      <a class="lang" href="/ar/" hreflang="ar" lang="ar" data-ar="English" data-ar-href="/" data-ar-lang="en">العربية</a>
     </header>
 
   <main id="main" class="fk-doc nf">
   
     <p class="code" aria-hidden="true">404</p>
-    <h1>Page not found</h1>
-    <p class="lead" dir="rtl" lang="ar">الصفحة غير موجودة</p>
+    <h1 data-ar="الصفحة غير موجودة">Page not found</h1>
+    <p class="lead" dir="rtl" lang="ar" data-ar="Page not found" data-ar-lang="en">الصفحة غير موجودة</p>
     <div class="cta">
-      <a class="btn btn-primary" href="/">FastKiwi home</a>
-      <a class="btn btn-ghost" href="/ar/" lang="ar" hreflang="ar">الصفحة الرئيسية</a>
+      <a class="btn btn-primary" href="/" data-ar="الصفحة الرئيسية" data-ar-href="/ar/">FastKiwi home</a>
+      <a class="btn btn-ghost" href="/ar/" lang="ar" hreflang="ar" data-ar="FastKiwi home" data-ar-href="/" data-ar-lang="en">الصفحة الرئيسية</a>
     </div>
   </main>
     <footer>
-      <span>© 2026 FastKiwi — free, light apps that speak Arabic</span>
-      <a href="/privacy/">Privacy</a><a href="/support/">Support</a><a href="/releases/">What’s new</a><a href="/downloads/">Official downloads</a><span data-feed><a href="/releases.xml" type="application/atom+xml">Release feed (RSS)</a></span>
+      <span data-ar="© 2026 فاست كيوي — برامج مجانية خفيفة بالعربية">© 2026 FastKiwi — free, light apps that speak Arabic</span>
+      <a href="/privacy/" data-ar="الخصوصية" data-ar-href="/ar/privacy/">Privacy</a><a href="/support/" data-ar="الدعم" data-ar-href="/ar/support/">Support</a><a href="/releases/" data-ar="ما الجديد" data-ar-href="/ar/releases/">What’s new</a><a href="/downloads/" data-ar="التنزيلات الرسمية" data-ar-href="/ar/downloads/">Official downloads</a><span data-feed><a href="/releases.xml" type="application/atom+xml" data-ar="خلاصة الإصدارات (RSS)" data-ar-href="/ar/releases.xml">Release feed (RSS)</a></span>
     </footer>
   </div>
 </div>
+<script src="/404.js" defer></script>
 </body>
 </html>
