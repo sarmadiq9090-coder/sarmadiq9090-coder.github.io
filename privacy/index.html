@@ -48,9 +48,9 @@
 <p class="kicker">Privacy policy</p>
 <h1>Privacy</h1>
 <p class="lead">FastKiwi apps have no accounts, ads, analytics or telemetry. Your data stays on your PC. This page lists every network connection each app makes, what it sends and when.</p>
-<p class="pv-date">Effective date: <time datetime="2026-12-11">December 11, 2026</time></p>
+<p class="pv-date">Effective date: <time datetime="2026-12-13">December 13, 2026</time></p>
 
-<p>This policy covers the Windows apps InstaFind, Remember Me, Lemon, InstaWords and DeskBuddy, the InstaWords web app and the fastkiwi.app website, all published by FastKiwi. Each app works offline; the sections below say exactly what, if anything, leaves your PC.</p>
+<p>This policy covers the Windows apps InstaFind, Remember Me, Lemon, InstaWords, DeskBuddy, Arrabha Library and Arrabha, the Android app Arrabha Remote, the InstaWords web app and the fastkiwi.app website, all published by FastKiwi. Most apps work offline; Arrabha Library and Arrabha need the internet for their lists, tools and AI models. The sections below say exactly what, if anything, leaves your PC.</p>
 
 <h2 id="summary">Summary</h2>
 <div class="table-wrap" tabindex="0" role="region" aria-labelledby="summary">
@@ -60,10 +60,12 @@
     <tr role="row"><th scope="row" role="rowheader"><a href="#lemon">Lemon</a></th><td role="cell" data-label="Network use">huggingface.co for model downloads and github.com for the engine download and the update check (on by default, every 6 hours; can be turned off), only when you ask or when it checks for updates. Chats stay on your PC with the built-in engine.</td><td role="cell" data-label="Data that leaves your device">None with the built-in engine. If you use Ollama (optional) and point Lemon at a server on another computer, your chats go to that server. In Online mode, what you type goes to that site.</td></tr>
     <tr role="row"><th scope="row" role="rowheader"><a href="#instawords">InstaWords</a></th><td role="cell" data-label="Network use">Update check on GitHub (on by default, at most daily; can be turned off). The web app asks GitHub for the latest version.</td><td role="cell" data-label="Data that leaves your device">None. Amounts and history stay on your PC or in your browser.</td></tr>
     <tr role="row"><th scope="row" role="rowheader"><a href="#desk-buddy">DeskBuddy</a></th><td role="cell" data-label="Network use">None. No update check, no telemetry: it works fully offline.</td><td role="cell" data-label="Data that leaves your device">None. To pick a comment it reads the name and title of the window in front, only on your PC.</td></tr>
+    <tr role="row"><th scope="row" role="rowheader"><a href="#arrabha-library">Arrabha Library</a></th><td role="cell" data-label="Network use">Reads the list of localizations and the public ratings and requests from fastkiwi.app and GitHub. Downloads a localization from GitHub or fastkiwi.app only when you press Install. Learns about its own updates from the list, asks GitHub for download counts, and asks Steam for game covers and supported languages.</td><td role="cell" data-label="Data that leaves your device">None of your files or saves. Requests carry the Steam app number of a game (for its cover and languages) and nothing else about you. A rating or a line report is sent only from the site’s own page, when you press Send there.</td></tr>
+    <tr role="row"><th scope="row" role="rowheader"><a href="#arrabha">Arrabha</a> and its Android app</th><td role="cell" data-label="Network use">Update check on GitHub (on by default). Downloads its tools and AI models from GitHub and Hugging Face. Looks each game up on public sites (Wikipedia, Steam, PCGamingWiki). Optional and off until you turn them on: phone notifications (ntfy.sh), phone control (a Cloudflare tunnel), and online AI review tools you have signed in to yourself.</td><td role="cell" data-label="Data that leaves your device">The translation runs on your PC. Lookups carry only the game’s name. Phone notifications carry the game’s name and one fixed sentence. Online AI review tools, only if you agree, receive lines of game text with their translation, the story summary, the glossary and your notes for the game, through your own account.</td></tr>
     <tr role="row"><th scope="row" role="rowheader"><a href="#site">fastkiwi.app</a></th><td role="cell" data-label="Network use">Hosted on GitHub Pages. Some pages ask the GitHub API for the latest versions.</td><td role="cell" data-label="Data that leaves your device">Standard web requests (IP address, browser) to GitHub. No cookies, no analytics, no trackers. A game form goes to Google Forms only when you press Send; a suggested correction of a line is published on this site.</td></tr>
   </tbody></table>
 </div>
-<p class="note">Problem reports and suggestions are never sent automatically: each app opens a pre-filled GitHub issue in your browser, and nothing is sent unless you submit it there yourself.</p>
+<p class="note">Problem reports and suggestions are never sent automatically: each app opens a pre-filled GitHub issue in your browser, and nothing is sent unless you submit it there yourself (Arrabha prepares its report differently: see its section).</p>
 
 <h2>What applies to every app</h2>
 <div class="card"><ul class="checks">
@@ -180,12 +182,60 @@
 <p class="sublinks"><a href="../apps/desk-buddy/">About DeskBuddy</a><a href="https://github.com/sarmadiq9090-coder/desk-buddy" data-github>DeskBuddy on GitHub</a></p>
 </section>
 
+<section id="arrabha-library" class="pv-app" aria-labelledby="arrabha-library-title">
+<h3 id="arrabha-library-title">Arrabha Library™ <span>· Arabic game localizations</span></h3>
+<h4>Stored on your PC</h4>
+<ul>
+<li>In its own data folder in your user profile: its settings, the backups it keeps before it installs a localization (so it can restore the game), a log and cached copies of the public lists. Nothing is uploaded.</li>
+</ul>
+<h4>Network connections</h4>
+<ul>
+<li><strong>The list of localizations:</strong> a public file on this site (<code>data/arabic-games.json</code>). The public ratings, requests and line reports are read from <code>raw.githubusercontent.com</code> (the site repository’s <code>game-data</code> branch) and from fastkiwi.app when that fails. These are fixed addresses; nothing about you is sent.</li>
+<li><strong>Installing a localization:</strong> only when you press Install, the library downloads the file named in the list from GitHub or fastkiwi.app (no other site is allowed) and checks its SHA-256 before it writes a single byte into the game’s folder.</li>
+<li><strong>Download counts:</strong> it asks <code>api.github.com</code> (read-only) how many times a localization was downloaded.</li>
+<li><strong>Updates:</strong> it learns about a new version of the library from the same public list. The installer is downloaded from GitHub and checked only when you choose to update.</li>
+<li><strong>Steam covers and languages:</strong> for the games it finds, it asks Steam’s public store (<code>store.steampowered.com</code> and Steam’s image servers) for the cover and for whether the game already has Arabic, sending the game’s Steam app number. The language lookup can be turned off in its settings.</li>
+<li><strong>Rating a localization, reporting a wrong line, suggesting a correction:</strong> the library only opens this site’s page in your browser; nothing is sent until you press Send there (see the fastkiwi.app section below). “Report an error” opens the issues page on GitHub.</li>
+<li>No account, no ads, no analytics.</li>
+</ul>
+<p class="sublinks"><a href="../arrabha-library/">About Arrabha Library</a><a href="https://github.com/sarmadiq9090-coder/arrabha-library" data-github>Arrabha Library on GitHub</a></p>
+</section>
+
+<section id="arrabha" class="pv-app" aria-labelledby="arrabha-title">
+<h3 id="arrabha-title">Arrabha™ <span>· game translator, with its Android app</span></h3>
+<h4>Stored on your PC</h4>
+<ul>
+<li>In its own data folder: your list of games, the translations and the backups of each game’s original files (so a translation can be undone), the glossary and notes you write, settings and logs. Nothing is uploaded.</li>
+<li>Its window is a local page that Arrabha serves only to your own PC (<code>127.0.0.1</code>); it loads nothing from other sites.</li>
+</ul>
+<h4>Network connections</h4>
+<ul>
+<li><strong>Update check (on by default):</strong> about a minute and a half after start and then about every 6 hours, Arrabha asks GitHub for a new version of itself, sending nothing about you or your games. A new version is checked (size and SHA-256) before it is installed. You can turn the automatic check off in Settings.</li>
+<li><strong>Public lists (on):</strong> it reads public data files from fastkiwi.app and GitHub (the list of localizations, requests, ratings and line reports) and asks <code>api.github.com</code> for download statistics. These are fixed addresses.</li>
+<li><strong>Looking the game up (on):</strong> while it translates, Arrabha looks the game up on public sites to learn its story and names: Wikipedia, the Steam store, PCGamingWiki, fan wikis, and sites that may already have an Arabic translation. It sends only the game’s name (and Steam app number). For a game whose text cannot be read from its files, it can also search YouTube for a gameplay video by the game’s name, with no account, and read the on-screen text on your PC.</li>
+<li><strong>Tools and AI models:</strong> the first time you set it up, and later when a game needs a tool, Arrabha downloads pinned tools and models and checks each one’s SHA-256: the AI models (about 40 GB) from <code>huggingface.co</code>, and the engine, modding tools and fonts from GitHub and the tools’ own project sites. Nothing about you is sent.</li>
+<li><strong>Phone notifications (off by default):</strong> when you turn them on in Settings, Arrabha sends the game’s name and one fixed sentence per kind of event (for example “finished”) to <code>ntfy.sh</code>, or to a server you choose. It never sends game text, paths or account names. The topic name is a long random secret: whoever knows it can read the notices, at most 60 a day.</li>
+<li><strong>Phone control (off by default):</strong> when you turn it on, Arrabha downloads Cloudflare’s <code>cloudflared</code> tool and opens a temporary <code>trycloudflare.com</code> address so your phone can reach it. Cloudflare relays that traffic, so it can see it. A phone must first be paired with a one-use code (a QR code, or 8 digits typed by hand; valid 5 minutes); anyone who gets the code in that time could pair, so keep it private. A paired phone can do almost what you can do in Arrabha’s own window, including starting translations. Up to 8 phones can be paired.</li>
+<li><strong>Online AI review tools (off until you agree):</strong> Arrabha can ask command-line tools that you have installed and signed in to yourself (Codex from OpenAI, Gemini from Google, Claude from Anthropic) to check its translation. A new install asks you once, and each tool has its own switch in Settings. Each request goes to that company with your own account and quota and carries lines of game text with their Arabic translation, the story summary, the glossary and your notes for the game; never the game’s files, keys or information about your PC. Each company’s own privacy policy applies. With these off, translation still runs entirely on your PC, but no outside check measures how many serious errors remain.</li>
+<li><strong>Sharing work between your own PCs (off by default):</strong> if you turn it on, Arrabha downloads Syncthing and uses its public discovery and relay servers to link your own devices, encrypted between them.</li>
+<li><strong>Problem reports:</strong> Arrabha writes a report as a file with Windows user names, folder paths, PC names, emails and tokens removed, shows what it would send and asks first. On most PCs it is only saved, and Arrabha shows the public issues page so you can post it yourself.</li>
+<li>No account, no ads, no analytics.</li>
+</ul>
+<h4>The Android app, Arrabha Remote</h4>
+<ul>
+<li>No account, no ads, no trackers. Permissions: internet, camera (only while you scan the pairing code) and installing packages (to hand a new version, checked by size and SHA-256, to Android’s installer, which asks you).</li>
+<li>It connects only to your PC’s temporary Cloudflare address (HTTPS), to <code>ntfy.sh</code> to learn the PC’s current address (the message is encrypted with a key only your phone and PC share), and to GitHub for its own update check, once a day when you open it.</li>
+<li>The pairing secret is stored encrypted with a key kept in Android’s Keystore. Android backup is off for the app.</li>
+</ul>
+<p class="sublinks"><a href="../arrabha/">About Arrabha</a></p>
+</section>
+
 <section id="site" class="pv-app" aria-labelledby="site-title">
 <h3 id="site-title"><img src="../img/logo.svg" width="32" height="32" alt="">This website, fastkiwi.app</h3>
 <ul>
 <li><strong>No cookies, analytics, ads or trackers.</strong> Fonts, images and scripts are served from fastkiwi.app itself; no third-party scripts or fonts are loaded.</li>
 <li><strong>Hosting:</strong> the site is hosted on GitHub Pages. Like any web server, GitHub receives your IP address and browser details with each request and may log them, under GitHub’s privacy statement. FastKiwi does not get these logs.</li>
-<li><strong>Version numbers:</strong> pages with download buttons or release notes (the home page, What’s new, Lemon and InstaWords) ask the public GitHub API (<code>api.github.com</code>) for the latest versions, directly from your browser. The answer is kept in your browser’s local storage for an hour, so the page doesn’t ask again on every visit. Nothing about you is stored there.</li>
+<li><strong>Version numbers:</strong> pages that show the latest versions (Windows apps, Store, What’s new, Lemon, InstaWords and the detail page of each of those apps) ask the public GitHub API (<code>api.github.com</code>) for the latest versions, directly from your browser. The answer is kept in your browser’s local storage for an hour, so the page doesn’t ask again on every visit. Nothing about you is stored there.</li>
 <li><strong>Downloads</strong> come straight from each app’s release on GitHub. Links that take you to GitHub are labelled “GitHub”.</li>
 <li><strong>Game forms</strong> (suggest a game, rate a localization, report a wrong line): only when you press Send, your browser posts what the form shows to FastKiwi’s Google Form, under Google’s privacy policy; nothing is loaded from Google before that. Nothing that identifies you is asked for. Suggested games, ratings and line reports are published as counts in <code>data/</code> of this site’s GitHub repository (branch <code>game-data</code>); the requests page reads that list from <code>raw.githubusercontent.com</code> directly from your browser, without cookies. A <strong>suggested correction</strong> of a line, sent from Arrabha Library, is published as you wrote it in <code>data/line-suggestions.json</code> (the game, the line’s number and your text, without anything that says who sent it), so do not write your name or contact details in it.</li>
 </ul>
@@ -202,6 +252,7 @@
   <a href="https://github.com/sarmadiq9090-coder/local-ai-chat/issues/new" data-github>Lemon: open an issue on GitHub</a>
   <a href="https://github.com/sarmadiq9090-coder/InstaWords/issues/new" data-github>InstaWords: open an issue on GitHub</a>
   <a href="https://github.com/sarmadiq9090-coder/desk-buddy/issues/new" data-github>DeskBuddy: open an issue on GitHub</a>
+  <a href="https://github.com/sarmadiq9090-coder/arrabha-library/issues/new" data-github>Arrabha Library: open an issue on GitHub</a>
 </p>
   </main>
     <footer>
