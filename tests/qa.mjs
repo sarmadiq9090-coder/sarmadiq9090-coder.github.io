@@ -312,11 +312,11 @@ for (const w of WIDTHS) {
         return { name: c.querySelector('h2').textContent, img: new URL(i.src).pathname, nat: [i.naturalWidth, i.naturalHeight], alt: i.alt, links: [...c.querySelectorAll('a')].map(a => new URL(a.href).pathname), facts: c.querySelectorAll('.gfacts li').length,
           top: r.top, bottom: r.bottom, left: r.left, right: r.right, imgAbove: ir.bottom <= b.top + 1, imgBeside: ir.bottom > b.top + 1 }; }));
       const pre = url.startsWith('/ar/') ? '/ar' : '';
-      const want = [['Sardoinky', '/game-localizations/sardoinky-header.jpg', '/game-localizations/'], ['Click the Button', '/game-localizations/click-the-button/header.jpg', '/games/click-the-button/'], ['Prison Architect', '/game-localizations/prison-architect/header.jpg', '/games/prison-architect/'], ['Cat Mail Co.', '/game-localizations/cat-mail-co/header.jpg', '/games/cat-mail-co/']];
-      ok(JSON.stringify(L.map(c => [c.name, c.img, c.links[0]])) === JSON.stringify(want.map(([n, i, p]) => [n, i, pre + p])) && L.every(c => c.links.length === 1 && c.nat[0] === 460 && c.nat[1] === 215 && c.alt.includes(c.name) && c.facts === 2), `${url}@${w}: four games, official images, one details button each ${JSON.stringify(L.map(c => [c.name, c.img, c.links, c.nat, c.facts]))}`);
+      const want = [['Sardoinky', '/game-localizations/sardoinky-header.jpg', '/game-localizations/'], ['Click the Button', '/game-localizations/click-the-button/header.jpg', '/games/click-the-button/'], ['Prison Architect', '/game-localizations/prison-architect/header.jpg', '/games/prison-architect/'], ['Cat Mail Co.', '/game-localizations/cat-mail-co/header.jpg', '/games/cat-mail-co/'], ['One Million Coins', '/game-localizations/one-million-coins/card.jpg', '/games/one-million-coins/']];
+      ok(JSON.stringify(L.map(c => [c.name, c.img, c.links[0]])) === JSON.stringify(want.map(([n, i, p]) => [n, i, pre + p])) && L.every(c => c.links.length === 1 && c.nat[0] === 460 && c.nat[1] === 215 && c.alt.includes(c.name) && c.facts === 2), `${url}@${w}: five games, their images (the official one; One Million Coins: a screenshot of its Arabic menu), one details button each ${JSON.stringify(L.map(c => [c.name, c.img, c.links, c.nat, c.facts]))}`);
       ok(L.every((c, i) => i === 0 || c.top >= L[i - 1].bottom), `${url}@${w}: one game per row, each under the one before`);
       ok(L.every(c => w < 900 ? c.imgAbove : c.imgBeside), `${url}@${w}: the image ${w < 900 ? 'above' : 'beside'} the text`);
-      ok(want.every(([, i]) => exists(i) && fs.statSync(path.join(ROOT, i)).size < 80000), `${url}: the official images are in the repo and under 80 KB`);
+      ok(want.every(([, i]) => exists(i) && fs.statSync(path.join(ROOT, i)).size < 80000), `${url}: the card images are in the repo and under 80 KB`);
     }
     await page.setViewportSize({ width: 1366, height: 900 });
     /* «قريباً» / Coming soon: hidden while data/arabic-games.json has no upcoming item (the shipped catalog) */
