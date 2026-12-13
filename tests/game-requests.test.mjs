@@ -591,10 +591,10 @@ test('requests page: reads the game-data copy first (no cookies, no referrer), t
   assert.deepEqual(r.names, []); assert.equal(r.empty, 'Could not load the list right now.');
 });
 
-test('the requests pages: no Content-Security-Policy that would block the published copy (none today)', () => {
+test('the requests pages: its Content-Security-Policy (tools/lib/headmeta.mjs) allows the published copy', () => {
   for (const p of ['games/requests/index.html', 'ar/games/requests/index.html']) {
     const h = fs.readFileSync(new URL('../' + p, import.meta.url), 'utf8');
-    const csp = h.match(/http-equiv=["']Content-Security-Policy["'][^>]*content=["']([^"']*)/i);
+    const csp = h.match(/http-equiv=["']Content-Security-Policy["'][^>]*content="([^"]*)"/i);
     if (csp) assert.match(csp[1], /connect-src[^;]*https:\/\/raw\.githubusercontent\.com/, `${p}: connect-src allows the published copy`);
     assert.match(h, /<script src="[./]*game-requests\.js" defer><\/script>/, p);
   }

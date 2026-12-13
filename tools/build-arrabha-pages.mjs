@@ -6,6 +6,7 @@
 // To release: change `desktop.version` (or `phone.version`) and the sha256 in data/arrabha.json, then run:
 //     node tools/build-arrabha-pages.mjs
 // tests/arrabha-pages.test.mjs fails while a page or a block differs from what this script writes. Output uses LF line endings.
+import { HEAD_META } from './lib/headmeta.mjs';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -151,6 +152,7 @@ export function page(lang, ctx) {
 <html lang="${lang}" dir="${t.dir}">
 <head>
 <meta charset="utf-8">
+${HEAD_META}
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${esc(t.title)}</title>
 <meta name="description" content="${esc(t.desc)}">

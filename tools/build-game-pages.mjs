@@ -7,6 +7,7 @@
 // Run after editing the catalog: node tools/build-game-pages.mjs
 // tests/game-pages.test.mjs (full path of Site QA only, so a catalog-only «انشر» pull request stays green) fails while a page,
 // the lists or the sitemap block differ from what this script writes. Output uses LF line endings.
+import { HEAD_META } from './lib/headmeta.mjs';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -184,6 +185,7 @@ ${t.steps(g).map(([b, s]) => `        <li><b>${b}</b><span>${s}</span></li>`).jo
 <html lang="${lang}" dir="${t.dir}">
 <head>
 <meta charset="utf-8">
+${HEAD_META}
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${esc(title)}</title>
 <meta name="description" content="${esc(desc)}">

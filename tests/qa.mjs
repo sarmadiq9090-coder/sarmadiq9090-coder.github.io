@@ -273,6 +273,16 @@ for (const w of WIDTHS) {
     const r = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa']).analyze();
     ok(!r.violations.length, `404: axe-core WCAG 2.2 AA ${JSON.stringify(r.violations.map(x => x.id))}`);
   }
+  /* the 404 page under /ar/ (404.js): Arabic and right-to-left, links to the Arabic pages, the language link back to English; axe */
+  {
+    await page.goto(BASE + '/ar/no-such-page/deep/', { waitUntil: 'networkidle' });
+    const A = await page.evaluate(() => ({ lang: document.documentElement.lang, dir: document.documentElement.dir, title: document.title, h1: document.querySelector('h1').textContent,
+      header: [...document.querySelectorAll('header.nav a')].map(a => [a.className, new URL(a.href).pathname, a.lang]), footer: [...document.querySelectorAll('footer a')].map(a => new URL(a.href).pathname),
+      home: [...document.querySelectorAll('main a')].map(a => new URL(a.href).pathname) }));
+    ok(A.lang === 'ar' && A.dir === 'rtl' && /[\u0600-\u06FF]/.test(A.h1) && /[\u0600-\u06FF]/.test(A.title) && JSON.stringify(A.header) === JSON.stringify([['brand', '/ar/', ''], ['lang', '/', 'en']]) && JSON.stringify(A.home) === '["/ar/","/"]' && ['/ar/privacy/', '/ar/support/', '/ar/releases/', '/ar/downloads/'].every(x => A.footer.includes(x)), `404 under /ar/: Arabic, right-to-left, Arabic links ${JSON.stringify(A)}`);
+    const r = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa']).analyze();
+    ok(!r.violations.length, `404 under /ar/: axe-core WCAG 2.2 AA ${JSON.stringify(r.violations.map(x => x.id))}`);
+  }
   /* phone pages and Android detail pages: the direct APKs, and a store's name only once one of its listings is live in data/listings.json */
   const STORE_LISTINGS = JSON.parse(fs.readFileSync(path.join(ROOT, 'data', 'listings.json'), 'utf8')).listings;
   const NOT_LIVE = ['Uptodown', 'APKPure'].filter(s => !STORE_LISTINGS.some(l => l.store === s && l.live));

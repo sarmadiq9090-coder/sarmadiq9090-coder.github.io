@@ -7,6 +7,7 @@
 // this script before that path's tests, so it is green without a hand step, and the pages on main lag behind the catalog until the
 // next pull request, whose full path fails until whoever opens it runs this script. Meanwhile translators.js on the page draws the
 // list from the same-origin catalog when it differs. A game whose page is not in this repo yet is listed without a link.
+import { HEAD_META } from './lib/headmeta.mjs';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -84,6 +85,7 @@ export function render(catalog, lang, linked = hasPage) {
 <html lang="${lang}" dir="${t.dir}">
 <head>
 <meta charset="utf-8">
+${HEAD_META}
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${t.title}</title>
 <meta name="description" content="${t.desc}">

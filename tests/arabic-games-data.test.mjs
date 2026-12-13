@@ -177,7 +177,7 @@ test('arrabha:// links: only arrabha://game/<catalog id>, only on that game\'s p
   (function walk(dir) {
     for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
       const f = path.join(dir, e.name), rel = path.relative(ROOT, f).split(path.sep).join('/');
-      if (e.isDirectory()) { if (!/^(node_modules|tests|\.git)$/.test(rel)) walk(f); continue; }
+      if (e.isDirectory()) { if (!/^(node_modules|tests|_site|\.git)$/.test(rel)) walk(f); continue; }
       if (!/\.(html|js|xml|txt|json)$/.test(e.name)) continue;
       const text = fs.readFileSync(f, 'utf8');
       for (const m of text.matchAll(/arrabha:/gi)) {
