@@ -27,6 +27,7 @@ PAGES.push(['cm-en', '/game-localizations/cat-mail-co/'], ['cm-ar', '/ar/game-lo
 PAGES.push(['omc-en', '/game-localizations/one-million-coins/'], ['omc-ar', '/ar/game-localizations/one-million-coins/']); // One Million Coins in Arabic, a zip on the site repo's release (2026-12-10)
 PAGES.push(['translators-en', '/game-localizations/translators/'], ['translators-ar', '/ar/game-localizations/translators/']); // the localizations grouped by translator, written by tools/translators-page.mjs from data/arabic-games.json (2026-12-10)
 PAGES.push(['launcher-en', '/arrabha-library/'], ['launcher-ar', '/arrabha-library/ar/']); // Arrabha Library launcher landing page (page names must not contain "ar" in the en one: section 1 reads it as Arabic), direct download of the v1.3.0 installer with its SHA-256 (LIB_SHA), antivirus note (2026-12-09)
+PAGES.push(['translator-en', '/arrabha/'], ['translator-ar', '/ar/arrabha/']); // the Arrabha game translator download page, written by tools/build-arrabha-pages.mjs from data/arrabha.json (2026-12-13; names without "ar" in the en one, see above)
 PAGES.push(['game-requests-en', '/games/requests/'], ['game-requests-ar', '/ar/games/requests/']); // the requests form and list (section 15)
 PAGES.push(['game-rate-en', '/games/rate/'], ['game-rate-ar', '/ar/games/rate/']); // the rating page Arrabha Library opens (?id=&v=), noindex (section 15b)
 PAGES.push(['game-report-line-en', '/games/report-line/'], ['game-report-line-ar', '/ar/games/report-line/']); // «report a wrong line», opened by Arrabha Library (?id=&v=&l=&r=), noindex (section 15c)
@@ -37,9 +38,11 @@ const SECTIONS = ['windows', 'phone', 'games'];
 const DETAIL_IDS = ['instafind', 'remember-me', 'lemon', 'instawords', 'scan-kiwi', 'remember-me-android', 'desk-buddy'];
 const WIN_REPO = { instafind: 'arabic-file-search', 'remember-me': 'Remember-Me', lemon: 'local-ai-chat', instawords: 'tafket' };
 /* the text pages and the full app pages, restyled in the same look (2026-11-27): they get the same chrome checks (section 2) */
-const RESTYLED = ['privacy', 'support', 'releases', 'downloads', 'store', 'lemon', 'scan-kiwi', 'remember-me-android'];
+const RESTYLED = ['privacy', 'support', 'releases', 'downloads', 'store', 'lemon', 'scan-kiwi', 'remember-me-android', 'arrabha'];
 const NEW_PAGES = [...RESTYLED.map(p => [`/${p}/`, `/ar/${p}/`]), ['/', '/ar/'],...SECTIONS.map(s => [`/${s}/`, `/ar/${s}/`]), ...DETAIL_IDS.map(id => [`/apps/${id}/`, `/ar/apps/${id}/`]), ['/game-localizations/', '/ar/game-localizations/'], ['/game-localizations/click-the-button/', '/ar/game-localizations/click-the-button/'], ['/game-localizations/prison-architect/', '/ar/game-localizations/prison-architect/'], ['/game-localizations/cat-mail-co/', '/ar/game-localizations/cat-mail-co/'], ['/game-localizations/one-million-coins/', '/ar/game-localizations/one-million-coins/'], ['/game-localizations/translators/', '/ar/game-localizations/translators/'], ['/games/requests/', '/ar/games/requests/'], ['/games/rate/', '/ar/games/rate/'], ['/games/report-line/', '/ar/games/report-line/'], ['/arrabha-library/', '/arrabha-library/ar/']];
 /* the game landing pages written by tools/build-game-pages.mjs from data/arabic-games.json (games/<id>/, ar/games/<id>/; tests/game-pages.test.mjs checks their content) */
+/* how many upcoming items the shipped catalog has: the «قريباً» section is hidden at 0, else lists exactly those */
+const UPCOMING = (JSON.parse(fs.readFileSync(path.join(ROOT, 'data', 'arabic-games.json'), 'utf8')).upcoming || []).length;
 const GAME_PAGES = JSON.parse(fs.readFileSync(path.join(ROOT, 'data', 'arabic-games.json'), 'utf8')).games.map(g => g.id).filter(id => !['requests', 'rate', 'report-line'].includes(id) && fs.existsSync(path.join(ROOT, 'games', id, 'index.html')));
 GAME_PAGES.forEach((id, i) => { PAGES.push([`gp${i}-en`, `/games/${id}/`], [`gp${i}-ar`, `/ar/games/${id}/`]); NEW_PAGES.push([`/games/${id}/`, `/ar/games/${id}/`]); });
 /* utility pages opened by an app with parameters: noindex and left out of sitemap.xml (checked in section 15b) */
@@ -48,6 +51,7 @@ for (const s of SECTIONS) PAGES.push([`${s}-en`, `/${s}/`], [`${s}-ar`, `/ar/${s
 for (const id of DETAIL_IDS) PAGES.push([`app-${id}-en`, `/apps/${id}/`], [`app-${id}-ar`, `/ar/apps/${id}/`]);
 /* the static download links (used until the API answers); InstaWords' version is kept in step by tools/sync-releases.mjs */
 const GH = 'https://github.com/sarmadiq9090-coder/';
+const ARR = JSON.parse(fs.readFileSync(path.join(ROOT, 'data', 'arrabha.json'), 'utf8')); // versions of Arrabha and Arrabha Remote: the one place (tools/build-arrabha-pages.mjs)
 const IW_V = fs.readFileSync(path.join(ROOT, 'site.js'), 'utf8').match(/\/InstaWords\/releases\/download\/v([\d.]+)\/InstaWords_\1_x64-setup\.exe/)[1];
 const STATIC_DL = { 'arabic-file-search': GH + 'arabic-file-search/releases/latest/download/InstaFind-Setup-x64.exe', 'Remember-Me': GH + 'Remember-Me/releases/download/v1.8.0/Remember-Me-Setup-1.8.0-x64.exe' /* direct installer, bumped with each release (owner 2026-11-18) */,
   'local-ai-chat': GH + 'local-ai-chat/releases/latest/download/Lemon-Setup-x64.exe', 'tafket': `${GH}InstaWords/releases/download/v${IW_V}/InstaWords_${IW_V}_x64-setup.exe` };
@@ -287,7 +291,7 @@ for (const w of WIDTHS) {
   const STORE_LISTINGS = JSON.parse(fs.readFileSync(path.join(ROOT, 'data', 'listings.json'), 'utf8')).listings;
   const NOT_LIVE = ['Uptodown', 'APKPure'].filter(s => !STORE_LISTINGS.some(l => l.store === s && l.live));
   const UNAPPROVED = new RegExp([...NOT_LIVE, 'F-Droid قريباً', 'coming soon on F-Droid'].join('|'), 'i');
-  const APK = { 'scan-kiwi': GH + 'scan-kiwi/releases/download/v2.0.3/ScanKiwi-2.0.3.apk', 'remember-me-android': GH + 'remember-me-android/releases/download/v1.0.7/RememberMe-1.0.7.apk' };
+  const APK = { 'scan-kiwi': GH + 'scan-kiwi/releases/download/v2.0.3/ScanKiwi-2.0.3.apk', 'remember-me-android': GH + 'remember-me-android/releases/download/v1.0.7/RememberMe-1.0.7.apk', 'arrabha-remote': GH + `arrabha-releases/releases/download/remote-v${ARR.phone.version}/arrabha-remote-${ARR.phone.version}.apk` };
   for (const url of ['/phone/', '/ar/phone/', '/apps/scan-kiwi/', '/ar/apps/scan-kiwi/', '/apps/remember-me-android/', '/ar/apps/remember-me-android/']) {
     await page.goto(BASE + url, { waitUntil: 'networkidle' });
     const A = await page.evaluate(() => ({ apk: [...document.querySelectorAll('a[href$=".apk"]')].map(a => a.href), text: document.body.innerText }));
@@ -330,7 +334,7 @@ for (const w of WIDTHS) {
     }
     await page.setViewportSize({ width: 1366, height: 900 });
     /* «قريباً» / Coming soon: hidden while data/arabic-games.json has no upcoming item (the shipped catalog) */
-    ok(await page.evaluate(() => { const s = document.getElementById('soon'); return !!s && s.hidden && s.previousElementSibling?.classList.contains('gamelist') && document.querySelectorAll('#soon-list li').length === 0; }), `${url}: «قريباً» hidden while the list is empty, placed after the games`);
+    ok(await page.evaluate((n) => { const s = document.getElementById('soon'); return !!s && s.previousElementSibling?.classList.contains('gamelist') && s.hidden === (n === 0) && document.querySelectorAll('#soon-list li').length === n; }, UPCOMING), `${url}: «قريباً» hidden while the list is empty (shown with the catalog's ${UPCOMING} upcoming), placed after the games`);
   }
   for (const [url, want] of [['/game-localizations/', ['1.0.7', '26836748', 'Windows 11 25H2', '1703', '1346', 'Verify integrity of game files', 'Browse local files', 'sardoinky.exe', 'unofficial']], ['/ar/game-localizations/', ['1.0.7', '26836748', 'Windows 11 25H2', '1703', '1346', 'التحقق من سلامة ملفات اللعبة', 'استعراض الملفات المحلية', 'sardoinky.exe', 'غير رسمي', 'نزّل ملف التعريب']]]) {
     await page.goto(BASE + url, { waitUntil: 'networkidle' });
@@ -831,8 +835,8 @@ for (const lang of ['en', 'ar']) for (const f of [`img/instafind-${lang}.webp`, 
   const ctx = await browser.newContext({ viewport: { width: 1366, height: 900 }, reducedMotion: 'reduce' });
   await offline(ctx);
   const page = await ctx.newPage();
-  const APPS = ['instafind', 'remember-me', 'lemon', 'instawords', 'desk-buddy', 'site'];
-  const ISSUES = ['arabic-file-search', 'Remember-Me', 'local-ai-chat', 'InstaWords', 'desk-buddy'].map(r => GH + r + '/issues/new');
+  const APPS = ['instafind', 'remember-me', 'lemon', 'instawords', 'desk-buddy', 'arrabha-library', 'arrabha', 'site'];
+  const ISSUES = ['arabic-file-search', 'Remember-Me', 'local-ai-chat', 'InstaWords', 'desk-buddy', 'arrabha-library'].map(r => GH + r + '/issues/new');
   let offsite = [];
   page.on('request', r => { if (!r.url().startsWith(BASE)) offsite.push(r.url()); });
   for (const [lang, url, other] of [['en', '/privacy/', '/ar/privacy/'], ['ar', '/ar/privacy/', '/privacy/']]) {
@@ -856,10 +860,10 @@ for (const lang of ['en', 'ar']) for (const f of [`img/instafind-${lang}.webp`, 
     ok(P.canonical === 'https://fastkiwi.app' + url, `${tag}: canonical ${P.canonical}`);
     ok(JSON.stringify(P.hreflang) === JSON.stringify(['ar https://fastkiwi.app/ar/privacy/', 'en https://fastkiwi.app/privacy/', 'x-default https://fastkiwi.app/privacy/']), `${tag}: hreflang ${P.hreflang}`);
     ok(P.lang.length === 1 && P.lang.every(x => x === other), `${tag}: language switches go to ${other} (${P.lang})`);
-    ok(P.date === '2026-12-11', `${tag}: effective date ${P.date}`);
+    ok(P.date === '2026-12-13', `${tag}: effective date ${P.date}`);
     ok(/Google Form|نموذج Google/.test(P.sectionText.site) && /data\/line-suggestions\.json/.test(P.sectionText.site) && (lang === 'en' ? /suggested correction/.test(P.sectionText.site) : /تصحيح السطر المقترح/.test(P.sectionText.site)), `${tag}: the site section covers the game forms and the public suggested corrections`);
     ok(JSON.stringify(P.sections) === JSON.stringify(APPS), `${tag}: one section per app and the site (${P.sections})`);
-    ok(P.rows.length === 6 && P.rows.every((r, i) => r.to === '#' + APPS[i] && r.cells === 2), `${tag}: summary table, a row per app linking to its section ${JSON.stringify(P.rows)}`);
+    ok(P.rows.length === 8 && P.rows.every((r, i) => r.to === '#' + APPS[i] && r.cells === 2), `${tag}: summary table, a row per app linking to its section ${JSON.stringify(P.rows)}`);
     ok(/open\.er-api\.com/.test(P.sectionText.instafind) && /BahthSari/.test(P.sectionText.instafind), `${tag}: InstaFind names the exchange-rate host and its data folder`);
     ok(/Google Drive/.test(P.sectionText['remember-me']) && /Remember Me/.test(P.sectionText['remember-me']), `${tag}: Remember Me covers Google Drive backups`);
     /* Lemon's crash.txt (merged in local-ai-chat main, not released yet) goes back on the page, and into this check, in the week Lemon ships it. */
@@ -867,7 +871,7 @@ for (const lang of ['en', 'ar']) for (const f of [`img/instafind-${lang}.webp`, 
     ok(/crash\.log/.test(P.sectionText.instawords) && /FastKiwi\\InstaWords/.test(P.sectionText.instawords), `${tag}: InstaWords covers its data folder and crash.log`);
     ok(/GitHub Pages/.test(P.sectionText.site), `${tag}: the site section names its host`);
     ok(/%APPDATA%\\DeskBuddy/.test(P.sectionText['desk-buddy']) && (lang === 'en' ? /no network connections at all/ : /لا يتصل بالشبكة أبداً/).test(P.sectionText['desk-buddy']), `${tag}: DeskBuddy names its settings folder and makes no network connections`);
-    ok(P.contact.length === 5 && P.contact.every(([h, gh, t], i) => h === ISSUES[i] && gh && t), `${tag}: contact = each app's labelled GitHub issues link ${JSON.stringify(P.contact)}`);
+    ok(P.contact.length === 6 && P.contact.every(([h, gh, t], i) => h === ISSUES[i] && gh && t), `${tag}: contact = each app's labelled GitHub issues link ${JSON.stringify(P.contact)}`);
     ok(P.support, `${tag}: links to the on-site Support section`);
     /* Microsoft Store copies: one block, Store updates (no own update check), package folder removed on uninstall, Microsoft's own data collection */
     const S = P.store;
@@ -889,7 +893,7 @@ for (const lang of ['en', 'ar']) for (const f of [`img/instafind-${lang}.webp`, 
   const sm = fs.readFileSync(path.join(ROOT, 'sitemap.xml'), 'utf8');
   for (const u of ['https://fastkiwi.app/privacy/', 'https://fastkiwi.app/ar/privacy/']) {
     const entry = sm.split('<url>').find(e => e.includes(`<loc>${u}</loc>`)) || '';
-    ok(/<lastmod>2026-12-11<\/lastmod>/.test(entry) && entry.includes('hreflang="en" href="https://fastkiwi.app/privacy/"') && entry.includes('hreflang="ar" href="https://fastkiwi.app/ar/privacy/"'), `sitemap: ${u} with lastmod and hreflang`);
+    ok(/<lastmod>2026-12-13<\/lastmod>/.test(entry) && entry.includes('hreflang="en" href="https://fastkiwi.app/privacy/"') && entry.includes('hreflang="ar" href="https://fastkiwi.app/ar/privacy/"'), `sitemap: ${u} with lastmod and hreflang`);
   }
 }
 
@@ -1015,9 +1019,16 @@ for (const lang of ['en', 'ar']) for (const f of [`img/instafind-${lang}.webp`, 
     ok(D.canonical === 'https://fastkiwi.app' + url, `${tag}: canonical ${D.canonical}`);
     ok(JSON.stringify(D.hreflang) === JSON.stringify(['ar https://fastkiwi.app/ar/downloads/', 'en https://fastkiwi.app/downloads/', 'x-default https://fastkiwi.app/downloads/']), `${tag}: hreflang ${D.hreflang}`);
     ok(D.lang.length === 1 && D.lang.every(x => x === other), `${tag}: language switches go to ${other} (${D.lang})`);
-    ok(JSON.stringify(D.apps.map(a => a.id)) === JSON.stringify(['instawords', 'instafind', 'remember-me', 'lemon', 'desk-buddy', 'scan-kiwi', 'remember-me-android', 'instaconvert']), `${tag}: a card per app, InstaConvert last (${D.apps.map(a => a.id)})`);
+    ok(JSON.stringify(D.apps.map(a => a.id)) === JSON.stringify(['instawords', 'instafind', 'remember-me', 'lemon', 'desk-buddy', 'scan-kiwi', 'remember-me-android', 'arrabha-library', 'arrabha', 'arrabha-remote', 'instaconvert']), `${tag}: a card per app, InstaConvert last (${D.apps.map(a => a.id)})`);
     for (const a of D.apps) {
       ok(/™/.test(a.title), `${tag} ${a.id}: ™ in the heading (${a.title})`);
+      if (['arrabha-library', 'arrabha', 'arrabha-remote'].includes(a.id)) {  /* data/arrabha.json + the catalog's library entry, written by tools/build-arrabha-pages.mjs (tests/arrabha-pages.test.mjs checks the values) */
+        const R2 = a.rows, site2 = R2.site?.links || [], gh2 = R2.github?.links || [];
+        ok(site2.length === 2 && site2.every(l => new URL(l.href).origin === BASE), `${tag} ${a.id}: two links to its pages on this site ${JSON.stringify(site2.map(l => l.href))}`);
+        ok(gh2.length === 1 && gh2[0].gh && /^https:\/\/github\.com\/sarmadiq9090-coder\/arrabha-(library|releases)\/releases$/.test(gh2[0].href) && /GitHub/.test(gh2[0].text), `${tag} ${a.id}: labelled GitHub releases link ${JSON.stringify(gh2)}`);
+        ok(!!R2.sha256 && !R2.store && !R2.winget && !R2.scoop && !!(R2.windows || R2.android), `${tag} ${a.id}: SHA-256 row, no Store/winget/Scoop row, its platform row (${a.order})`);
+        continue;
+      }
       const want = SRC[a.id];
       if (!want) { ok(a.links === 0 && Object.keys(a.rows).length === 0 && (lang === 'en' ? /coming soon/i : /قريباً/).test(a.title), `${tag} instaconvert: "coming soon", no links`); continue; }
       const R = a.rows, site = R.site?.links || [];
@@ -1643,7 +1654,7 @@ for (const lang of ['en', 'ar']) for (const f of [`img/instafind-${lang}.webp`, 
     if (w === 1366) {   /* the shipped catalog (no upcoming item): the section stays hidden */
       const c0 = await browser.newContext(); await offline(c0); const p0 = await c0.newPage();
       await p0.goto(BASE + url, { waitUntil: 'networkidle' });
-      ok(await p0.evaluate(() => { const s = document.getElementById('soon'); return !!s && s.hidden && !document.querySelector('#soon-list li'); }), `${tag}: hidden with the shipped catalog`);
+      ok(await p0.evaluate((n) => { const s = document.getElementById('soon'); return !!s && s.hidden === (n === 0) && document.querySelectorAll('#soon-list li').length === n; }, UPCOMING), `${tag}: hidden when the shipped catalog has no upcoming item, else listing exactly those (${UPCOMING})`);
       await c0.close();
     }
     const ctx = await browser.newContext({ viewport: { width: w, height: 900 }, reducedMotion: 'reduce' });
