@@ -81,3 +81,11 @@ test('games/ and ar/games/ link every game page; sitemap.xml lists each with its
     }
   }
 });
+
+test('no published game page says «قريباً» / coming soon (a stale upcoming page must not survive publishing)', () => {
+  for (const g of catalog.games.filter(g => !RESERVED.has(g.id))) for (const lang of ['ar', 'en']) {
+    const html = rd(pagePath(g.id, lang).slice(1) + 'index.html');
+    assert.ok(!html.includes('قريباً') && !/coming soon/i.test(html), `${pagePath(g.id, lang)}: published, not «قريباً»`);
+    assert.ok(!html.includes('ولا شيء للتنزيل بعد') && !html.includes('nothing to download yet'), `${pagePath(g.id, lang)}: has a download`);
+  }
+});
