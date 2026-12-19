@@ -201,7 +201,7 @@ test('the translators pages are what tools/translators-page.mjs writes from this
   const d = structuredClone(data);
   d.games[0].translator = 'Zed'; d.games[2].translator = 'Ali <b>'; d.games[3].translator = 'Zed';
   const G = groups(d);
-  assert.deepEqual(G.map(x => [x.name, x.games.map(g => g.id)]), [['Ali <b>', [d.games[2].id]], ['Zed', [d.games[0].id, d.games[3].id]], ['', [d.games[1].id]]]);
+  assert.deepEqual(G.map(x => [x.name, x.games.map(g => g.id)]), [['Ali <b>', [d.games[2].id]], ['Zed', [d.games[0].id, d.games[3].id]], ['', d.games.filter(g => !g.translator).map(g => g.id)]]);   // every unnamed entry, however many the catalog has
   const nw = withEntry(NEW()), en = render(nw, 'en');
   assert.ok(en.includes('<span data-game="brand-new-game"><bdi>Brand New Game</bdi></span>') && !en.includes('game-localizations/brand-new-game/'), 'a game with no page yet is listed without a link');
   const html = render(d, 'ar');
