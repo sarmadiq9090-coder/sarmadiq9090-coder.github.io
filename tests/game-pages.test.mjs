@@ -82,6 +82,13 @@ test('games/ and ar/games/ link every game page; sitemap.xml lists each with its
   }
 });
 
+test('every published game has a card on both hubs, not only a list entry (the cards are hand-written)', () => {
+  for (const g of catalog.games.filter(g => !RESERVED.has(g.id))) for (const hub of ['games/index.html', 'ar/games/index.html']) {
+    const cards = rd(hub).split('<article class="gcard"').slice(1);
+    assert.ok(cards.some(c => c.includes(`href="${g.id}/"`) && c.includes(g.name_en)), `${hub}: a gcard for ${g.id} linking ${g.id}/`);
+  }
+});
+
 test('no published game page says «قريباً» / coming soon (a stale upcoming page must not survive publishing)', () => {
   for (const g of catalog.games.filter(g => !RESERVED.has(g.id))) for (const lang of ['ar', 'en']) {
     const html = rd(pagePath(g.id, lang).slice(1) + 'index.html');
