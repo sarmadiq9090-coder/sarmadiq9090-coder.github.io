@@ -60,7 +60,7 @@ const WIDTHS = [1920, 1536, 1366, 1280, 1229, 1180, 1024, 820, 768, 414, 390, 36
 PAGES.push(['store-en', '/store/'], ['store-ar', '/ar/store/']); // draft Microsoft Store page (see section 9b)
 const PROJECT_SITES = ['/arabic-file-search/', '/Remember-Me/']; // other repos' GitHub Pages, served on fastkiwi.app
 let fails = 0, passes = 0;
-const ok = (c, msg) => { if (c) passes++; else { fails++; console.log('  FAIL', msg); } };
+const ok = (c, msg) => { if (c) passes++; else { fails++; console.log('  FAIL', msg); console.log(`::error::${String(msg).replace(/%/g, '%25').replace(/\r/g, '%0D').replace(/\n/g, '%0A')}`); } };
 const DIRECT = /^\/sarmadiq9090-coder\/[^/]+\/releases\/(latest\/)?download\//;
 
 // github.com: release assets answer like GitHub does (an attachment, so the browser downloads and stays on the page); anything else is blocked
@@ -322,12 +322,14 @@ for (const w of WIDTHS) {
     /* the localized games: one game per row (owner 2026-12-08), each with its official Steam image (460x215, kept in the repo), its facts and one button to its page */
     for (const w of [1366, 390]) {
       await page.setViewportSize({ width: w, height: 900 }); await page.goto(BASE + url, { waitUntil: 'networkidle' });
+      await scrollThrough(page); // lazy card images below the fold load only once scrolled near
+      await page.waitForFunction(() => [...document.querySelectorAll('.gamelist .gcard img.gshot')].every(i => i.complete && i.naturalWidth > 0), null, { timeout: 5000 }).catch(() => {});
       const L = await page.evaluate(() => [...document.querySelectorAll('.gamelist .gcard')].map(c => { const i = c.querySelector('img.gshot'), r = c.getBoundingClientRect(), ir = i.getBoundingClientRect(), b = c.querySelector('.gbody').getBoundingClientRect();
         return { name: c.querySelector('h2').textContent, img: new URL(i.src).pathname, nat: [i.naturalWidth, i.naturalHeight], alt: i.alt, links: [...c.querySelectorAll('a')].map(a => new URL(a.href).pathname), facts: c.querySelectorAll('.gfacts li').length,
           top: r.top, bottom: r.bottom, left: r.left, right: r.right, imgAbove: ir.bottom <= b.top + 1, imgBeside: ir.bottom > b.top + 1 }; }));
       const pre = url.startsWith('/ar/') ? '/ar' : '';
-      const want = [['Sardoinky', '/game-localizations/sardoinky-header.jpg', '/game-localizations/'], ['Click the Button', '/game-localizations/click-the-button/header.jpg', '/games/click-the-button/'], ['Prison Architect', '/game-localizations/prison-architect/header.jpg', '/games/prison-architect/'], ['Cat Mail Co.', '/game-localizations/cat-mail-co/header.jpg', '/games/cat-mail-co/'], ['One Million Coins', '/game-localizations/one-million-coins/card.jpg', '/games/one-million-coins/']];
-      ok(JSON.stringify(L.map(c => [c.name, c.img, c.links[0]])) === JSON.stringify(want.map(([n, i, p]) => [n, i, pre + p])) && L.every(c => c.links.length === 1 && c.nat[0] === 460 && c.nat[1] === 215 && c.alt.includes(c.name) && c.facts === 2), `${url}@${w}: five games, their images (the official one; One Million Coins: a screenshot of its Arabic menu), one details button each ${JSON.stringify(L.map(c => [c.name, c.img, c.links, c.nat, c.facts]))}`);
+      const want = [['Sardoinky', '/game-localizations/sardoinky-header.jpg', '/game-localizations/'], ['Click the Button', '/game-localizations/click-the-button/header.jpg', '/games/click-the-button/'], ['Prison Architect', '/game-localizations/prison-architect/header.jpg', '/games/prison-architect/'], ['Cat Mail Co.', '/game-localizations/cat-mail-co/header.jpg', '/games/cat-mail-co/'], ['One Million Coins', '/game-localizations/one-million-coins/card.jpg', '/games/one-million-coins/'], ['Unharvest', '/game-localizations/unharvest/card.svg', '/games/unharvest/'], ['Lost Bitcoin', '/game-localizations/lost-bitcoin/card.svg', '/games/lost-bitcoin/']];
+      ok(JSON.stringify(L.map(c => [c.name, c.img, c.links[0]])) === JSON.stringify(want.map(([n, i, p]) => [n, i, pre + p])) && L.every(c => c.links.length === 1 && c.nat[0] === 460 && c.nat[1] === 215 && c.alt.includes(c.name) && c.facts === 2), `${url}@${w}: seven games, their images (the official one; One Million Coins: a screenshot of its Arabic menu; Unharvest and Lost Bitcoin: a self-hosted SVG cover until official art is in the repo), one details button each ${JSON.stringify(L.map(c => [c.name, c.img, c.links, c.nat, c.facts]))}`);
       ok(L.every((c, i) => i === 0 || c.top >= L[i - 1].bottom), `${url}@${w}: one game per row, each under the one before`);
       ok(L.every(c => w < 900 ? c.imgAbove : c.imgBeside), `${url}@${w}: the image ${w < 900 ? 'above' : 'beside'} the text`);
       ok(want.every(([, i]) => exists(i) && fs.statSync(path.join(ROOT, i)).size < 80000), `${url}: the card images are in the repo and under 80 KB`);
