@@ -60,7 +60,7 @@ const WIDTHS = [1920, 1536, 1366, 1280, 1229, 1180, 1024, 820, 768, 414, 390, 36
 PAGES.push(['store-en', '/store/'], ['store-ar', '/ar/store/']); // draft Microsoft Store page (see section 9b)
 const PROJECT_SITES = ['/arabic-file-search/', '/Remember-Me/']; // other repos' GitHub Pages, served on fastkiwi.app
 let fails = 0, passes = 0;
-const ok = (c, msg) => { if (c) passes++; else { fails++; console.log('  FAIL', msg); } };
+const ok = (c, msg) => { if (c) passes++; else { fails++; console.log('  FAIL', msg); console.log(`::error::${String(msg).replace(/%/g, '%25').replace(/\r/g, '%0D').replace(/\n/g, '%0A')}`); } };
 const DIRECT = /^\/sarmadiq9090-coder\/[^/]+\/releases\/(latest\/)?download\//;
 
 // github.com: release assets answer like GitHub does (an attachment, so the browser downloads and stays on the page); anything else is blocked
