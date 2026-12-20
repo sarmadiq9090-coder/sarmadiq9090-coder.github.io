@@ -322,6 +322,8 @@ for (const w of WIDTHS) {
     /* the localized games: one game per row (owner 2026-12-08), each with its official Steam image (460x215, kept in the repo), its facts and one button to its page */
     for (const w of [1366, 390]) {
       await page.setViewportSize({ width: w, height: 900 }); await page.goto(BASE + url, { waitUntil: 'networkidle' });
+      await scrollThrough(page); // lazy card images below the fold load only once scrolled near
+      await page.waitForFunction(() => [...document.querySelectorAll('.gamelist .gcard img.gshot')].every(i => i.complete && i.naturalWidth > 0), null, { timeout: 5000 }).catch(() => {});
       const L = await page.evaluate(() => [...document.querySelectorAll('.gamelist .gcard')].map(c => { const i = c.querySelector('img.gshot'), r = c.getBoundingClientRect(), ir = i.getBoundingClientRect(), b = c.querySelector('.gbody').getBoundingClientRect();
         return { name: c.querySelector('h2').textContent, img: new URL(i.src).pathname, nat: [i.naturalWidth, i.naturalHeight], alt: i.alt, links: [...c.querySelectorAll('a')].map(a => new URL(a.href).pathname), facts: c.querySelectorAll('.gfacts li').length,
           top: r.top, bottom: r.bottom, left: r.left, right: r.right, imgAbove: ir.bottom <= b.top + 1, imgBeside: ir.bottom > b.top + 1 }; }));
