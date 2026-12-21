@@ -3,7 +3,7 @@
   "_about": "The one place the Arrabha pages read (tools/build-arrabha-pages.mjs writes arrabha/, ar/arrabha/ and the Arrabha blocks on windows/, phone/, downloads/ and releases/ from it). To publish a new version change the number here, then run: node tools/build-arrabha-pages.mjs. Download links are derived from the version: github.com/sarmadiq9090-coder/arrabha-releases/releases/download/v<version>/Arrabha-Setup-<version>.exe (and the same name + .sha256), phone: .../remote-v<version>/arrabha-remote-<version>.apk. SHA256_PENDING stands for a fingerprint that is not known yet; replace it with the 64 hex characters of the published file.",
   "desktop": {
     "version": "1.4.2",
-    "sha256": "SHA256_PENDING",
+    "sha256": "65d2712eb22b6bfd41c2edeab4c5a6424ff07b5d000eaf0c9973b31eeb9fbcbe",
     "size_en": "about 100 MB",
     "size_ar": "نحو 100 ميغابايت"
   },
