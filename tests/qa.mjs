@@ -28,6 +28,10 @@ PAGES.push(['omc-en', '/game-localizations/one-million-coins/'], ['omc-ar', '/ar
 PAGES.push(['translators-en', '/game-localizations/translators/'], ['translators-ar', '/ar/game-localizations/translators/']); // the localizations grouped by translator, written by tools/translators-page.mjs from data/arabic-games.json (2026-12-10)
 PAGES.push(['launcher-en', '/arrabha-library/'], ['launcher-ar', '/arrabha-library/ar/']); // Arrabha Library launcher landing page (page names must not contain "ar" in the en one: section 1 reads it as Arabic), direct download of the v1.3.0 installer with its SHA-256 (LIB_SHA), antivirus note (2026-12-09)
 PAGES.push(['translator-en', '/arrabha/'], ['translator-ar', '/ar/arrabha/']); // the Arrabha game translator download page, written by tools/build-arrabha-pages.mjs from data/arrabha.json (2026-12-13; names without "ar" in the en one, see above)
+/* every game other teams localized (tools/build-ready-pages.mjs; all pages are checked by tests/ready-pages.test.mjs): the index and three pages here */
+const READY = JSON.parse(fs.readFileSync(path.join(ROOT, 'data', 'ready-arabic.json'), 'utf8')), READY_URLS = new Set([...READY.sources.map(s => s.home), ...READY.games.flatMap(g => g.from.map(f => f.url))]);
+const READY_LONGEST = [...READY.games].sort((a, b) => b.name.length - a.name.length)[0], READY_MOST = [...READY.games].sort((a, b) => b.from.length - a.from.length)[0];
+PAGES.push(['ready-ar', '/ar/games/ready/'], ...[...new Set([READY.games[0], READY_LONGEST, READY_MOST])].map((g, i) => [`ready${i}-ar`, `/ar/games/ready/${g.id}/`]));
 PAGES.push(['game-requests-en', '/games/requests/'], ['game-requests-ar', '/ar/games/requests/']); // the requests form and list (section 15)
 PAGES.push(['game-rate-en', '/games/rate/'], ['game-rate-ar', '/ar/games/rate/']); // the rating page Arrabha Library opens (?id=&v=), noindex (section 15b)
 PAGES.push(['game-report-line-en', '/games/report-line/'], ['game-report-line-ar', '/ar/games/report-line/']); // «report a wrong line», opened by Arrabha Library (?id=&v=&l=&r=), noindex (section 15c)
@@ -99,8 +103,8 @@ const CTB_SHA = '5e75985e7166f1fb7ac0e4df4989e77a24520070efc92c8bae45358228c1163
 const PA_SHA = '26de85d206fbf1961ae1d095fd15970d5963557b400d791f99da59d6be009407'; // game-localizations/prison-architect/ mod zip
 const CM_SHA = 'b58c0052ff72761656ba1e8c31ef90c87579f9b9e9f3e24006c2922c6a71c59c'; // Cat Mail Co. zip (site repo release cat-mail-co-ar-1, 34808958 bytes)
 const OMC_SHA = '06c61a3246072e519b0b2245b132bb6b3e082563c00f1f96a6254f86d129f47f'; // One Million Coins zip (site repo release one-million-coins-ar-1, 1117144 bytes)
-const LIB_SHA = '6d8ae34a155a2e92201c185f35f27c6d31b72b91a46a6481f063a2d1e3e2b41f'; // Arrabha Library installer (ArrabhaLibrary-Setup-1.3.3.exe, release v1.3.3 of arrabha-library)
-const LIB_EXE = 'https://github.com/sarmadiq9090-coder/arrabha-library/releases/download/v1.3.3/ArrabhaLibrary-Setup-1.3.3.exe'; // the installer with that SHA-256: the games and Windows pages link it
+const LIB_SHA = '898f0a1f335412e66982de113b87e784f6a97b49d7d7bc6bfb2366100901cc96'; // Arrabha Library installer (ArrabhaLibrary-Setup-1.4.0.exe, release v1.4.0 of arrabha-library)
+const LIB_EXE = 'https://github.com/sarmadiq9090-coder/arrabha-library/releases/download/v1.4.0/ArrabhaLibrary-Setup-1.4.0.exe'; // the installer with that SHA-256: the games and Windows pages link it
 /* arrabha://game/<id> opens the Arrabha Library app on that game's details (it never installs anything by itself): the one non-web link scheme
    allowed, only in exactly that form, only for an id in data/arabic-games.json and only on that game's own page (en or ar) */
 const CATALOG = JSON.parse(fs.readFileSync(path.join(ROOT, 'data', 'arabic-games.json'), 'utf8')).games;
@@ -121,6 +125,7 @@ async function checkLinks(page, name, scope = 'body') {
       if (u.hash && u.pathname.endsWith('/releases/')) ok(['#instafind', '#remember-me', '#lemon', '#instawords'].includes(u.hash), `${name}: releases deep link ${u.hash}`);
     } else if (u.hostname === 'github.com') {
       github.push(l);
+      if (name.startsWith('ready') && READY_URLS.has(l.raw)) continue;
       const download = DIRECT.test(u.pathname);
       const rmFallback = l.dl === 'Remember-Me' && /\/releases\/latest$/.test(u.pathname); // intercepted by site.js -> on-site dialog
       ok(download || rmFallback || (l.gh && /GitHub/.test(l.text)), `${name}: github link not an explicit GitHub button: ${l.text} -> ${l.href}`);
@@ -136,6 +141,8 @@ async function checkLinks(page, name, scope = 'body') {
       ok(m && l.href === l.raw && CATALOG_IDS.has(m[1]) && (here === `/game-localizations/${m[1]}/` || here === `/ar/game-localizations/${m[1]}/`), `${name}: arrabha: link is arrabha://game/<a catalog id> on that game's own page: ${l.raw}`);
     } else if (u.protocol === 'mailto:') {
       ok(u.pathname === 'support@fastkiwi.app' && !u.search, `${name}: mailto only to support@fastkiwi.app: ${l.href}`);
+    } else if (name.startsWith('ready')) { // the page of the team that made a localization: the other exception, ar/games/ready/ only
+      ok(READY_URLS.has(l.raw), `${name}: a link to a localization's own maker: ${l.href}`);
     } else ok(false, `${name}: off-site link ${l.href}`);
   }
   return github;
@@ -160,7 +167,7 @@ for (const w of WIDTHS) {
       sw: document.documentElement.scrollWidth, cw: document.documentElement.clientWidth,
       wide: [...document.querySelectorAll('body *')].filter(e => { const r = e.getBoundingClientRect(); return r.width && (r.right > innerWidth + 1 || r.left < -1) && !e.closest('.stage, .rp-switch ul, .md-table, .table-wrap, pre, .sr-only, .skip, .strip'); }).slice(0, 3).map(e => e.tagName + '.' + e.className), /* .strip: the screenshot strip scrolls sideways on purpose */
       hiddenReveal: document.querySelectorAll('.reveal:not(.in)').length,
-      badImgs: [...document.images].filter(i => !i.complete || !i.naturalWidth).map(i => i.src),
+      badImgs: [...document.images].filter(i => (!i.complete || !i.naturalWidth) && !i.closest('[hidden]')).map(i => i.src),
       lang: document.documentElement.lang, dir: document.documentElement.dir,
       dl: [...document.querySelectorAll('a[data-dl]')].map(a => [a.dataset.dl, a.getAttribute('href')]),
       h1: document.querySelectorAll('h1').length, alts: [...document.images].filter(i => !i.hasAttribute('alt')).length,
