@@ -194,22 +194,24 @@ export function renderIndex(d) {
 export function sitemapBlock(d) {
   return [`  ${MARK.start}`, ...[{ p: BASE }, ...d.games.map(g => ({ p: pagePath(g.id), pic: g.pic }))].map(({ p, pic }) => `  <url><loc>${SITE}${p}</loc><lastmod>${d.updated}</lastmod>${pic ? `<image:image><image:loc>${SITE}${p}wide.webp</image:loc></image:image>` : ''}</url>`), `  ${MARK.end}`].join('\n');
 }
-function put(text, block, before) {
-  const i = text.indexOf(MARK.start), j = text.indexOf(MARK.end), at = k => text.lastIndexOf('\n', k) + 1;
-  if (i >= 0 && j > i) return text.slice(0, at(i)) + block + text.slice(j + MARK.end.length);
+function put(text, block, before, mark = MARK) {
+  const i = text.indexOf(mark.start), j = text.indexOf(mark.end), at = k => text.lastIndexOf('\n', k) + 1;
+  if (i >= 0 && j > i) return text.slice(0, at(i)) + block + text.slice(j + mark.end.length);
   const k = text.indexOf(before); if (k < 0) throw new Error(`"${before}" not found`);
   return text.slice(0, at(k)) + block + '\n' + text.slice(at(k));
 }
-/** The top of ar/games/ is the list itself, as in the design the owner approved (2027-01-02): its first games; ready-games.js
-    brings the others from ar/games/ready/ when somebody searches or asks for more. */
-const HUB_FIRST = 18;
-export const hubBlock = d => `    ${MARK.start}
+/** ar/games/ is the store itself (owner, 2027-01-02): the head with the search box, FastKiwi's own games (tools/build-game-pages.mjs),
+    then the first of every other game; ready-games.js brings the rest from ar/games/ready/ when somebody searches or asks for more. */
+const HUB_FIRST = 24, HEAD = { start: '<!-- tools/build-ready-pages.mjs: the head -->', end: '<!-- /the head -->' };
+export const hubHead = d => `    ${HEAD.start}
     <div class="rd-head"><div><h1>كل الألعاب المعرّبة</h1><p class="hand-line">${allGames(d).length} لعبة في مكان واحد</p></div>
       <div class="rd-find"><label for="rd-q">ابحث عن لعبتك بالإنجليزية</label><input type="text" id="rd-q" dir="ltr" autocomplete="off" spellcheck="false" placeholder="Game name"><p id="rd-n" role="status"></p></div></div>
+    ${HEAD.end}`;
+export const hubBlock = d => `    ${MARK.start}
     <section class="dt" id="ready" aria-labelledby="ready-h">
-      <h2 id="ready-h">تعريباتنا أولاً، ثم الأكثر تعريباً</h2>
-      <ul class="rd-grid" id="rd-list" data-all="ready/">${tiles(d, 'ready/').slice(0, HUB_FIRST).join('\n').replaceAll('"ready/../', '"')}</ul>
-      <p><a class="get" id="rd-more" href="ready/">اعرض المزيد</a></p>
+      <h2 id="ready-h">من فرق التعريب العربية</h2>
+      <ul class="rd-grid" id="rd-list" data-all="ready/">${tiles({ ...d, own: [] }, 'ready/').slice(0, HUB_FIRST).join('\n')}</ul>
+      <p class="rd-all"><a class="get" id="rd-more" href="ready/">اعرض المزيد</a></p>
     </section>
     ${MARK.end}`;
 
@@ -217,7 +219,7 @@ export function build(d) {
   const bad = problems(d); if (bad.length) throw new Error(bad.slice(0, 10).join('\n'));
   const rd = p => fs.readFileSync(path.join(ROOT, p), 'utf8').replace(/\r\n/g, '\n'), out = { 'ar/games/ready/index.html': renderIndex(d) };
   for (const g of d.games) out[pagePath(g.id).slice(1) + 'index.html'] = render(d, g);
-  out['ar/games/index.html'] = put(rd('ar/games/index.html'), hubBlock(d), '<section class="compare-wrap"');
+  out['ar/games/index.html'] = put(put(rd('ar/games/index.html'), hubBlock(d), '<section class="lib-cta"'), hubHead(d), '<!-- tools/build-game-pages.mjs', HEAD);
   out['sitemap.xml'] = put(rd('sitemap.xml').replace(/(xmlns:xhtml="[^"]+")>/, '$1 xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">'), sitemapBlock(d), '</urlset>');
   const dir = path.join(ROOT, 'ar', 'games', 'ready'), keep = new Set(d.games.map(g => g.id));
   const stale = fs.existsSync(dir) ? fs.readdirSync(dir, { withFileTypes: true }).filter(x => x.isDirectory() && !keep.has(x.name)).map(x => `ar/games/ready/${x.name}`) : [];

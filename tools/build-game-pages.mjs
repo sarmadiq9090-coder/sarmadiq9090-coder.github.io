@@ -244,16 +244,34 @@ ${list.length ? `<dialog class="lightbox" id="lightbox" aria-label="${t.lightbox
 `;
 }
 
+/** ar/games/: FastKiwi's own games as covers, the first shelf of the store page (owner, 2027-01-02). Sardoinky is older than the
+    catalog and keeps its own page. A game without a cover in img/games/ gets a drawn one. */
+function shelf(catalog) {
+  const all = [...entries(catalog).map(({ kind, g }) => ({ id: g.id, name: g.name_en, href: `${g.id}/`, small: kind === 'upcoming' ? 'قريباً' : LATIN.test(g.name_ar) ? 'جاهز للتنزيل' : esc(g.name_ar) })),
+    { id: 'sardoinky', name: 'Sardoinky', href: '../game-localizations/', small: 'جاهز للتنزيل' }];
+  const pic = (g, i) => fs.existsSync(path.join(ROOT, 'img', 'games', `${g.id}.webp`)) ? `<img src="../../img/games/${g.id}.webp" width="264" height="396" alt="" decoding="async">`
+    : `<span class="rd-nopic" style="background:${CHIP_BG[i % 4]}" aria-hidden="true"><svg focusable="false"><use href="#pad"/></svg></span>`;
+  return `    ${MARK.start}
+    <section class="rd-own" id="all-games" aria-labelledby="all-games-h">
+      <span class="tape lime"></span>
+      <h2 id="all-games-h">عرّبتها فاست كيوي</h2>
+      <ul class="rd-grid" id="rd-own">${all.map((g, i) => `<li><a href="${g.href}">${pic(g, i)}<bdi lang="en">${esc(g.name)}</bdi></a><small>${g.small}</small></li>`).join('\n')}</ul>
+    </section>
+    ${MARK.end}`;
+}
+
 /** The block listing every game page on games/ (lang en) or ar/games/ (lang ar). */
 export function hubBlock(catalog, lang) {
-  const ar = lang === 'ar', items = entries(catalog).map(({ kind, g }) => {
-    const soon = kind === 'upcoming' ? (ar ? ' <small>(قريباً)</small>' : ' <small>(coming soon)</small>') : '';
-    return `<li><a href="${g.id}/">${ar ? 'تعريب لعبة ' : ''}<bdi lang="en">${esc(g.name_en)}</bdi>${ar ? '' : ' in Arabic'}</a>${ar && !LATIN.test(g.name_ar) ? ` (<bdi>${esc(g.name_ar)}</bdi>)` : ''}${soon}</li>`;
+  const ar = lang === 'ar';
+  if (ar) return shelf(catalog);
+  const items = entries(catalog).map(({ kind, g }) => {
+    const soon = kind === 'upcoming' ? ' <small>(coming soon)</small>' : '';
+    return `<li><a href="${g.id}/"><bdi lang="en">${esc(g.name_en)}</bdi> in Arabic</a>${soon}</li>`;
   });
   if (!items.length) return `    ${MARK.start}\n    ${MARK.end}`;
   return `    ${MARK.start}
     <section class="dt" id="all-games" aria-labelledby="all-games-h">
-      <h2 id="all-games-h">${ar ? 'صفحة لكل تعريب' : 'A page for each localization'}</h2>
+      <h2 id="all-games-h">A page for each localization</h2>
       <ul class="ticks">${items.join('')}</ul>
     </section>
     ${MARK.end}`;
