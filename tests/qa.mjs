@@ -165,7 +165,7 @@ for (const w of WIDTHS) {
     await scrollThrough(page);
     const m = await page.evaluate(() => ({
       sw: document.documentElement.scrollWidth, cw: document.documentElement.clientWidth,
-      wide: [...document.querySelectorAll('body *')].filter(e => { const r = e.getBoundingClientRect(); return r.width && (r.right > innerWidth + 1 || r.left < -1) && !e.closest('.stage, .rp-switch ul, .md-table, .table-wrap, pre, .sr-only, .skip, .strip'); }).slice(0, 3).map(e => e.tagName + '.' + e.className), /* .strip: the screenshot strip scrolls sideways on purpose */
+      wide: [...document.querySelectorAll('body *')].filter(e => { const r = e.getBoundingClientRect(); return r.width && (r.right > innerWidth + 1 || r.left < -1) && !e.closest('.stage, .rp-switch ul, .md-table, .table-wrap, pre, .sr-only, .skip, .strip, .rd-own .rd-grid'); }).slice(0, 3).map(e => e.tagName + '.' + e.className), /* .strip (screenshots) and the shelf of our own games scroll sideways on purpose */
       hiddenReveal: document.querySelectorAll('.reveal:not(.in)').length,
       badImgs: [...document.images].filter(i => (!i.complete || !i.naturalWidth) && !i.closest('[hidden]')).map(i => i.src),
       lang: document.documentElement.lang, dir: document.documentElement.dir,
