@@ -55,16 +55,27 @@
 
   <main id="main">
     <a class="back" href="../../ar/">→ الرئيسية</a>
-    <!-- tools/build-ready-pages.mjs: written from data/ready-arabic.json -->
+    <!-- tools/build-ready-pages.mjs: the head -->
     <div class="rd-head"><div><h1>كل الألعاب المعرّبة</h1><p class="hand-line">1619 لعبة في مكان واحد</p></div>
       <div class="rd-find"><label for="rd-q">ابحث عن لعبتك بالإنجليزية</label><input type="text" id="rd-q" dir="ltr" autocomplete="off" spellcheck="false" placeholder="Game name"><p id="rd-n" role="status"></p></div></div>
+    <!-- /the head -->
+    <!-- tools/build-game-pages.mjs: written from data/arabic-games.json -->
+    <section class="rd-own" id="all-games" aria-labelledby="all-games-h">
+      <span class="tape lime"></span>
+      <h2 id="all-games-h">عرّبتها فاست كيوي</h2>
+      <ul class="rd-grid" id="rd-own"><li><a href="cat-mail-co/"><img src="../../img/games/cat-mail-co.webp" width="264" height="396" alt="" decoding="async"><bdi lang="en">Cat Mail Co.</bdi></a><small>شركة بريد القطط</small></li>
+<li><a href="click-the-button/"><img src="../../img/games/click-the-button.webp" width="264" height="396" alt="" decoding="async"><bdi lang="en">Click the Button</bdi></a><small>اضغط الزر</small></li>
+<li><a href="lost-bitcoin/"><img src="../../img/games/lost-bitcoin.webp" width="264" height="396" alt="" decoding="async"><bdi lang="en">Lost Bitcoin</bdi></a><small>البتكوين المفقود</small></li>
+<li><a href="one-million-coins/"><img src="../../img/games/one-million-coins.webp" width="264" height="396" alt="" decoding="async"><bdi lang="en">One Million Coins</bdi></a><small>مليون عملة</small></li>
+<li><a href="prison-architect/"><img src="../../img/games/prison-architect.webp" width="264" height="396" alt="" decoding="async"><bdi lang="en">Prison Architect</bdi></a><small>مهندس السجون</small></li>
+<li><a href="unharvest/"><img src="../../img/games/unharvest.webp" width="264" height="396" alt="" decoding="async"><bdi lang="en">Unharvest</bdi></a><small>أونهارفست - لا تحصد</small></li>
+<li><a href="../game-localizations/"><img src="../../img/games/sardoinky.webp" width="264" height="396" alt="" decoding="async"><bdi lang="en">Sardoinky</bdi></a><small>جاهز للتنزيل</small></li></ul>
+    </section>
+    <!-- /tools/build-game-pages.mjs -->
+    <!-- tools/build-ready-pages.mjs: written from data/ready-arabic.json -->
     <section class="dt" id="ready" aria-labelledby="ready-h">
-      <h2 id="ready-h">تعريباتنا أولاً، ثم الأكثر تعريباً</h2>
-      <ul class="rd-grid" id="rd-list" data-all="ready/"><li><a href="cat-mail-co/"><img src="../../img/games/cat-mail-co.webp" width="264" height="396" alt="" loading="lazy" decoding="async"><bdi lang="en">Cat Mail Co.</bdi></a><small>عرّبها فاست كيوي</small></li>
-<li><a href="click-the-button/"><img src="../../img/games/click-the-button.webp" width="264" height="396" alt="" loading="lazy" decoding="async"><bdi lang="en">Click the Button</bdi></a><small>عرّبها فاست كيوي</small></li>
-<li><a href="one-million-coins/"><img src="../../img/games/one-million-coins.webp" width="264" height="396" alt="" loading="lazy" decoding="async"><bdi lang="en">One Million Coins</bdi></a><small>عرّبها فاست كيوي</small></li>
-<li><a href="unharvest/"><img src="../../img/games/unharvest.webp" width="264" height="396" alt="" loading="lazy" decoding="async"><bdi lang="en">Unharvest</bdi></a><small>عرّبها فاست كيوي</small></li>
-<li><a href="ready/silent-hill-townfall/"><img src="ready/silent-hill-townfall/cover.webp" width="264" height="396" alt="" loading="lazy" decoding="async"><bdi lang="en">SILENT HILL: Townfall</bdi></a><small>10 مصادر</small></li>
+      <h2 id="ready-h">من فرق التعريب العربية</h2>
+      <ul class="rd-grid" id="rd-list" data-all="ready/"><li><a href="ready/silent-hill-townfall/"><img src="ready/silent-hill-townfall/cover.webp" width="264" height="396" alt="" loading="lazy" decoding="async"><bdi lang="en">SILENT HILL: Townfall</bdi></a><small>10 مصادر</small></li>
 <li><a href="ready/the-blood-of-dawnwalker/"><img src="ready/the-blood-of-dawnwalker/cover.webp" width="264" height="396" alt="" loading="lazy" decoding="async"><bdi lang="en">The Blood of Dawnwalker</bdi></a><small>8 مصادر</small></li>
 <li><a href="ready/control-resonant/"><img src="ready/control-resonant/cover.webp" width="264" height="396" alt="" loading="lazy" decoding="async"><bdi lang="en">CONTROL Resonant</bdi></a><small>7 مصادر</small></li>
 <li><a href="ready/silver-pines/"><img src="ready/silver-pines/cover.webp" width="264" height="396" alt="" loading="lazy" decoding="async"><bdi lang="en">Silver Pines</bdi></a><small>7 مصادر</small></li>
@@ -77,19 +88,24 @@
 <li><a href="ready/007-first-light/"><img src="ready/007-first-light/cover.webp" width="264" height="396" alt="" loading="lazy" decoding="async"><bdi lang="en">007 First Light</bdi></a><small>5 مصادر</small></li>
 <li><a href="ready/batman-arkham-knight/"><img src="ready/batman-arkham-knight/cover.webp" width="264" height="396" alt="" loading="lazy" decoding="async"><bdi lang="en">Batman: Arkham Knight</bdi></a><small>5 مصادر</small></li>
 <li><a href="ready/black-myth-wukong/"><img src="ready/black-myth-wukong/cover.webp" width="264" height="396" alt="" loading="lazy" decoding="async"><bdi lang="en">Black Myth: Wukong</bdi></a><small>5 مصادر</small></li>
-<li><a href="ready/castlevania-belmonts-curse/"><img src="ready/castlevania-belmonts-curse/cover.webp" width="264" height="396" alt="" loading="lazy" decoding="async"><bdi lang="en">Castlevania: Belmont's Curse</bdi></a><small>5 مصادر</small></li></ul>
-      <p><a class="get" id="rd-more" href="ready/">اعرض المزيد</a></p>
+<li><a href="ready/castlevania-belmonts-curse/"><img src="ready/castlevania-belmonts-curse/cover.webp" width="264" height="396" alt="" loading="lazy" decoding="async"><bdi lang="en">Castlevania: Belmont's Curse</bdi></a><small>5 مصادر</small></li>
+<li><a href="ready/dreadmoor/"><img src="ready/dreadmoor/cover.webp" width="264" height="396" alt="" loading="lazy" decoding="async"><bdi lang="en">DREADMOOR</bdi></a><small>5 مصادر</small></li>
+<li><a href="ready/final-fantasy-vii-rebirth/"><img src="ready/final-fantasy-vii-rebirth/cover.webp" width="264" height="396" alt="" loading="lazy" decoding="async"><bdi lang="en">FINAL FANTASY VII REBIRTH</bdi></a><small>5 مصادر</small></li>
+<li><a href="ready/mortal-shell-ii/"><img src="ready/mortal-shell-ii/cover.webp" width="264" height="396" alt="" loading="lazy" decoding="async"><bdi lang="en">Mortal Shell II</bdi></a><small>5 مصادر</small></li>
+<li><a href="ready/split-fiction/"><img src="ready/split-fiction/cover.webp" width="264" height="396" alt="" loading="lazy" decoding="async"><bdi lang="en">Split Fiction</bdi></a><small>5 مصادر</small></li>
+<li><a href="ready/stardew-valley/"><img src="ready/stardew-valley/cover.webp" width="264" height="396" alt="" loading="lazy" decoding="async"><bdi lang="en">Stardew Valley</bdi></a><small>5 مصادر</small></li>
+<li><a href="ready/the-elder-scrolls-v-skyrim-special-edition/"><img src="ready/the-elder-scrolls-v-skyrim-special-edition/cover.webp" width="264" height="396" alt="" loading="lazy" decoding="async"><bdi lang="en">The Elder Scrolls V: Skyrim Special Edition</bdi></a><small>5 مصادر</small></li>
+<li><a href="ready/the-evil-within-2/"><img src="ready/the-evil-within-2/cover.webp" width="264" height="396" alt="" loading="lazy" decoding="async"><bdi lang="en">The Evil Within 2</bdi></a><small>5 مصادر</small></li>
+<li><a href="ready/undertale/"><img src="ready/undertale/cover.webp" width="264" height="396" alt="" loading="lazy" decoding="async"><bdi lang="en">Undertale</bdi></a><small>5 مصادر</small></li>
+<li><a href="ready/valor-mortis/"><img src="ready/valor-mortis/cover.webp" width="264" height="396" alt="" loading="lazy" decoding="async"><bdi lang="en">Valor Mortis</bdi></a><small>5 مصادر</small></li>
+<li><a href="ready/well-dweller/"><img src="ready/well-dweller/cover.webp" width="264" height="396" alt="" loading="lazy" decoding="async"><bdi lang="en">Well Dweller</bdi></a><small>5 مصادر</small></li></ul>
+      <p class="rd-all"><a class="get" id="rd-more" href="ready/">اعرض المزيد</a></p>
     </section>
     <!-- /tools/build-ready-pages.mjs -->
-    <section class="compare-wrap" aria-label="مثال: قائمة قبل التعريب وبعده">
-      <div class="compare" id="compare" style="--pos:22%">
-        <div class="cmp en" aria-hidden="true"><div class="menu" lang="en"><b>MAIN MENU</b><span>New Game</span><span>Continue</span><span>Options</span><span>Quit</span></div></div>
-        <div class="cmp ar" aria-hidden="true"><div class="menu" lang="ar"><b>القائمة الرئيسية</b><span>لعبة جديدة</span><span>متابعة</span><span>الإعدادات</span><span>خروج</span></div></div>
-        <span class="handle" aria-hidden="true"></span>
-        <input type="range" id="cmp-range" min="0" max="100" value="22" aria-label="اسحب لترى القائمة قبل التعريب وبعده">
-        <span class="ex cmp-ex">مثال</span>
-      </div>
-      <p class="hand-note">← اسحب الخط لترى القائمة قبل التعريب وبعده</p>
+    <section class="soon" id="soon" aria-labelledby="soon-h" data-src="../../data/arabic-games.json" hidden>
+      <h2 id="soon-h">قريباً</h2>
+      <p>تعريبات نعمل عليها الآن، ولا شيء للتنزيل بعد: في <a href="#library">مكتبة عرّبها</a> اضغط «أخبرني حين تجهز» فتخبرك المكتبة حين يصدر التعريب.</p>
+      <ul class="soon-list" id="soon-list"></ul>
     </section>
     <section class="lib-cta" id="library" aria-labelledby="library-h">
       <span class="tape lime"></span>
@@ -99,109 +115,6 @@
         <ul class="ticks"><li>تثبيت وإزالة بنقرة، مع نسخة احتياطية قبل كل تغيير</li><li>يخبرك حين يصدر تعريب جديد أو تحديث للعبتك</li><li>مجاني، بلا إعلانات ولا حساب</li></ul>
       </div>
       <div class="lib-actions"><a class="get dark" href="https://github.com/sarmadiq9090-coder/arrabha-library/releases/download/v1.4.0/ArrabhaLibrary-Setup-1.4.0.exe" download>نزّل مكتبة عرّبها لـ Windows</a><a class="more" href="../../arrabha-library/ar/">التفاصيل والأمان ←</a></div>
-    </section>
-    <section class="dt">
-      <h2>ماذا يشمل التعريب؟</h2>
-    <ul class="facts" aria-label="ماذا يشمل التعريب"><li class="fact cut">ترجمة القوائم والحوارات</li><li class="fact cut" style="background:var(--sun)">خط عربي متصل الحروف</li><li class="fact cut" style="background:var(--aqua)">الكتابة من اليمين</li><li class="fact cut" style="background:var(--pink)">تثبيت وإزالة بسهولة</li></ul>
-    </section>
-    <section class="gamelist" aria-label="الألعاب المعرّبة">
-      <article class="gcard" style="--r:-0.6deg">
-        <span class="tape lime"></span>
-        <img class="gshot" src="../../game-localizations/sardoinky-header.jpg" width="460" height="215" loading="lazy" alt="صورة Sardoinky الرسمية">
-        <div class="gbody">
-          <span class="st done">مكتمل</span>
-          <h2 lang="en">Sardoinky</h2>
-          <p class="hand">افتح العلب وبِع السردين، بالعربي</p>
-          <ul class="gfacts"><li>الإصدار 1.0.7 · بنية Steam رقم 26836748</li><li>1346 نصاً معرّباً</li></ul>
-          <div class="actions"><a class="get dark" href="../../ar/game-localizations/">التفاصيل والتنزيل<span class="sr-only"> Sardoinky</span></a></div>
-        </div>
-      </article>
-      <article class="gcard" style="--r:0.5deg">
-        <span class="tape pink"></span>
-        <img class="gshot" src="../../game-localizations/click-the-button/header.jpg" width="460" height="215" loading="lazy" alt="صورة Click the Button الرسمية">
-        <div class="gbody">
-          <span class="st done">مكتمل</span>
-          <h2 lang="en">Click the Button</h2>
-          <p class="hand">اضغط واجمع ورقِّ، بالعربي</p>
-          <ul class="gfacts"><li>الإصدار 1.2 · بنية Steam رقم 24996315</li><li>548 نصاً معرّباً</li></ul>
-          <div class="actions"><a class="get dark" href="click-the-button/">التفاصيل والتنزيل<span class="sr-only"> Click the Button</span></a></div>
-        </div>
-      </article>
-      <article class="gcard" style="--r:-0.4deg">
-        <span class="tape blue"></span>
-        <img class="gshot" src="../../game-localizations/prison-architect/header.jpg" width="460" height="215" loading="lazy" alt="صورة Prison Architect الرسمية">
-        <div class="gbody">
-          <span class="st done">مكتمل</span>
-          <h2 lang="en">Prison Architect</h2>
-          <p class="hand">ابنِ سجناً وأدِره، بالعربي</p>
-          <ul class="gfacts"><li>الإصدار 1.02 · بنية Steam رقم 10630057</li><li>7440 نصاً معرّباً</li></ul>
-          <div class="actions"><a class="get dark" href="prison-architect/">التفاصيل والتنزيل<span class="sr-only"> Prison Architect</span></a></div>
-        </div>
-      </article>
-      <article class="gcard" style="--r:0.5deg">
-        <span class="tape pink"></span>
-        <img class="gshot" src="../../game-localizations/cat-mail-co/header.jpg" width="460" height="215" loading="lazy" alt="صورة Cat Mail Co. الرسمية">
-        <div class="gbody">
-          <span class="st done">مكتمل</span>
-          <h2 lang="en"><bdi>Cat Mail Co.</bdi></h2>
-          <p class="hand">أدِر مكتب بريد القطط، بالعربي</p>
-          <ul class="gfacts"><li>الإصدار 1.01.03 · بنية Steam رقم 26537018</li><li>1010 سطراً معرّباً</li></ul>
-          <div class="actions"><a class="get dark" href="cat-mail-co/">التفاصيل والتنزيل<span class="sr-only"> Cat Mail Co.</span></a></div>
-        </div>
-      </article>
-      <article class="gcard" style="--r:-0.5deg">
-        <span class="tape lime"></span>
-        <img class="gshot" src="../../game-localizations/one-million-coins/card.jpg" width="460" height="215" loading="lazy" alt="لعبة One Million Coins بالعربية: القائمة الرئيسية أمام كومة من العملات الذهبية">
-        <div class="gbody">
-          <span class="st">فُحص آلياً</span>
-          <h2 lang="en"><bdi>One Million Coins</bdi></h2>
-          <p class="hand">القوائم والتلميحات والمهارات، بالعربي</p>
-          <ul class="gfacts"><li>التعريب 1 · بنية Steam رقم 26508511</li><li>نحو 1900 سطر معرّب</li></ul>
-          <div class="actions"><a class="get dark" href="one-million-coins/">التفاصيل والتنزيل<span class="sr-only"> One Million Coins</span></a></div>
-        </div>
-      </article>
-      <article class="gcard" style="--r:0.5deg">
-        <span class="tape blue"></span>
-        <img class="gshot" src="../../game-localizations/unharvest/card.svg" width="460" height="215" loading="lazy" alt="غلاف تعريب Unharvest: لا تحصد">
-        <div class="gbody">
-          <span class="st">فُحص آلياً</span>
-          <h2 lang="en"><bdi>Unharvest</bdi></h2>
-          <p class="hand">ازرع الذبول وانشر الوباء، بالعربي</p>
-          <ul class="gfacts"><li>التعريب 1 · بنية Steam رقم 27389870</li><li>روجع كل سطر؛ 0 أخطاء جسيمة</li></ul>
-          <div class="actions"><a class="get dark" href="unharvest/">التفاصيل والتنزيل<span class="sr-only"> Unharvest</span></a></div>
-        </div>
-      </article>
-      <article class="gcard" style="--r:-0.5deg">
-        <span class="tape pink"></span>
-        <img class="gshot" src="../../game-localizations/lost-bitcoin/card.svg" width="460" height="215" loading="lazy" alt="غلاف تعريب Lost Bitcoin: البتكوين المفقود">
-        <div class="gbody">
-          <span class="st">فُحص آلياً</span>
-          <h2 lang="en"><bdi>Lost Bitcoin</bdi></h2>
-          <p class="hand">احفر في الخردة وابحث عن محفظتك، بالعربي</p>
-          <ul class="gfacts"><li>التعريب 1 · بنية Steam رقم 27359882</li><li>روجع كل سطر؛ 0 أخطاء جسيمة</li></ul>
-          <div class="actions"><a class="get dark" href="lost-bitcoin/">التفاصيل والتنزيل<span class="sr-only"> Lost Bitcoin</span></a></div>
-        </div>
-      </article>
-      <a class="gnext" href="requests/" style="--r:0.6deg"><span class="q" aria-hidden="true">؟</span><b>اللعبة التالية</b><small>اقترح علينا لعبة تحب أن تلعبها بالعربي</small></a>
-    </section>
-    <section class="soon" id="soon" aria-labelledby="soon-h" data-src="../../data/arabic-games.json" hidden>
-      <h2 id="soon-h">قريباً</h2>
-      <p>تعريبات نعمل عليها الآن، ولا شيء للتنزيل بعد: في <a href="#library">مكتبة عرّبها</a> اضغط «أخبرني حين تجهز» فتخبرك المكتبة حين يصدر التعريب.</p>
-      <ul class="soon-list" id="soon-list"></ul>
-    </section>
-    <!-- tools/build-game-pages.mjs: written from data/arabic-games.json -->
-    <section class="dt" id="all-games" aria-labelledby="all-games-h">
-      <h2 id="all-games-h">صفحة لكل تعريب</h2>
-      <ul class="ticks"><li><a href="cat-mail-co/">تعريب لعبة <bdi lang="en">Cat Mail Co.</bdi></a> (<bdi>شركة بريد القطط</bdi>)</li><li><a href="click-the-button/">تعريب لعبة <bdi lang="en">Click the Button</bdi></a> (<bdi>اضغط الزر</bdi>)</li><li><a href="lost-bitcoin/">تعريب لعبة <bdi lang="en">Lost Bitcoin</bdi></a> (<bdi>البتكوين المفقود</bdi>)</li><li><a href="one-million-coins/">تعريب لعبة <bdi lang="en">One Million Coins</bdi></a> (<bdi>مليون عملة</bdi>)</li><li><a href="prison-architect/">تعريب لعبة <bdi lang="en">Prison Architect</bdi></a> (<bdi>مهندس السجون</bdi>)</li><li><a href="unharvest/">تعريب لعبة <bdi lang="en">Unharvest</bdi></a> (<bdi>أونهارفست - لا تحصد</bdi>)</li></ul>
-    </section>
-    <!-- /tools/build-game-pages.mjs -->
-    <section class="howto">
-      <h2>كيف تلعب بالعربي؟</h2>
-      <ol>
-        <li><b>نزّل ملف التعريب</b><span>من صفحة اللعبة هنا، أو دع <a href="#library">مكتبة عرّبها</a> تثبّته لك بنقرة.</span></li>
-        <li><b>ثبّته</b><span>اتبع الخطوات القصيرة في صفحة اللعبة: أغلب الألعاب ملف واحد بجانب اللعبة، وبعضها مجلد تفعّله من قائمة التعديلات في اللعبة.</span></li>
-        <li><b>العب</b><span>شغّل اللعبة من Steam، وصفحة اللعبة تقول لك هل تختار العربية من إعداداتها.</span></li>
-      </ol>
     </section>
     <section class="request">
       <span class="tape lime"></span>

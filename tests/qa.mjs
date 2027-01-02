@@ -165,7 +165,7 @@ for (const w of WIDTHS) {
     await scrollThrough(page);
     const m = await page.evaluate(() => ({
       sw: document.documentElement.scrollWidth, cw: document.documentElement.clientWidth,
-      wide: [...document.querySelectorAll('body *')].filter(e => { const r = e.getBoundingClientRect(); return r.width && (r.right > innerWidth + 1 || r.left < -1) && !e.closest('.stage, .rp-switch ul, .md-table, .table-wrap, pre, .sr-only, .skip, .strip'); }).slice(0, 3).map(e => e.tagName + '.' + e.className), /* .strip: the screenshot strip scrolls sideways on purpose */
+      wide: [...document.querySelectorAll('body *')].filter(e => { const r = e.getBoundingClientRect(); return r.width && (r.right > innerWidth + 1 || r.left < -1) && !e.closest('.stage, .rp-switch ul, .md-table, .table-wrap, pre, .sr-only, .skip, .strip, .rd-own .rd-grid'); }).slice(0, 3).map(e => e.tagName + '.' + e.className), /* .strip (screenshots) and the shelf of our own games scroll sideways on purpose */
       hiddenReveal: document.querySelectorAll('.reveal:not(.in)').length,
       badImgs: [...document.images].filter(i => (!i.complete || !i.naturalWidth) && !i.closest('[hidden]')).map(i => i.src),
       lang: document.documentElement.lang, dir: document.documentElement.dir,
@@ -317,7 +317,7 @@ for (const w of WIDTHS) {
     ok(await page.evaluate(() => !document.getElementById('lightbox').open && document.activeElement.classList.contains('shot')), `lightbox ${url}: Esc closes it and focus returns`);
   }
   /* games: the before/after example slider works with the keyboard; the game page keeps its real facts */
-  for (const url of ['/games/', '/ar/games/']) {
+  for (const url of ['/games/']) {
     await page.goto(BASE + url, { waitUntil: 'networkidle' });
     await page.focus('#cmp-range'); await page.keyboard.press('ArrowRight'); await page.keyboard.press('ArrowRight');
     const g = await page.evaluate(() => ({ pos: document.getElementById('compare').style.getPropertyValue('--pos'), ex: document.querySelector('.cmp-ex').textContent, next: !!document.querySelector('.gamelist .gnext') }));
@@ -345,6 +345,24 @@ for (const w of WIDTHS) {
     /* «قريباً» / Coming soon: hidden while data/arabic-games.json has no upcoming item (the shipped catalog) */
     ok(await page.evaluate((n) => { const s = document.getElementById('soon'); return !!s && s.previousElementSibling?.classList.contains('gamelist') && s.hidden === (n === 0) && document.querySelectorAll('#soon-list li').length === n; }, UPCOMING), `${url}: «قريباً» hidden while the list is empty (shown with the catalog's ${UPCOMING} upcoming), placed after the games`);
   }
+  /* ar/games/ is the store page (owner, 2027-01-02): our own games first, then every other one; the old cards, example and steps are gone */
+  for (const w of [1366, 390]) {
+    await page.setViewportSize({ width: w, height: 900 }); await page.goto(BASE + '/ar/games/', { waitUntil: 'networkidle' });
+    const look = () => page.evaluate(() => { const on = s => [...document.querySelectorAll(s)].filter(x => x.offsetParent); return { own: on('#rd-own > li').length, list: on('#rd-list > li').length, more: on('#rd-more').length, text: document.getElementById('rd-n').textContent, wide: document.documentElement.scrollWidth - innerWidth }; });
+    const A = await page.evaluate(() => ({ own: [...document.querySelectorAll('#rd-own a')].map(a => new URL(a.href).pathname), old: document.querySelectorAll('.gamelist, .gcard, .compare-wrap, .howto, .facts').length,
+      order: [...document.querySelectorAll('main > section')].map(x => x.id || x.className), dl: [...document.querySelectorAll('#library a[download]')].map(a => a.href), lib: !!document.querySelector('#library a[href$="arrabha-library/ar/"]') }));
+    ok(CATALOG.every(g => A.own.includes(`/ar/games/${g.id}/`)) && A.own.includes('/ar/game-localizations/') && A.old === 0, `/ar/games/@${w}: our games as covers, nothing of the old page ${JSON.stringify(A)}`);
+    ok(JSON.stringify(A.order) === '["all-games","ready","soon","library","request"]' && A.dl.length === 1 && A.dl[0] === LIB_EXE && A.lib, `/ar/games/@${w}: the order of the page and the library's download ${JSON.stringify(A)}`);
+    ok(await page.evaluate((n) => { const s = document.getElementById('soon'); return s.hidden === (n === 0) && document.querySelectorAll('#soon-list li').length === n; }, UPCOMING), `/ar/games/@${w}: «قريباً» hidden while the list is empty`);
+    const L0 = await look(); ok(L0.own === A.own.length && L0.list === 24 && L0.more === 1 && L0.wide <= 0, `/ar/games/@${w}: 24 games, then «اعرض المزيد» ${JSON.stringify(L0)}`);
+    await page.fill('#rd-q', 'cat mail'); await page.waitForTimeout(700);
+    const L1 = await look(); ok(L1.own === 1 && L1.list === 0 && /1$/.test(L1.text), `/ar/games/@${w}: the search finds our own game once ${JSON.stringify(L1)}`);
+    await page.fill('#rd-q', 'witcher'); await page.waitForTimeout(400);
+    const L2 = await look(); ok(L2.own === 0 && L2.list > 1 && L2.more === 0 && L2.wide <= 0, `/ar/games/@${w}: the search reaches games not on the page yet ${JSON.stringify(L2)}`);
+    await page.fill('#rd-q', ''); await page.waitForTimeout(200); await page.click('#rd-more'); await page.waitForTimeout(400);
+    const L3 = await look(); ok(L3.own === A.own.length && L3.list === 84 && L3.wide <= 0, `/ar/games/@${w}: «اعرض المزيد» adds sixty ${JSON.stringify(L3)}`);
+  }
+  await page.setViewportSize({ width: 1366, height: 900 });
   for (const [url, want] of [['/game-localizations/', ['1.0.7', '26836748', 'Windows 11 25H2', '1703', '1346', 'Verify integrity of game files', 'Browse local files', 'sardoinky.exe', 'unofficial']], ['/ar/game-localizations/', ['1.0.7', '26836748', 'Windows 11 25H2', '1703', '1346', 'التحقق من سلامة ملفات اللعبة', 'استعراض الملفات المحلية', 'sardoinky.exe', 'غير رسمي', 'نزّل ملف التعريب']]]) {
     await page.goto(BASE + url, { waitUntil: 'networkidle' });
     const G = await page.evaluate(() => ({ exe: [...document.querySelectorAll('a[href$=".exe"]')].map(a => new URL(a.href).pathname), text: document.body.innerText }));
@@ -1432,7 +1450,7 @@ for (const lang of ['en', 'ar']) for (const f of [`img/instafind-${lang}.webp`, 
   for (const [url, to] of [['/games/', '/games/requests/'], ['/ar/games/', '/ar/games/requests/']]) {
     const ctx = await browser.newContext(); await offline(ctx); const page = await ctx.newPage();
     await page.goto(BASE + url, { waitUntil: 'load' });
-    const h = await page.evaluate(() => ({ next: new URL(document.querySelector('.gnext').href).pathname, req: new URL(document.querySelector('.request a.get').href).pathname, mail: document.querySelectorAll('a[href^="mailto:"]').length }));
+    const h = await page.evaluate(() => ({ next: new URL(document.querySelector('.gnext, .request a.get').href).pathname, req: new URL(document.querySelector('.request a.get').href).pathname, mail: document.querySelectorAll('a[href^="mailto:"]').length }));
     ok(h.next === to && h.req === to && h.mail === 0, `${url}: "next game" card and suggest button open ${to}, no mailto (${JSON.stringify(h)})`);
     await ctx.close();
   }

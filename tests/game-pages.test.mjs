@@ -84,7 +84,7 @@ test('games/ and ar/games/ link every game page; sitemap.xml lists each with its
 
 test('every published game has a card on both hubs, not only a list entry (the cards are hand-written)', () => {
   for (const g of catalog.games.filter(g => !RESERVED.has(g.id))) for (const hub of ['games/index.html', 'ar/games/index.html']) {
-    const cards = rd(hub).split('<article class="gcard"').slice(1);
+    const cards = rd(hub).split(hub.startsWith('ar/') ? /<li>(?=<a )/ : '<article class="gcard"').slice(1); // ar/games/ shows covers (2027-01-02)
     assert.ok(cards.some(c => c.includes(`href="${g.id}/"`) && c.includes(g.name_en)), `${hub}: a gcard for ${g.id} linking ${g.id}/`);
   }
 });
