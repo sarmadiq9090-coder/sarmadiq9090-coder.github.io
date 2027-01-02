@@ -2,15 +2,15 @@
   "schema": 1,
   "_about": "The one place the Arrabha pages read (tools/build-arrabha-pages.mjs writes arrabha/, ar/arrabha/ and the Arrabha blocks on windows/, phone/, downloads/ and releases/ from it). To publish a new version change the number here, then run: node tools/build-arrabha-pages.mjs. Download links are derived from the version: github.com/sarmadiq9090-coder/arrabha-releases/releases/download/v<version>/Arrabha-Setup-<version>.exe (and the same name + .sha256), phone: .../remote-v<version>/arrabha-remote-<version>.apk. SHA256_PENDING stands for a fingerprint that is not known yet; replace it with the 64 hex characters of the published file.",
   "desktop": {
-    "version": "1.5.1",
-    "sha256": "24ca28292b49c00cae467cd8b5a20e94ece71a885c44ae0d7393b135efbb73bb",
+    "version": "1.5.2",
+    "sha256": "752fe044131ca3f0eb5fc40d86e7958d612b8af77ec620f6162c2100080d8e03",
     "size_en": "about 115 MB",
     "size_ar": "نحو 115 ميغابايت"
   },
   "phone": {
-    "version": "1.4.1",
-    "sha256": "1fd7d0d94fc8f6beb1464512585986722caecfec30fe1bd8d147ece033f6afd1",
-    "size": 1366508,
+    "version": "1.5.0",
+    "sha256": "f1f6c2e18d16b50c8c07482075d2b2b410a58ab86534bd7e4105d0d17621d89c",
+    "size": 1367092,
     "size_en": "about 1.3 MB",
     "size_ar": "نحو 1.3 ميغابايت"
   }
