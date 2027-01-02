@@ -869,7 +869,7 @@ for (const lang of ['en', 'ar']) for (const f of [`img/instafind-${lang}.webp`, 
     ok(P.canonical === 'https://fastkiwi.app' + url, `${tag}: canonical ${P.canonical}`);
     ok(JSON.stringify(P.hreflang) === JSON.stringify(['ar https://fastkiwi.app/ar/privacy/', 'en https://fastkiwi.app/privacy/', 'x-default https://fastkiwi.app/privacy/']), `${tag}: hreflang ${P.hreflang}`);
     ok(P.lang.length === 1 && P.lang.every(x => x === other), `${tag}: language switches go to ${other} (${P.lang})`);
-    ok(P.date === '2026-12-13', `${tag}: effective date ${P.date}`);
+    ok(P.date === '2027-01-02', `${tag}: effective date ${P.date}`);
     ok(/Google Form|نموذج Google/.test(P.sectionText.site) && /data\/line-suggestions\.json/.test(P.sectionText.site) && (lang === 'en' ? /suggested correction/.test(P.sectionText.site) : /تصحيح السطر المقترح/.test(P.sectionText.site)), `${tag}: the site section covers the game forms and the public suggested corrections`);
     ok(JSON.stringify(P.sections) === JSON.stringify(APPS), `${tag}: one section per app and the site (${P.sections})`);
     ok(P.rows.length === 8 && P.rows.every((r, i) => r.to === '#' + APPS[i] && r.cells === 2), `${tag}: summary table, a row per app linking to its section ${JSON.stringify(P.rows)}`);
@@ -902,7 +902,7 @@ for (const lang of ['en', 'ar']) for (const f of [`img/instafind-${lang}.webp`, 
   const sm = fs.readFileSync(path.join(ROOT, 'sitemap.xml'), 'utf8');
   for (const u of ['https://fastkiwi.app/privacy/', 'https://fastkiwi.app/ar/privacy/']) {
     const entry = sm.split('<url>').find(e => e.includes(`<loc>${u}</loc>`)) || '';
-    ok(/<lastmod>2026-12-13<\/lastmod>/.test(entry) && entry.includes('hreflang="en" href="https://fastkiwi.app/privacy/"') && entry.includes('hreflang="ar" href="https://fastkiwi.app/ar/privacy/"'), `sitemap: ${u} with lastmod and hreflang`);
+    ok(/<lastmod>2027-01-02<\/lastmod>/.test(entry) && entry.includes('hreflang="en" href="https://fastkiwi.app/privacy/"') && entry.includes('hreflang="ar" href="https://fastkiwi.app/ar/privacy/"'), `sitemap: ${u} with lastmod and hreflang`);
   }
 }
 
