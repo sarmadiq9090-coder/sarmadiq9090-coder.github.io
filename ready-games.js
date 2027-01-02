@@ -1,21 +1,39 @@
-/* ar/games/ready/: the search box, and the first games only until «اعرض المزيد». Without it the whole list is there. */
+/* ar/games/ready/: the search box, and the first games only until «اعرض المزيد». Without it the whole list is there.
+   ar/games/ holds only the first games (data-all names the page with every one): the others are brought at the first search or «اعرض المزيد». */
 (function () {
   'use strict';
-  var STEP = 60, max = STEP, q = document.getElementById('rd-q'), n = document.getElementById('rd-n'), more = document.getElementById('rd-more');
-  var all = [].slice.call(document.querySelectorAll('#rd-list li'));
-  if (!q || !n || !more) return;
+  var list = document.getElementById('rd-list'), rest = list && list.getAttribute('data-all');
+  var STEP = 60, max = rest ? list.children.length : STEP, first0 = max, q = document.getElementById('rd-q'), n = document.getElementById('rd-n'), more = document.getElementById('rd-more');
+  if (!list || !q || !n || !more) return;
+  var all = [].slice.call(list.children), names, getting;
   var key = function (s) { return s.toLowerCase().replace(/[^a-z0-9\u0600-\u06ff]+/g, ''); };
-  var names = all.map(function (li) { return key(li.querySelector('a').textContent); });
+  function read() { names = all.map(function (li) { return key(li.querySelector('a').textContent); }); }
+  /* every game, then the work: from the full page, once; if it cannot be read, the visitor goes there */
+  function whole(then) {
+    if (!rest) return then();
+    var base = new URL(rest, location.href);
+    getting = getting || fetch(base.href).then(function (r) { if (!r.ok) throw 0; return r.text(); }).then(function (t) {
+      var d = new DOMParser().parseFromString(t, 'text/html');
+      [].slice.call(d.querySelectorAll('#rd-list li'), all.length).forEach(function (li) {
+        li = document.importNode(li, true);
+        [['a', 'href'], ['img', 'src']].forEach(function (x) { var e = li.querySelector(x[0]); if (e) e.setAttribute(x[1], new URL(e.getAttribute(x[1]), base).pathname); });
+        li.hidden = true; list.appendChild(li); all.push(li);
+      });
+      rest = ''; read();
+    });
+    getting.then(then, function () { getting = null; if (then === show) show(); else location.href = base.href; });
+  }
   function show() {
     var k = key(q.value), c = 0;
     all.forEach(function (li, i) { var on = !k || names[i].indexOf(k) >= 0; if (on) c++; li.hidden = !on || c > max; });
-    more.hidden = c <= max;
+    more.hidden = c <= max && (!rest || !!k);
     n.textContent = k ? (c ? 'وجدنا ' + c : 'لا نتيجة. جرّب جزءاً من الاسم.') : '';
   }
-  q.addEventListener('input', function () { max = STEP; show(); });
-  more.addEventListener('click', function () {
+  q.addEventListener('input', function () { max = q.value ? STEP : first0; whole(show); });
+  more.addEventListener('click', function (e) { e.preventDefault(); whole(wider); });
+  function wider() {
     var first = all.filter(function (li) { return !li.hidden; }).length; max += STEP; show();
     var next = all.filter(function (li) { return !li.hidden; })[first]; if (next) next.querySelector('a').focus();
-  });
-  show();
+  }
+  read(); show();
 })();
