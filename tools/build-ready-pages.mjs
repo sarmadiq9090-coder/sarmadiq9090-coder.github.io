@@ -170,6 +170,11 @@ export function render(d, g) {
   return shell({ title, desc, self: pagePath(g.id), up, lds, body, image: g.pic && `${pagePath(g.id)}wide.webp` });
 }
 
+/** Every game's tile, ours first, then the ones with most localizations. */
+function tiles(d, base = '') {
+  const src = new Map(d.sources.map(s => [s.id, s]));
+  return allGames(d).sort((a, b) => !!b.own - !!a.own || b.from.length - a.from.length || !!b.pic - !!a.pic || byName(a, b)).map(g => tile(g, base, `<small>${g.own ? 'عرّبها فاست كيوي' : g.from.length + !!ownOf(d, g) === 1 ? esc(src.get(g.from[0].s).name) : (n => n === 2 ? 'مصدران' : n > 10 ? `${n} مصدراً` : `${n} مصادر`)(g.from.length + !!ownOf(d, g))}</small>`));
+}
 export function renderIndex(d) {
   const src = new Map(d.sources.map(s => [s.id, s])), up = '../../../', count = allGames(d).length;
   const body = `    <a class="back" href="../">→ تعريب الألعاب</a>
@@ -177,7 +182,7 @@ export function renderIndex(d) {
       <div class="rd-find"><label for="rd-q">ابحث عن لعبتك بالإنجليزية</label><input type="text" id="rd-q" dir="ltr" autocomplete="off" spellcheck="false" placeholder="Game name"><p id="rd-n" role="status"></p></div></div>
     <section class="dt" id="list">
       <h2>تعريباتنا أولاً، ثم الأكثر تعريباً</h2>
-      <ul class="rd-grid" id="rd-list">${allGames(d).sort((a, b) => !!b.own - !!a.own || b.from.length - a.from.length || !!b.pic - !!a.pic || byName(a, b)).map(g => tile(g, '', `<small>${g.own ? 'عرّبها فاست كيوي' : g.from.length + !!ownOf(d, g) === 1 ? esc(src.get(g.from[0].s).name) : (n => n === 2 ? 'مصدران' : n > 10 ? `${n} مصدراً` : `${n} مصادر`)(g.from.length + !!ownOf(d, g))}</small>`)).join('\n')}</ul>
+      <ul class="rd-grid" id="rd-list">${tiles(d).join('\n')}</ul>
       <p><button type="button" class="get" id="rd-more" hidden>اعرض المزيد</button></p>
       <p>لم تجدها؟ <a href="../requests/">اطلب تعريبها</a>، أو عرّبها بنفسك ببرنامج <a href="${up}ar/arrabha/">عرّبها</a> المجاني.</p>
     </section>
@@ -195,11 +200,16 @@ function put(text, block, before) {
   const k = text.indexOf(before); if (k < 0) throw new Error(`"${before}" not found`);
   return text.slice(0, at(k)) + block + '\n' + text.slice(at(k));
 }
+/** The top of ar/games/ is the list itself, as in the design the owner approved (2027-01-02): its first games; ready-games.js
+    brings the others from ar/games/ready/ when somebody searches or asks for more. */
+const HUB_FIRST = 18;
 export const hubBlock = d => `    ${MARK.start}
+    <div class="rd-head"><div><h1>كل الألعاب المعرّبة</h1><p class="hand-line">${allGames(d).length} لعبة في مكان واحد</p></div>
+      <div class="rd-find"><label for="rd-q">ابحث عن لعبتك بالإنجليزية</label><input type="text" id="rd-q" dir="ltr" autocomplete="off" spellcheck="false" placeholder="Game name"><p id="rd-n" role="status"></p></div></div>
     <section class="dt" id="ready" aria-labelledby="ready-h">
-      <h2 id="ready-h">كل الألعاب المعرّبة في مكان واحد</h2>
-      <p>${allGames(d).length} لعبة: تعريباتنا وتعريبات الفرق العربية. اضغط أي لعبة لترى صورتها ومعلوماتها وكل تعريباتها.</p>
-      <p><a class="get dark" href="ready/">ابحث عن لعبتك</a></p>
+      <h2 id="ready-h">تعريباتنا أولاً، ثم الأكثر تعريباً</h2>
+      <ul class="rd-grid" id="rd-list" data-all="ready/">${tiles(d, 'ready/').slice(0, HUB_FIRST).join('\n').replaceAll('"ready/../', '"')}</ul>
+      <p><a class="get" id="rd-more" href="ready/">اعرض المزيد</a></p>
     </section>
     ${MARK.end}`;
 
@@ -207,7 +217,7 @@ export function build(d) {
   const bad = problems(d); if (bad.length) throw new Error(bad.slice(0, 10).join('\n'));
   const rd = p => fs.readFileSync(path.join(ROOT, p), 'utf8').replace(/\r\n/g, '\n'), out = { 'ar/games/ready/index.html': renderIndex(d) };
   for (const g of d.games) out[pagePath(g.id).slice(1) + 'index.html'] = render(d, g);
-  out['ar/games/index.html'] = put(rd('ar/games/index.html'), hubBlock(d), '<section class="gamelist"');
+  out['ar/games/index.html'] = put(rd('ar/games/index.html'), hubBlock(d), '<section class="compare-wrap"');
   out['sitemap.xml'] = put(rd('sitemap.xml').replace(/(xmlns:xhtml="[^"]+")>/, '$1 xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">'), sitemapBlock(d), '</urlset>');
   const dir = path.join(ROOT, 'ar', 'games', 'ready'), keep = new Set(d.games.map(g => g.id));
   const stale = fs.existsSync(dir) ? fs.readdirSync(dir, { withFileTypes: true }).filter(x => x.isDirectory() && !keep.has(x.name)).map(x => `ar/games/ready/${x.name}`) : [];
