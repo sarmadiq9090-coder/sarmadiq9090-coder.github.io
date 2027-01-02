@@ -195,11 +195,13 @@ function put(text, block, before) {
   const k = text.indexOf(before); if (k < 0) throw new Error(`"${before}" not found`);
   return text.slice(0, at(k)) + block + '\n' + text.slice(at(k));
 }
+/** First on the games page (owner 2027-01-02: the list was there and nobody could find it), with the covers of four games. */
 export const hubBlock = d => `    ${MARK.start}
     <section class="dt" id="ready" aria-labelledby="ready-h">
       <h2 id="ready-h">كل الألعاب المعرّبة في مكان واحد</h2>
-      <p>${allGames(d).length} لعبة: تعريباتنا وتعريبات الفرق العربية. اضغط أي لعبة لترى صورتها ومعلوماتها وكل تعريباتها.</p>
-      <p><a class="get dark" href="ready/">ابحث عن لعبتك</a></p>
+      <p>${allGames(d).length} لعبة: تعريباتنا وتعريبات الفرق العربية. لكل لعبة صورتها ومعلوماتها وكل تعريباتها.</p>
+      <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:8px;max-width:440px;margin:12px 0">${[...d.games].filter(g => fs.existsSync(path.join(ROOT, 'ar/games/ready', g.id, 'cover.webp'))).sort((a, b) => b.from.length - a.from.length || byName(a, b)).slice(0, 4).map(g => `<a href="ready/${g.id}/"><img src="ready/${g.id}/cover.webp" width="300" height="450" style="width:100%;height:auto;border-radius:8px" alt="${esc(g.name)}"></a>`).join('')}</div>
+      <p><a class="get dark" href="ready/">شاهد كل الألعاب وابحث عن لعبتك</a></p>
     </section>
     ${MARK.end}`;
 
@@ -207,7 +209,7 @@ export function build(d) {
   const bad = problems(d); if (bad.length) throw new Error(bad.slice(0, 10).join('\n'));
   const rd = p => fs.readFileSync(path.join(ROOT, p), 'utf8').replace(/\r\n/g, '\n'), out = { 'ar/games/ready/index.html': renderIndex(d) };
   for (const g of d.games) out[pagePath(g.id).slice(1) + 'index.html'] = render(d, g);
-  out['ar/games/index.html'] = put(rd('ar/games/index.html'), hubBlock(d), '<section class="gamelist"');
+  out['ar/games/index.html'] = put(rd('ar/games/index.html'), hubBlock(d), '<section class="compare-wrap"');
   out['sitemap.xml'] = put(rd('sitemap.xml').replace(/(xmlns:xhtml="[^"]+")>/, '$1 xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">'), sitemapBlock(d), '</urlset>');
   const dir = path.join(ROOT, 'ar', 'games', 'ready'), keep = new Set(d.games.map(g => g.id));
   const stale = fs.existsSync(dir) ? fs.readdirSync(dir, { withFileTypes: true }).filter(x => x.isDirectory() && !keep.has(x.name)).map(x => `ar/games/ready/${x.name}`) : [];
